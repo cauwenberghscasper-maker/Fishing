@@ -22,7 +22,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const pickKey = (weights) => { let r = Math.random() * Object.values(weights).reduce((a, b) => a + b, 0); for (const [k, w] of Object.entries(weights)) if ((r -= w) <= 0) return k; return 'coin'; };
 const slot = (k) => h('img', { src: `art/ui/slot_${k}.webp`, alt: '', draggable: 'false' });
 
-const ODDS_ROW = { small: ['coin', 'Some coins back'], good: ['coin', 'Win ×1.5'], charm: ['charm', 'Lucky charm'], gem: ['gem', 'Mutated fish'], big: ['coin', 'Win ×5'], jackpot: ['coin', 'Jackpot ×25'] };
+const ODDS_ROW = { small: ['coin', '40% back'], good: ['coin', 'Win ×1.5'], charm: ['charm', 'Lucky charm'], gem: ['gem', 'Mutated fish'], big: ['coin', 'Win ×5'], jackpot: ['coin', 'Jackpot ×25'] };
 
 export function treasureChest(ctx, { tier = 'wood', onDone, cost = 0 } = {}) {
   const { state, economy, ui, events } = ctx;

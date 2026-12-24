@@ -36,3 +36,4 @@
 @media (max-height: 500px) { .chest__odds ul { flex-wrap: nowrap; max-width: none; } .chest.is-mystery .chest__foot { flex-direction: row; width: min(480px, 90%); } }
 @media (prefers-reduced-motion: reduce) { .chest.is-jackpot .prize { animation: none; } }
 @media (max-width: 359px), (max-height: 640px) and (max-width: 500px) { .chest.is-mystery { gap: 8px; } .chest.is-mystery:not(.is-open) .chest__box { width: 120px; height: 104px; } .chest__odds ul { gap: 6px; max-width: 300px; } .chest__odds li { width: 88px; padding: 4px 2px; } .chest__odds li img { width: 30px; height: 30px; } .chest__odds li b { font-size: 1.1rem; } }
+@media (max-height: 500px) { .chest .chest__odds li { flex-direction: column; width: 86px; padding: 3px 2px; } .chest__odds li img { width: 24px; height: 24px; } .chest__odds li b { font-size: 1rem; } }

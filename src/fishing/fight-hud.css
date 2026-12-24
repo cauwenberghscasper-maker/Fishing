@@ -1,0 +1,97 @@
+/* The fight HUD (fishing agent): tension dial, the chain counter, the choice. Theme variables only. */
+.fh { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-body); color: var(--c-paper); }
+.fh [hidden] { display: none !important; }
+.fh__edge { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 90px 18px var(--c-danger); transition: opacity 90ms linear; }
+
+/* bottom left: the dial, with the fish's strength and the chain beside and above it */
+.fh__gauges { position: absolute; left: calc(10px + var(--safe-l, 0px)); right: calc(134px + var(--safe-r, 0px)); bottom: calc(14px + var(--safe-b, 0px)); display: flex; align-items: flex-end; gap: 10px; max-width: 420px; }
+.fh__dial { position: relative; flex: 0 0 auto; width: 116px; height: 116px; background: center / contain no-repeat; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
+.fh__needle { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; background: center / contain no-repeat; }
+.fh__crack { position: absolute; inset: 14px; background: center / contain no-repeat; opacity: 0; }
+.fh__dial.is-red { animation: fh-shake 90ms linear infinite; }
+@keyframes fh-shake { 0% { transform: translate(-1.5px, 1px); } 50% { transform: translate(1.5px, -1px); } }
+.fh__side { flex: 1 1 auto; min-width: 0; padding-bottom: 12px; }
+.fh__side .meter { width: 100%; min-width: 0; }
+
+/* the one word that matters, right above the thumb */
+.fh__cue { position: absolute; right: calc(12px + var(--safe-r, 0px)); bottom: calc(134px + var(--safe-b, 0px)); width: 128px; text-align: center; font: 400 27px/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 var(--c-sea-deep), 0 0 12px rgba(0, 0, 0, .7); white-space: nowrap; }
+.fh__cue.is-go { padding: 7px 0 8px; border-radius: 10px; background: var(--c-danger); text-shadow: none; box-shadow: 0 0 0 2px var(--c-paper), 0 6px 14px rgba(0, 0, 0, .5); animation: fh-go 260ms ease-in-out infinite alternate; }
+@keyframes fh-go { to { transform: scale(1.09); } }
+
+/* the chain counter: every fish so far, each biting the next, and what it is all worth */
+.fh__chain { position: absolute; left: calc(12px + var(--safe-l, 0px)); bottom: calc(188px + var(--safe-b, 0px)); display: flex; align-items: center; gap: 8px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+.fh__row { display: flex; flex-direction: row-reverse; align-items: center; }
+.fh__fish { position: relative; height: calc(20px + var(--i) * 5px); width: calc(34px + var(--i) * 9px); margin-left: calc(-5px - var(--i) * 1px); background: center / contain no-repeat; filter: brightness(1.12); }
+.fh__fish.is-new { animation: fh-bite 420ms cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes fh-bite { from { transform: translateX(-46px) scale(1.7); opacity: 0; } }
+.fh__mult { font: 700 30px/1 var(--font-num); color: var(--c-gold); text-shadow: 0 2px 0 var(--c-sea-deep), 0 0 10px rgba(0, 0, 0, .6); }
+.fh__mult.is-new { animation: fh-pop 520ms cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes fh-pop { from { transform: scale(2.6) rotate(-8deg); } }
+
+/* the choice */
+.fh__choice { position: absolute; left: 50%; bottom: calc(18px + var(--safe-b, 0px)); transform: translateX(-50%); width: min(calc(100vw - 20px - var(--safe-l, 0px) - var(--safe-r, 0px)), 560px); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fh__opt { position: relative; height: 122px; padding: 0; border: 0; border-radius: 18px; pointer-events: auto; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; animation: fh-in 240ms cubic-bezier(.2, 1.5, .4, 1) backwards; }
+.fh__opt:nth-child(2) { animation-delay: 60ms; }
+@keyframes fh-in { from { transform: translateY(70px); opacity: 0; } }
+.fh__opt:active { transform: translateY(3px) scale(.98); }
+.fh__face { position: absolute; inset: 6px; border-radius: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; }
+.fh__name { font: 400 clamp(17px, 5.1vw, 23px)/1 var(--font-display); letter-spacing: .01em; white-space: nowrap; }
+.fh__big { display: flex; align-items: center; gap: 6px; font: 700 38px/1 var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fh__big.is-long { font-size: 28px; }
+.fh__key { position: absolute; right: 9px; top: 8px; display: none; padding: 2px 6px; border-radius: 4px; border: 1px solid currentColor; font: 700 11px/1.1 var(--font-body); opacity: .7; }
+@media (hover: hover) and (pointer: fine) { .fh__key { display: block; } }
+/* haul in: safe, on paper. Its brass rim is the clock: when it has run out, the fish comes in */
+.fh__opt--haul { color: var(--c-ink); box-shadow: 0 5px 0 rgba(5, 34, 42, .6), 0 10px 22px rgba(0, 0, 0, .4); }
+.fh__opt--haul { background: conic-gradient(var(--c-gold) 0 calc(var(--k) * 100%), var(--c-sea-deep) 0); }
+.fh__opt--haul.is-late { background: conic-gradient(var(--c-danger) 0 calc(var(--k) * 100%), var(--c-sea-deep) 0); }
+.fh__opt--haul .fh__face { color: var(--c-ink); background: radial-gradient(circle at 50% 0, rgba(255, 255, 255, .5), transparent 70%), var(--c-paper); box-shadow: inset 0 0 0 2px var(--c-ink); }
+.fh__coin { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b8, var(--c-gold) 45%, var(--c-brass) 80%); box-shadow: inset 0 0 0 2px var(--c-brass-lo); }
+/* leave it out: the deep, with something in it */
+.fh__opt--leave { color: var(--c-glow); background: linear-gradient(180deg, var(--c-glow), var(--c-glow-ink)); box-shadow: 0 5px 0 rgba(5, 34, 42, .6), 0 0 26px rgba(111, 245, 220, .45); }
+.fh__opt--leave .fh__face { color: var(--c-glow); background: radial-gradient(ellipse at 50% 110%, var(--c-sea-mid), var(--c-sea-deep) 75%); }
+.fh__opt--leave .fh__big { color: #fff; font-size: 44px; text-shadow: 0 0 16px var(--c-glow); }
+.fh__opt--leave.is-monster .fh__face { background: radial-gradient(ellipse at 50% 110%, #5a1a1a, var(--c-sea-deep) 78%); }
+.fh__lurker { position: absolute; left: -40%; bottom: 4px; width: 90%; height: 60%; background: center / contain no-repeat; filter: brightness(0) opacity(.55); animation: fh-lurk 2.6s ease-in-out infinite alternate; }
+@keyframes fh-lurk { to { transform: translateX(70%); } }
+.fh__face > .fh__name, .fh__face > .fh__big { position: relative; }
+.fh__choice.is-nudge .fh__opt--leave { animation: fh-nudge 620ms ease-in-out infinite alternate; }
+@keyframes fh-nudge { to { transform: scale(1.06); box-shadow: 0 5px 0 rgba(5, 34, 42, .6), 0 0 44px rgba(111, 245, 220, .95); } }
+
+/* the moving hand: one hint at a time, no sentences */
+.fh__hand { position: absolute; left: 0; top: 0; width: 58px; height: 58px; margin: -6px 0 0 -20px; z-index: 5; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); }
+.fh__hand svg { display: block; width: 100%; height: 100%; animation: fh-tap 900ms ease-in-out infinite; transform-origin: 40% 10%; }
+.fh__hand.is-hold svg { animation: none; transform: scale(.88); }
+.fh__hand::before { content: ''; position: absolute; left: 0; top: -14px; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--c-glow); animation: fh-ring 900ms ease-out infinite; }
+@keyframes fh-tap { 0%, 55%, 100% { transform: translate(8px, 12px); } 30% { transform: none; } }
+@keyframes fh-ring { 0%, 28% { transform: scale(.2); opacity: 0; } 34% { opacity: 1; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
+
+/* a multiplier lands: squash, stretch, gone */
+.fh__slam { position: absolute; left: 0; right: 0; top: 24%; height: 0; }
+.fh__hit { --hit: var(--c-gold); position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; animation: fh-slam 980ms cubic-bezier(.2, 1.3, .4, 1) both; }
+.fh__hit b { font: 800 clamp(64px, 24vmin, 120px)/.9 var(--font-num); color: var(--hit); -webkit-text-stroke: 8px var(--c-sea-deep); paint-order: stroke fill; filter: drop-shadow(0 6px 0 var(--c-sea-deep)); }
+.fh__hit span { margin-top: 4px; font: 400 clamp(22px, 7vmin, 34px)/1 var(--font-display); color: #fff; -webkit-text-stroke: 5px var(--c-sea-deep); paint-order: stroke fill; text-transform: capitalize; }
+.fh__hit--monster { --hit: #ff7a5c; }
+.fh__hit--size { --hit: #8ff0ff; }
+@keyframes fh-slam { 0% { opacity: 0; transform: scale(3.2) rotate(-7deg); } 14% { opacity: 1; transform: scale(.86, 1.14) rotate(2deg); } 24% { transform: scale(1.12, .92); } 34%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-46px) scale(.8); } }
+
+/* the snap */
+.fh__snap { position: absolute; inset: 0; background: center / min(120vw, 120vh) no-repeat; opacity: 0; }
+
+@media (max-width: 359px) {
+  .fh__dial { width: 96px; height: 96px; }
+  .fh__needle { width: 70px; height: 70px; margin: -35px 0 0 -35px; }
+  .fh__gauges { gap: 6px; right: calc(122px + var(--safe-r, 0px)); }
+  .fh__big { font-size: 32px; }
+}
+@media (max-height: 480px) {
+  .fh__dial { width: 96px; height: 96px; }
+  .fh__needle { width: 70px; height: 70px; margin: -35px 0 0 -35px; }
+  .fh__chain { bottom: calc(122px + var(--safe-b, 0px)); }
+  .fh__cue { bottom: calc(132px + var(--safe-b, 0px)); }
+  .fh__slam { top: 12%; }
+  .fh__opt { height: 96px; }
+  .fh__big { font-size: 30px; }
+  .fh__opt--leave .fh__big { font-size: 34px; }
+}
+.is-calm .fh__lurker, .is-calm .fh__dial.is-red, .is-calm .fh__cue.is-go, .is-calm .fh__choice.is-nudge .fh__opt--leave { animation: none; }
+@media (prefers-reduced-motion: reduce) { .fh__lurker, .fh__dial.is-red, .fh__cue.is-go { animation: none; } }

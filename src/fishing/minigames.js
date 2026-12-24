@@ -7,42 +7,35 @@
 //             on each pulse to pump the rod and haul it up.
 //   hold    — fast fish (runners, darters): a marker drifts on a bar; steer (drag sideways) to
 //             keep it in the middle until the bar fills.
-//   landing — at the very end, a needle sweeps a gauge: tap in the gold to land it clean
-//             (+25% value); miss and it still comes in, just not as cleanly.
 // Which mid-fight minigame a fish brings depends on its type (behaviour.minigames, else its body).
 // Tuning in public/data/mastery.json "minigames".
 
 const DEFAULTS = {
-  midChance: 0.6,
   snag: { chance: 0.4, after: [4, 9], arrows: [2, 4], timePerArrow: 1.3, cleanDamage: 0.12, missTension: 0.3, missStamina: 0.12 },
   pump: { beats: 4, period: 0.75, window: 0.16, damagePerHit: 0.045, missTension: 0.12 },
   hold: { time: 2.6, drift: 1.1, steer: 2.2, zone: 0.3, damage: 0.14, failTension: 0.28, limit: 6 },
-  landing: { at: 0.12, sweep: 1.1, gold: 0.16, bonus: 1.25 },
 };
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const BY_BODY = { eel: ['snag'], bulky: ['pump'], jelly: ['pump'], flat: ['pump', 'hold'], ray: ['hold'], shelled: ['pump'], fusiform: ['hold', 'snag'] };
 
-export function createMinigames({ state, fight, behaviour = {}, hooks }) {
+export function createMinigames({ state, fight, behaviour = {}, count = 1, hooks }) {
   const d = state.data?.mastery?.minigames || {};
-  const cfg = { ...DEFAULTS, ...d, snag: { ...DEFAULTS.snag, ...d.snag }, pump: { ...DEFAULTS.pump, ...d.pump }, hold: { ...DEFAULTS.hold, ...d.hold }, landing: { ...DEFAULTS.landing, ...d.landing } };
+  const cfg = { ...DEFAULTS, ...d, snag: { ...DEFAULTS.snag, ...d.snag }, pump: { ...DEFAULTS.pump, ...d.pump }, hold: { ...DEFAULTS.hold, ...d.hold } };
   const rand = (a, b) => a + Math.random() * (b - a);
   const kinds = behaviour.minigames || BY_BODY[behaviour.body] || ['snag'];
-  const big = (behaviour.stamina ?? 8) >= 20;   // monsters and legends bring every one of theirs
   let t = 0;
   let snag = null;       // { arrows: [...], i, timer }
   let pump = null;       // { t, beat, hits, judged }
   let hold = null;       // { m, v, inZone, t }
   const queue = [];      // [{ kind, at }]
   {
-    const n = big ? Math.min(2, kinds.length) : Math.random() < cfg.midChance * (state.test && state.debugMinigames ? 100 : 1) ? 1 : 0;
+    const n = Math.min(count, kinds.length);
     let at = rand(cfg.snag.after[0], cfg.snag.after[1]);
     const pickFrom = [...kinds].sort(() => Math.random() - 0.5);
     for (let i = 0; i < n; i++) { queue.push({ kind: pickFrom[i % pickFrom.length], at }); at += rand(6, 10); }
   }
   let snagAt = null;
-  let landing = null;    // { t, done, hit }
-  let landed = null;     // 'clean' | 'rough'
   let flash = null;
 
   function startSnag() {
@@ -121,7 +114,7 @@ export function createMinigames({ state, fight, behaviour = {}, hooks }) {
     const s = fight.state;
     if (pump) { updatePump(dt, tap); return; }
     if (hold) { updateHold(dt, steer); return; }
-    if (!snag && queue.length && t >= queue[0].at && !s.landing && s.stamina > 0.25 && !landing) {
+    if (!snag && queue.length && t >= queue[0].at && s.status === 'fighting' && !s.tell && !s.move && s.stamina > 0.3) {
       const { kind } = queue.shift();
       if (kind === 'pump') { startPump(); return; }
       if (kind === 'hold') { startHold(); return; }
@@ -143,41 +136,17 @@ export function createMinigames({ state, fight, behaviour = {}, hooks }) {
       if (snag && snag.timer <= 0) endSnag(false);
       return;
     }
-    // The landing gauge: once, when the fish is nearly spent.
-    if (!landing && !landed && s.stamina <= cfg.landing.at && s.stamina > 0) {
-      landing = { t: 0 };
-      hooks.landing();
-    }
-    if (landing) {
-      landing.t += dt;
-      if (landing.t > 3.2) tap = true;   // no tap in time: it still comes in, roughly
-      if (tap) {
-        const k = needle();
-        const hit = landing.t <= 3.2 && Math.abs(k - 0.5) <= cfg.landing.gold / 2;
-        landed = hit ? 'clean' : 'rough';
-        flash = { text: hit ? 'Clean landing!' : 'Rough landing', ok: hit, t: 0 };
-        landing = null;
-        hooks.landed(hit);
-      }
-    }
   }
-
-  // 0..1..0 sweep of the landing needle.
-  function needle() { const p = (landing.t / cfg.landing.sweep) % 2; return p < 1 ? p : 2 - p; }
 
   return {
     update,
-    get busy() { return Boolean(snag || pump || hold || landing); },
-    /** True while the landing gauge waits for a tap: the fight should not end yet. */
-    get holdLanding() { return Boolean(landing); },
-    get valueBonus() { return landed === 'clean' ? cfg.landing.bonus : 1; },
+    get busy() { return Boolean(snag || pump || hold); },
     get view() {
-      if (!snag && !pump && !hold && !landing && !flash) return null;
+      if (!snag && !pump && !hold && !flash) return null;
       return {
         snag: snag ? { arrows: snag.arrows, i: snag.i, k: snag.timer / cfg.snag.timePerArrow } : null,
         pump: pump ? { k: Math.max(0, pump.t) / cfg.pump.period, beat: pump.beat, beats: cfg.pump.beats, hits: pump.hits } : null,
         hold: hold ? { m: hold.m, zone: cfg.hold.zone, fill: hold.inZone / cfg.hold.time } : null,
-        landing: landing ? { needle: needle(), gold: cfg.landing.gold } : null,
         flash,
       };
     },

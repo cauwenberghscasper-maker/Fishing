@@ -29,6 +29,7 @@ export function fishInfo(state, id) {
     bait: data.bait || [],
     island: data.island || 'driftwood_cove',
     model: data.model || id,
+    minRating: data.minRating || 0,
     behaviour,
   };
 }

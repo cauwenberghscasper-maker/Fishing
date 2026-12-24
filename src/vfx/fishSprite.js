@@ -89,6 +89,7 @@ const fragmentShader = /* glsl */`
         c.rgb = mix(c.rgb, rainbow * (0.35 + 1.1 * k), uPaint.w);
       }
     }
+    c.a *= smoothstep(0.0, 0.3, vY - uClip);   // the sea closes softly round it
     if (c.a < 0.02) discard;
     // Wet and sunlit: a bright edge towards the light and a sheen that runs along the body.
     float edge = gap ? 0.0 : c.a * (1.0 - pic(uv + uLight * vec2(0.014, 0.014 / uAspect)).a);

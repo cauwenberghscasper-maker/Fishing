@@ -130,7 +130,7 @@ export function createLook({ object, variant, look, ctx }) {
 
   if (elemental && look.underglow) {
     const g = look.underglow;
-    glow = decal(g.texture, { size: (g.size || 3) * Math.max(0.7, len), color: g.color, alpha: g.strength ?? 1, polar: g.polar !== false, repeat: 3, spin: g.spin || 0, flicker: g.flicker || 0, soft: 0.9, order: 6 });
+    glow = decal(g.texture, { size: (g.size || 3) * Math.max(0.7, len), color: g.color, alpha: g.strength ?? 1, polar: false, repeat: 1, spin: g.spin || 0, flicker: g.flicker || 0, soft: 0.9, order: 6 });
     surface.add(glow);
   }
   if (elemental && look.aura?.arcs) {

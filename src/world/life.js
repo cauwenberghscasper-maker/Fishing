@@ -7,7 +7,7 @@ const GULLS = 5;
 // One gull as a flat-shaded mesh; aWing tells the shader how far out on the wing a vertex sits.
 function gullGeometry() {
   const pos = [], col = [], wing = [];
-  const W = [0.98, 0.97, 0.93], G = [0.62, 0.68, 0.74], K = [0.13, 0.14, 0.18], Y = [1.0, 0.66, 0.2];
+  const W = [0.98, 0.97, 0.93], G = [0.4, 0.47, 0.56], K = [0.13, 0.14, 0.18], Y = [1.0, 0.66, 0.2];
   const tri = (a, b, c, color, w = [0, 0, 0]) => { pos.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) { col.push(...color); wing.push(w[i]); } };
   const nose = [0, 0.02, 0.34], tail = [0, 0.03, -0.42], top = [0, 0.11, 0.02], low = [0, -0.09, 0.03], l = [-0.09, 0, 0.03], r = [0.09, 0, 0.03];
   for (const [a, b] of [[top, l], [l, low], [low, r], [r, top]]) { tri(nose, a, b, W); tri(tail, b, a, W); }
@@ -45,7 +45,7 @@ export function createLife({ under, surface, island, lighting, season, getView }
         p.y += aWing * 0.3 * a + max(0.0, aWing - 1.0) * 0.16 * sin(aFlap.x - 0.9) * aFlap.y;
         p.x *= 1.0 - 0.14 * aWing * abs(a);
         if (aFlap.y < 0.0) { p.x *= mix(1.0, 0.16, step(0.5, aWing)); p.z -= aWing * 0.12; p.y = position.y; }   // folded
-        vCol = color * (0.78 + 0.3 * step(0.0, p.y));
+        vCol = color * (0.6 + 0.22 * step(0.0, p.y));
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: 'varying vec3 vCol; uniform float uLight; uniform vec3 uWarm; void main() { gl_FragColor = vec4(vCol * uWarm * uLight * 0.95, 1.0); }',

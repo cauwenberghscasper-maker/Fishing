@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { fishArt } from './chainArt.js';
 import { createFishSprite } from './fishSprite.js';
 import { decal, rnd } from './fx.js';
-import { frameIndex } from './assets.js';
+import { frameIndex, vfxTexture } from './assets.js';
 
 const WHITE = new THREE.Color(1, 1, 1), DARK = new THREE.Color('#1b2f7a'), GOLD = new THREE.Color('#ffd27a');
 const LEAP = 1.15;      // seconds the jaws are out of the water
@@ -28,9 +28,19 @@ export function createStrike(ctx) {
   pool.renderOrder = 4;
   pool.visible = false;
   surface.add(pool);
-  const shock = decal('dc_ring', { size: 1, color: '#ffffff', alpha: 0, soft: 0, add: 0.6, order: 45 });
+  const shock = decal('dc_ring', { size: 1, color: '#ffffff', alpha: 0, soft: 0, add: 1, order: 45 });
   shock.visible = false;
   surface.add(shock);
+
+  // A collar of foam lies on the water round whatever is coming out of it.
+  const collar = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    name: 'FoamCollar', transparent: true, depthWrite: false, uniforms: { uAlpha: { value: 0 }, uTime: { value: 0 }, uMap: { value: vfxTexture('ov_tide', { repeat: true }) } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D uMap; uniform float uAlpha, uTime; varying vec2 vUv; void main() { vec2 p = vUv - 0.5; float r = length(p) * 2.0; float f = dot(texture2D(uMap, p * 1.5 + uTime * 0.05).rgb, vec3(0.5)) + dot(texture2D(uMap, p * 2.3 - uTime * 0.07).rgb, vec3(0.4)); float a = smoothstep(1.0, 0.45, r + (0.5 - f) * 0.5) * smoothstep(1.0, 0.8, r) * uAlpha * 0.9; gl_FragColor = vec4(vec3(0.93, 1.0, 0.98), a * smoothstep(0.1, 0.55, f + (1.0 - r) * 0.6)); }',
+  }));
+  collar.renderOrder = 59;       // over the fish (58), so its cut edge is under foam
+  collar.visible = false;
+  surface.add(collar);
 
   function wall(x, z, size, monster) {
     const n = calm() ? 6 : monster ? 14 : 10;
@@ -38,7 +48,7 @@ export function createStrike(ctx) {
       const a = (i / n) * Math.PI * 2, r = size * 0.55;
       impactFx.emit({ x: x + Math.cos(a) * r, y: size * 0.3, z: z + Math.sin(a) * r * 0.7, vx: Math.cos(a) * size * 0.9, vy: 0.6, vz: Math.sin(a) * size * 0.6, drag: 1.5, life: rnd(0.6, 0.95), frame: frameIndex(i % 2 ? 'spray_fan' : 'splash_seq_3', 'impacts'), size: size * rnd(0.75, 1.1), grow: 0.4, add: 0, color: WHITE, alpha: 1.2, rot: -Math.cos(a) * 0.4, fadeIn: 0.03 });
     }
-    impactFx.emit({ x, y: size * 0.55, z: z + 0.3, life: 0.85, frame: frameIndex('splash_crown', 'impacts'), size: size * 1.7, grow: 0.5, add: 0, color: WHITE, alpha: 1.2, rot: 0, fadeIn: 0.02 });
+    impactFx.emit({ x, y: size * 0.55, z: z + 0.3, life: 0.85, frame: frameIndex('splash_crown', 'impacts'), size: size * 1.5, grow: 0.3, add: 0, color: WHITE, alpha: 1, rot: 0, fadeIn: 0.02 });
     for (let i = 0; i < surfaceFx.n(monster ? 90 : 55); i++) {
       const a = rnd(0, 6.283), v = rnd(1.5, 4) * Math.sqrt(size);
       surfaceFx.emit({ x, y: 0.15, z, vx: Math.cos(a) * v, vy: rnd(3, 7) * Math.sqrt(size * 0.7), vz: Math.sin(a) * v, gravity: 10, life: rnd(0.7, 1.4), frame: 16, size: rnd(0.05, 0.16) * (0.7 + size * 0.2), stretch: 0.05, add: 0.2, color: WHITE, alpha: 1.2 });
@@ -47,7 +57,7 @@ export function createStrike(ctx) {
 
   async function strike({ fishId, monster = false, count = 2 } = {}) {
     at.copy(R.lure); at.y = 0;
-    const size = 1.3 + Math.min(4, count) * 0.25 + (monster ? 1.6 : 0);
+    const size = monster ? 2.4 : 1.2 + Math.min(4, count) * 0.22;
     wall(at.x, at.z, size, monster);
     for (const [s, d] of [[2.2, 0], [1.5, 0.15], [1, 0.32]]) R.addRipple(at.x, at.z, s, d);
     shock.position.set(at.x, 0.07, at.z);
@@ -63,11 +73,11 @@ export function createStrike(ctx) {
     const art = await fishArt(fishId);
     if (!art) return;
     jaws?.sprite.dispose();
-    const len = (monster ? 5.2 : 2.5 + Math.min(4, count) * 0.35);
+    const len = monster ? 6.6 : 3.2 + Math.min(4, count) * 0.45;
     const sprite = createFishSprite(art, { order: 58 });
     sprite.uniforms.uAxis.value.y = art.hy;             // the head leads: no slant towards the tail
     sprite.uniforms.uClip.value = 0.03;
-    sprite.uniforms.uBase.value.set(at.x - 0.2, 0, at.z - 0.05);
+    sprite.uniforms.uBase.value.set(at.x, 0, at.z - 0.05);
     surface.add(sprite.group);
     jaws = { sprite, t: 0, len, art, monster, snapped: false };
   }
@@ -105,11 +115,24 @@ export function createStrike(ctx) {
       u.t += realDt;
       const k = u.t / 0.75;
       shock.scale.setScalar(0.5 + u.size * (1 - Math.pow(1 - Math.min(1, k), 3)));
-      u.u.uAlpha.value = Math.max(0, 1 - k) * 1.5;
+      u.u.uAlpha.value = Math.max(0, 1 - k) * 0.7;
       if (k >= 1) shock.visible = false;
     }
+    collar.visible = Boolean(jaws);
     if (jaws) {
+      const ck = jaws.t / LEAP, cw = jaws.len * jaws.art.aspect;
+      collar.position.set(at.x, 0.05, at.z + 0.1);
+      collar.scale.set(cw * 1.5 + 0.9, 1, cw * 0.9 + 0.8);
+      collar.material.uniforms.uAlpha.value = Math.min(1, ck * 8) * Math.min(1, (1 - ck) * 5);
+      collar.material.uniforms.uTime.value = time;
       jaws.t += realDt;
+      // Foam keeps boiling round it, so it never looks cut off at the waterline.
+      jaws.churn = (jaws.churn ?? 0) - realDt;
+      if (jaws.churn <= 0) {
+        jaws.churn = 0.07;
+        const w = jaws.len * jaws.art.aspect * 0.4;
+        impactFx.emit({ x: at.x + rnd(-1, 1) * w, y: 0.32 + w * 0.12, z: at.z + 0.35, vy: 0.3, life: 0.5, frame: frameIndex(Math.random() < 0.5 ? 'spray_fan' : 'splash_seq_3', 'impacts'), size: 0.7 + w * 0.7, grow: 0.3, add: 0, color: WHITE, alpha: 1, rot: rnd(-0.3, 0.3), fadeIn: 0.04 });
+      }
       const k = jaws.t / LEAP, u = jaws.sprite.uniforms, L = ctx.lighting;
       if (k >= 1) { jaws.sprite.dispose(); jaws = null; } else {
         // Up with open jaws, snap at the top, then back down on its side.
@@ -117,12 +140,13 @@ export function createStrike(ctx) {
         const snap = THREE.MathUtils.clamp((k - 0.27) / 0.07, 0, 1);
         const squash = snap >= 1 ? Math.exp(-(k - 0.34) * 9) * Math.sin((k - 0.34) * 40) * 0.24 : -0.08;
         jaws.sprite.setJaws(THREE.MathUtils.lerp(1.55, 0.06, snap), 0.045);
-        u.uArc.value.set(1.5 - k * 0.12, 0.05 + k * 0.12, -jaws.len * (1 - rise * 0.62), jaws.t * 1.5);
+        u.uArc.value.set(1.5 - k * 0.12, 0.05 + k * 0.12, -jaws.len * (1.45 - rise * 1.17), jaws.t * 1.5);
         u.uBody.value.set(0, jaws.len, jaws.len * jaws.art.aspect * (1 + squash), 0.05 * jaws.len * 0.4);
+        u.uFade.value = Math.min(1, (1 - k) * 7);   // gone before the last ripple
         u.uGain.value.copy(L.sunColor).lerp(WHITE, 0.7).multiplyScalar(jaws.monster ? 0.95 : 1.35);
         u.uRim.value.copy(jaws.monster ? DARK : L.glow).multiplyScalar(jaws.monster ? 3 : 1.2);
         u.uShine.value = k * 1.6 - 0.2;
-        if (snap >= 1 && !jaws.snapped) { jaws.snapped = true; events.emit('vfx:cue', { cue: 'chomp', x: at.x, z: at.z }); R.shake?.(0.3, 0.2); for (let i = 0; i < 10; i++) surfaceFx.emit({ x: at.x + rnd(-0.4, 0.4), y: jaws.len * 0.5, z: at.z + 0.2, vx: rnd(-3, 3), vy: rnd(-0.5, 3), gravity: 7, life: 0.8, frame: i % 3 ? 16 : frameIndex('flare'), size: i % 3 ? 0.12 : 0.4, add: i % 3 ? 0.2 : 1, color: i % 3 ? WHITE : GOLD, alpha: 1.4 }); }
+        if (snap >= 1 && !jaws.snapped) { jaws.snapped = true; events.emit('vfx:cue', { cue: 'chomp', x: at.x, z: at.z }); R.shake?.(0.3, 0.2); for (let i = 0; i < 10; i++) surfaceFx.emit({ x: at.x + rnd(-0.4, 0.4), y: jaws.len * 0.5, z: at.z + 0.2, vx: rnd(-3, 3), vy: rnd(-0.5, 3), gravity: 7, life: 0.8, frame: 16, size: rnd(0.08, 0.2), add: 0.4, color: i % 3 ? WHITE : GOLD, alpha: 1.4 }); }
       }
     }
     if (darkHold > 0) { darkHold -= realDt; if (darkHold <= 0) darkGoal = 0; }

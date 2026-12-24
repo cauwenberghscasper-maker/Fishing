@@ -54,3 +54,11 @@ Self-hosted in `public/fonts/` (licence texts: `public/fonts/OFL-*.txt`), from t
 ## Sea monsters (mossneck, anchorjaw_leviathan, drowned_lighthouse)
 - `public/assets/fish/{mossneck,anchorjaw_leviathan,drowned_lighthouse}/` (model.glb + preview.webp): original work, built procedurally in Blender 5.2 (bpy, GPL; the output models are our own) by the Blender monsters agent, released CC0 with the game. No kit pieces, scans or generated images are used. Textures are painted procedurally (numpy noise over baked position/normal/AO maps) and baked to 1024 base colour, 512 emissive and 256 metal/rough WebP maps.
 - Compressed with glTF-Transform (MIT), meshoptimizer (MIT) and sharp (Apache-2.0). Previews and contact sheets are rendered with three.js (MIT) in Playwright (Apache-2.0).
+
+## World makeover, 24 Dec 2026 (sizes only, no new art)
+- Every model and picture in `public/assets/` is the same work as listed above, packed smaller: glTF-Transform 4 (MIT), meshoptimizer (MIT) and sharp (Apache-2.0) for models, Pillow (HPND) for pictures. Sources, prompts and the licence of each file: `art/manifests/{world,fish,character,vfx}.json` (kept outside the build; the manifests in `public/assets/` hold only what the game reads).
+- `public/assets/world/_shared/cove_atlas.webp`, `cove_net.webp`: the atlas and net textures by Agent D (CC0), converted to webp.
+- `public/assets/character/clips.bin`: the KayKit Adventurers 1.0 clips (Kay Lousberg, CC0 1.0) and Agent D's authored fishing clips (CC0), one shared copy instead of four.
+- `public/assets/fish/mossneck/chain.webp`: cut from our own `mossneck/rest.webp` (Qwen-Image, Apache-2.0).
+- `public/assets/boats/*`: the boats by Agent G, now listed in their manifest.
+- Sky, sea walls, gulls, pennants, camp fire, foam and seasonal air are drawn by our own code.

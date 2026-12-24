@@ -5,20 +5,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#06262b" />
     <title>Fishing</title>
+    <link rel="preload" href="./fonts/im-fell-english-sc-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./fonts/fonts.css" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #06262b; overscroll-behavior: none; }
       body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
       #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
       #ui { position: fixed; inset: 0; pointer-events: none; }
       #ui > * { pointer-events: auto; }
+      /* The loading screen: in the page itself, so it is there before any script. */
+      #loader { position: fixed; inset: 0; z-index: 900; overflow: hidden; color: #ffe9a8; text-align: center; background: linear-gradient(180deg, #5a4a8c, #d9a06a 42%, #1d7d86 56%, #06262b); transition: opacity 380ms, visibility 380ms; }
+      #loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+      #loader .pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+      #loader::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 10, 40, 0.55), transparent 30%, transparent 62%, rgba(3, 20, 26, 0.88)); }
+      #loader h1 { position: absolute; z-index: 2; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 5vh); margin: 0; font: 400 clamp(3rem, 17vw, 7.4rem)/0.86 'IM Fell English SC', Georgia, serif; text-shadow: 0 3px 0 #6b3d08, 0 7px 0 rgba(4, 20, 30, 0.65), 0 0 30px rgba(10, 8, 40, 0.7); text-wrap: balance; }
+      #loader .chase { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 7vh); width: min(440px, 84vw); height: 92px; transform: translateX(-50%); --p: 0; }
+      #loader .rope { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; border-radius: 8px; background: rgba(4, 24, 32, 0.85); box-shadow: 0 0 0 3px #b8862e, 0 0 0 5px #5e3f12; overflow: hidden; }
+      #loader .rope i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--p)); background: repeating-linear-gradient(-58deg, #ffe49a 0 6px, #e2b04a 6px 12px); transition: transform 260ms ease-out; }
+      #loader .swim { position: absolute; left: 0; bottom: 24px; width: 100%; transform: translateX(calc(var(--p) * 86%)); transition: transform 260ms ease-out; }
+      #loader .swim img { position: absolute; bottom: 0; }
+      #loader .small { left: 0; width: 62px; animation: dart 0.7s ease-in-out infinite alternate; }
+      #loader .big { left: -96px; width: 98px; bottom: -12px !important; animation: dart 1.1s ease-in-out infinite alternate-reverse; }
+      #loader.is-done .big { transform: translateX(46px) scale(1.25); transition: transform 200ms; animation: none; }
+      #loader.is-done .small { opacity: 0; }
+      @keyframes dart { from { transform: translate(0, 3px) rotate(-3deg); } to { transform: translate(7px, -4px) rotate(3deg); } }
+      @media (orientation: landscape) { #loader h1 { top: 4vh; font-size: clamp(3rem, 15vh, 7rem); } #loader .chase { bottom: 5vh; } #loader .pic { object-position: 50% 30%; } }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
     <div id="ui">
       <div id="hud-fishing"></div>
-      <div id="hud-net"></div>
     </div>
+    <div id="loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100">
+      <img class="pic" src="./art/title/main.webp" alt="" fetchpriority="high" />
+      <h1></h1>
+      <div class="chase"><div class="swim"><img class="big" src="./art/title/chase_big.webp" alt="" /><img class="small" src="./art/title/chase_small.webp" alt="" /></div><div class="rope"><i></i></div></div>
+    </div>
+    <script>
+      // Progress from what really arrives; src/ui/app.js ends it when the game is ready (window.__loader.done).
+      (function () {
+        var el = document.getElementById('loader'), chase = el.querySelector('.chase'), files = 0, p = 0.03, over = false;
+        el.querySelector('h1').textContent = document.title;   // the build writes GAME_TITLE into <title>
+        function set(v) { if (v <= p && v !== 1) return; p = v; chase.style.setProperty('--p', p); el.setAttribute('aria-valuenow', Math.round(p * 100)); }
+        try { new PerformanceObserver(function (l) { files += l.getEntries().length; if (!over) set(0.96 * (1 - Math.exp(-files / 42))); }).observe({ type: 'resource', buffered: true }); } catch (e) { /* old browser: the slow creep below */ }
+        var creep = setInterval(function () { if (!over && p < 0.9) set(p + 0.004); }, 200);
+        set(0.05);
+        window.__loader = { set: set, done: function () { if (over) return; over = true; clearInterval(creep); set(1); setTimeout(function () { el.classList.add('is-done'); }, 160); setTimeout(function () { el.remove(); }, 640); } };
+      })();
+    </script>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

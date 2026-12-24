@@ -1,91 +1,61 @@
-// Agent B. The logbook (Fishdex): every fish of every island, a dark silhouette (from its preview) until caught,
-// records, every variant caught per species, and the set goals (morph set, every variant).
-// Art: fishdex.<islandId> island page headers (Agent F), variant.<id> emblems (Agent F), fish previews (Agent C).
-import { h, ico, fmt, fmtKg, fishWindow, fill, artImg } from '../dom.js';
-import { fishPreview, artPath } from '../../economy/data.js';
-import { sizeClassById, variantIds, variantOf, variantSets } from '../../economy/rules.js';
-import { sheetHead, keepScroll } from './shop.js';
+// The logbook: the collection. One page of 3-up fish, silhouettes until caught, sorted from small fry to
+// monsters; the records on top; details in the drawer. The other islands are stamps still to come.
+import { h, ico, fill, fmt, fmtKg, money, artImg } from '../dom.js';
+import { fishPose, artPath } from '../../economy/data.js';
+import { variantIds, variantOf } from '../../economy/rules.js';
+import { Place, Tabs, Tile, Drawer, Plate } from '../kit.js';
 
-const titleCase = (id) => id.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
-
-/** Fish ids per island: fish.json, the island's roster and legendary, and Agent C's manifest entries that name an island. */
-function rosterOf(state, islandId, isle) {
-  const ids = new Set();
-  for (const [id, f] of Object.entries(state.data.fish ?? {})) if (f.island === islandId) ids.add(id);
-  for (const id of isle.fish ?? []) ids.add(id);
-  for (const [id, e] of Object.entries(state.data.fishAssets ?? {})) if (e?.island === islandId) ids.add(id);
-  if (isle.legendary) ids.add(isle.legendary);
-  return [...ids];
-}
-
-function variantMarks(state, rec) {
-  const row = h('div.vmarks', { role: 'list' });
-  for (const id of variantIds(state.data)) {
-    const v = variantOf(state.data, id);
-    const have = (rec.variants?.[id] ?? 0) > 0;
-    const label = `${id === 'basic' ? 'Plain' : v.name}${have ? `, caught ${fmt(rec.variants[id])}` : ', not caught yet'}`;
-    const mark = h(`span.vmark${have ? '.is-have' : ''}`, { role: 'listitem', 'aria-label': label, title: label, style: { '--el': v.accent } });
-    const img = id === 'basic' ? null : artImg(artPath(state, `variant.${id}`), '', { alt: '', onShow: () => mark.classList.add('has-art') });
-    if (img) mark.append(img);
-    else if (id === 'basic') mark.append(ico('fish'));
-    row.append(mark);
-  }
-  return row;
-}
-
-function setLines(state, fish, rec) {
-  const lines = [];
-  const caught = Object.keys(rec.variants ?? {}).filter((v) => rec.variants[v] > 0);
-  const names = caught.map((id) => (id === 'basic' ? 'plain' : variantOf(state.data, id).name));
-  lines.push(h('span', `Seen as ${names.join(', ')}.`));
-  for (const s of variantSets(state.data, rec)) {
-    if (s.done) { lines.push(h('span.set-done', ico('rosette'), `${s.name} complete.`)); continue; }
-    const coins = Math.round((fish.baseValue ?? 0) * (s.coinsPerBase ?? 0));
-    lines.push(h('span', `${s.name}: ${s.have} of ${s.total}, pays ${fmt(coins)} coins and ${s.pearls} pearls.`));
-  }
-  return h('p.log__sets', lines);
-}
+// Three pages of at most 12, so nothing scrolls on a phone.
+const PAGES = [
+  { id: 'small', label: 'Small fry', icon: 'fish', tiers: ['common'] },
+  { id: 'hunters', label: 'Hunters', icon: 'hook', tiers: ['uncommon'] },
+  { id: 'giants', label: 'Giants', icon: 'boat', tiers: ['rare', 'epic', 'big', 'legendary', 'monster', 'boss'] },
+];
 
 export function logbookSheet(ctx) {
-  const { state, ui } = ctx;
-  const root = h('section.sheet.chart.chart--framed', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Logbook' });
+  const { state, economy, ui } = ctx;
+  const place = Place({ id: 'logbook', art: artPath(state, 'screen.logbook'), sign: 'Logbook', onClose: () => ui.close() });
+  const drawer = Drawer(place.drawerHost);
+  const all = Object.entries(state.data.fish ?? {}).sort((a, b) => a[1].baseValue - b[1].baseValue);
+  let page = 'small';
+
+  function detail(id, f, rec) {
+    const img = artImg(fishPose(state, id, 'rest'), '', { alt: '' });
+    const marks = variantIds(state.data).filter((v) => v !== 'basic').map((v) => {
+      const def = variantOf(state.data, v), have = rec?.variants?.[v] > 0;
+      const mark = h(`span.vmark${have ? '.is-have' : ''}`, { title: def.name, role: 'img', 'aria-label': `${def.name}${have ? '' : ', not caught'}`, style: { '--el': def.accent } });
+      const art = artImg(artPath(state, `variant.${v}`), '', { alt: '', onShow: () => mark.classList.add('has-art') });
+      if (art) mark.append(art);
+      return mark;
+    });
+    drawer.open(
+      h(`div.drawer__fish${rec ? '' : '.is-unknown'}`, img),
+      h('h3.drawer__title', rec ? f.name : 'Still out there'),
+      rec ? h('div.drawer__facts', h('span.t-num', `×${fmt(rec.count)}`), h('span.fact', ico('rosette'), h('span.t-num', fmtKg(rec.heaviest))), money(f.baseValue)) : h('p.drawer__line', f.hint ?? 'Leave a fish out as bait'),
+      rec ? h('div.vmarks', marks) : null);
+  }
 
   function render() {
-    const p = state.profile;
-    const islands = Object.entries(state.data.islands ?? {}).sort((a, b) => a[1].index - b[1].index);
-    const body = h('div.sheet__body');
-    let total = 0, known = 0, no = 0;
-    for (const [islandId, isle] of islands) {
-      const ids = rosterOf(state, islandId, isle);
-      if (!ids.length) continue;
-      const list = h('ol.log');
-      for (const id of ids) {
-        no += 1;
-        total += 1;
-        const f = state.data.fish?.[id] ?? { name: state.data.fishAssets?.[id]?.name ?? titleCase(id) };
-        const rec = p.fishdex[id];
-        if (rec) known += 1;
-        const hint = f.hint ?? `Lives around ${isle.name}.`;
-        list.append(h(`li.log__entry${rec ? '' : '.is-unknown'}`,
-          fishWindow('log__win', fishPreview(state, id), { unknown: !rec }),
-          h('div.log__name', h('span.log__no', `No. ${no}`), rec ? f.name : 'Not yet caught'),
-          h('p.log__lore', rec ? f.lore ?? '' : hint),
-          rec
-            ? h('div.log__facts',
-              h('span', 'Caught ', h('b', fmt(rec.count))),
-              h('span', 'Heaviest ', h('b', fmtKg(rec.heaviest)), rec.heaviestSize === 'trophy' ? ` (${sizeClassById(state.data, 'trophy')?.name ?? 'Trophy'})` : ''))
-            : null,
-          rec ? variantMarks(state, rec) : null,
-          rec ? setLines(state, f, rec) : null));
-      }
-      // island page header: Agent F's painting when it exists, the island name always
-      const banner = h('div.log__banner');
-      const img = artImg(artPath(state, `fishdex.${islandId}`), '', { alt: '', slot: banner });
-      if (img) { banner.append(img); body.append(banner); }
-      body.append(h('h3.section-title', isle.name), list);
-    }
-    fill(root, sheetHead('Logbook', `${known} of ${total} species recorded.`, () => ui.close()), body);
+    const dex = state.profile.fishdex;
+    const best = economy.best();
+    const known = all.filter(([id]) => dex[id]).length;
+    const tiers = PAGES.find((p) => p.id === page).tiers;
+    const tiles = all.filter(([, f]) => tiers.includes(f.tier)).map(([id, f]) => {
+      const rec = dex[id];
+      const t = Tile({ fish: true, art: fishPose(state, id, 'rest'), name: rec ? f.name : '???', value: rec ? h('span.t-num', fmtKg(rec.heaviest)) : null, label: rec ? `${f.name}, ${fmt(rec.count)} caught` : 'Not caught yet', onTap: () => detail(id, f, rec) });
+      if (!rec) t.classList.add('is-unknown');
+      return t;
+    });
+    const grid = h('div.tilegrid.tilegrid--log', { role: 'list', 'aria-label': 'Fish' }, tiles);
+    fill(place.body, h('div.journal',
+      h('div.records',
+        h('div.record', h('b.t-num', best.chain || '–'), h('span', 'Longest chain')),
+        h('div.record', h('b.t-num', best.haul ? fmt(best.haul) : '–'), h('span', 'Best haul')),
+        h('div.record', h('b.t-num', `${known}/${all.length}`), h('span', 'Species'))),
+      Tabs(PAGES, page, (id) => { page = id; drawer.close(); render(); }, { level: 2, label: 'Pages' }),
+      grid,
+      Plate([ico('compass'), h('span', 'Sea chart')], () => ui.openTravel(), { kind: 'wood' })));
   }
   render();
-  return { id: 'logbook', el: root, refresh: () => keepScroll(root, render) };
+  return { id: 'logbook', el: place.root, layerClass: 'is-place', dismiss: () => { if (drawer.isOpen) drawer.close(); else ui.close(); } };
 }

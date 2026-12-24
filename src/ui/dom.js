@@ -58,16 +58,6 @@ export function fmtKg(w) {
   return `${w < 100 ? w.toFixed(2) : w.toFixed(1)} kg`;
 }
 
-export function fmtDuration(seconds) {
-  const s = Math.max(0, Math.round(seconds));
-  const hrs = Math.floor(s / 3600);
-  const min = Math.floor((s % 3600) / 60);
-  if (hrs && min) return `${hrs} h ${min} min`;
-  if (hrs) return `${hrs} h`;
-  if (min) return `${min} min`;
-  return `${s} s`;
-}
-
 /** Coin amount: doubloon + tabular number. */
 export function money(n, cls = '') {
   return h(`span.money${cls ? '.' + cls : ''}`, ico('coin'), h('span.t-num', fmt(n)));
@@ -86,35 +76,4 @@ export function artImg(path, cls = '', { alt = '', slot = null, eager = true, on
   img.addEventListener('load', () => { target.hidden = false; onShow?.(); });
   img.addEventListener('error', () => { target.remove(); });
   return img;
-}
-
-/** Ink for text on a coloured token: dark on light accents, paper on dark ones. */
-export function inkOn(hex) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? '');
-  if (!m) return 'var(--c-ink)';
-  const n = parseInt(m[1], 16);
-  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  return lum > 0.5 ? 'var(--c-ink)' : 'var(--c-paper)';
-}
-
-/** A fish window: Agent C's preview if it exists, else an ink silhouette. `unknown` blacks the preview out. */
-export function fishWindow(cls, src, { unknown = false } = {}) {
-  const box = h(`div.${cls}`);
-  if (src) {
-    const img = h('img', { src, alt: '', loading: 'lazy', decoding: 'async' });
-    img.addEventListener('error', () => { img.replaceWith(ico('fish')); });
-    box.append(img);
-  } else {
-    box.append(ico('fish'));
-  }
-  if (unknown) box.classList.add('is-unknown');
-  return box;
-}
-
-export function ledgerRow(label, value, cls = '') {
-  return h(`div.ledger__row${cls ? '.' + cls : ''}`, h('dt', label), h('span.leader'), h('dd', value));
-}
-
-export function plural(n, one, many = `${one}s`) {
-  return `${fmt(n)} ${n === 1 ? one : many}`;
 }

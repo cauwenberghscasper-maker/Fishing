@@ -1,0 +1,102 @@
+/* Heads-up display: purse, thumb dock, small porthole buttons, hints, the quick catch card. */
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.hud button { pointer-events: auto; }
+
+.purse { position: absolute; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 10px); display: flex; flex-direction: column; align-items: flex-start; gap: 5px; z-index: 5; }
+.purse__plate { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 8px; }
+.purse__plate svg { width: 32px; height: 32px; flex: none; }
+.purse__coins { font-size: 1.7rem; line-height: 1; min-width: 1.4ch; }
+.purse__rate { margin-left: 6px; padding: 1px 9px 2px; color: var(--c-glow); font-size: 0.9375rem; background: rgba(5, 34, 42, 0.72); }
+.coin-pop { animation: coin-pop 420ms ease-out; }
+@keyframes coin-pop { 30% { transform: scale(1.16); filter: brightness(1.3); } }
+
+/* ---- small portholes, top right, one under the other */
+.rail { position: absolute; top: calc(var(--safe-t) + 10px); right: calc(var(--safe-r) + 10px); display: flex; flex-direction: column; gap: 10px; }
+.hudbtn { --size: 46px; }
+.hudbtn__dot, .dockbtn__dot { display: none; }
+.hudbtn.is-calling .hudbtn__dot, .dockbtn.is-calling .dockbtn__dot { display: block; position: absolute; z-index: 3; top: -2px; right: -2px; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd9c9, #e2452c 55%, #8f1d0d); box-shadow: 0 0 0 2px var(--c-paper-hi); animation: dot 1.3s ease-in-out infinite; }
+@keyframes dot { 50% { transform: scale(1.22); } }
+
+/* ---- thumb dock, bottom left: a painted thing on a rope-bound plank with its name */
+.dock { position: absolute; left: calc(var(--safe-l) + 12px); bottom: calc(var(--safe-b) + 18px); display: flex; gap: 10px; }
+.dockbtn { position: relative; width: 84px; height: 90px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.dockbtn__pic {
+  position: absolute; left: 4px; right: 4px; top: 0; height: 76px; display: grid; place-items: center; border-radius: 50%; color: var(--c-gold);
+  background: radial-gradient(circle at 50% 62%, var(--c-sea-mid), var(--c-sea-deep) 74%);
+  box-shadow: 0 0 0 3px var(--c-brass-lo), 0 0 0 6px var(--c-brass), 0 0 0 7px var(--c-brass-lo), inset 0 4px 8px rgba(0, 0, 0, 0.7), 0 9px 0 4px rgba(4, 26, 32, 0.42);
+}
+.dockbtn__pic img { width: 82%; height: 82%; object-fit: contain; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.5)); }
+.dockbtn__pic svg { width: 54%; }
+.dockbtn__word {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%) rotate(-2deg); padding: 3px 13px 4px; color: var(--c-ink); font-family: var(--font-display); font-size: 1.12rem; line-height: 1; white-space: nowrap;
+  background: var(--tex-paper) 0 0 / 180px, var(--c-paper-hi); clip-path: polygon(0 12%, 4% 0, 97% 4%, 100% 20%, 98% 92%, 94% 100%, 3% 96%); filter: drop-shadow(0 2px 0 rgba(4, 26, 32, 0.55));
+}
+.dockbtn:active .dockbtn__pic { transform: translateY(3px) scale(0.96); }
+.dockbtn:focus-visible { outline: 3px solid var(--c-glow); outline-offset: 6px; border-radius: 12px; }
+.dockbtn.is-calling .dockbtn__pic { animation: call 1.3s ease-in-out infinite; }
+@keyframes call { 50% { box-shadow: 0 0 0 3px var(--c-brass-lo), 0 0 0 6px var(--c-brass-hi), 0 0 22px 11px rgba(255, 216, 107, 0.6), inset 0 4px 8px rgba(0, 0, 0, 0.5), 0 9px 0 4px rgba(4, 26, 32, 0.42); transform: translateY(-3px); } }
+
+/* a new button arrives: drops in, rings, throws a ring of light */
+.is-born { animation: born 760ms cubic-bezier(.2, 1.7, .4, 1) both; }
+.is-born::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 4px solid #ffe49a; animation: born-ring 800ms ease-out both; pointer-events: none; }
+@keyframes born { from { transform: scale(0) rotate(-50deg); } 55% { transform: scale(1.25) rotate(8deg); } }
+@keyframes born-ring { from { transform: scale(0.4); opacity: 1; } to { transform: scale(2); opacity: 0; } }
+
+/* the line is out: only the purse stays */
+.rail, .dock { transition: transform 240ms cubic-bezier(.3, 0, .3, 1), opacity 200ms; }
+.hud.is-away .rail { transform: translateX(80px); opacity: 0; }
+.hud.is-away .dock { transform: translateY(130px); opacity: 0; }
+.hud.is-away .rail button, .hud.is-away .dock button { pointer-events: none; }
+
+/* ---- hint: a hand that taps, and at most four words */
+.hint { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; }
+.hint__hand { position: absolute; left: -10px; top: -2px; width: 58px; height: 58px; animation: tap 1s ease-in-out infinite; }
+.hint__hand svg { width: 100%; height: 100%; filter: drop-shadow(0 5px 3px rgba(4, 20, 26, 0.5)); }
+@keyframes tap { 0%, 100% { transform: translate(14px, 18px) rotate(-8deg); } 45% { transform: none; } 58% { transform: scale(0.92); } }
+.hint__word { position: absolute; left: -46px; top: 74px; padding: 6px 15px 8px; white-space: nowrap; color: var(--c-ink); font-family: var(--font-display); font-size: 1.35rem; line-height: 1; background: var(--tex-paper) 0 0 / 200px, var(--c-paper-hi); clip-path: polygon(0 8%, 3% 0, 98% 3%, 100% 90%, 96% 100%, 2% 97%); }
+.hint.is-low .hint__word { top: -112px; }
+.hint.is-right .hint__word { left: auto; right: -34px; }
+
+/* ---- a catch of one: a paper tag that never blocks */
+.hud-cards { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 74px); display: flex; justify-content: center; }
+.catchcard {
+  position: relative; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 10px 20px 11px 14px; color: var(--c-ink); background: var(--tex-paper) 0 0 / 220px, var(--c-paper-hi);
+  box-shadow: inset 0 0 0 2px var(--c-ink), 0 7px 0 rgba(4, 26, 32, 0.45); animation: card-in 300ms cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.catchcard.is-leaving { animation: card-out 230ms ease-in forwards; }
+@keyframes card-in { from { transform: translateY(-46px) rotate(-7deg) scale(0.8); opacity: 0; } }
+@keyframes card-out { to { transform: translateY(-34px); opacity: 0; } }
+.catchcard__fish { width: 108px; height: 66px; margin: -16px 0 -12px -4px; object-fit: contain; transform: scaleX(var(--flip, 1)); filter: drop-shadow(0 5px 3px rgba(4, 26, 32, 0.4)); }
+.catchcard__text { display: flex; flex-direction: column; min-width: 0; }
+.catchcard__text b { font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; line-height: 1.02; }
+.catchcard__text .t-num { font-size: 0.9375rem; color: var(--c-ink-soft); }
+.catchcard__pay { display: inline-flex; align-items: center; gap: 5px; font-size: 1.6rem; }
+.catchcard__pay svg { width: 28px; height: 28px; }
+.catchcard > .haul__stamp { position: absolute; right: -8px; top: -15px; }
+.catchcard--lost { padding: 9px 18px; background: var(--c-paper-deep); }
+.catchcard--lost svg { width: 28px; height: 28px; color: var(--c-danger); }
+
+.flying-coin { position: fixed; z-index: 60; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; animation: coin-fly 640ms cubic-bezier(.45, 0, .65, 1) both; }
+.flying-coin svg { width: 100%; height: 100%; }
+@keyframes coin-fly {
+  0% { transform: scale(0.4); opacity: 0; }
+  20% { transform: translate(calc(var(--tx) * 0.1), var(--arc)) scale(1.2); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0.75); opacity: 1; }
+}
+
+@media (max-width: 359px) {
+  .dockbtn { width: 72px; height: 78px; }
+  .dockbtn__pic { height: 64px; }
+  .purse__coins { font-size: 1.4rem; }
+  .catchcard__fish { width: 84px; }
+  .catchcard__text b { font-size: 1.1rem; }
+}
+/* landscape phones: the small buttons lie in a row */
+@media (max-height: 500px) {
+  .rail { flex-direction: row-reverse; }
+  .dock { bottom: calc(var(--safe-b) + 12px); }
+  .hud-cards { top: calc(var(--safe-t) + 12px); }
+  .toasts { top: calc(var(--safe-t) + 64px); }
+}
+@media (min-width: 900px) and (min-height: 600px) { .hudbtn { --size: 54px; } .dock { left: 24px; bottom: 26px; } }
+@media (prefers-reduced-motion: reduce) { .is-born, .is-born::after, .hint__hand, .dockbtn.is-calling .dockbtn__pic, .hudbtn__dot, .dockbtn__dot { animation: none !important; } }

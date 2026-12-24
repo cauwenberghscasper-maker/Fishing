@@ -16,7 +16,7 @@ export function Place({ id, art = null, sign, onClose, label }) {
   const drawerHost = h('div.place__drawer-host');
   const root = h(`section.place.place--${id}`, { role: 'dialog', 'aria-modal': 'true', 'aria-label': label ?? sign },
     bg,
-    h('header.place__top', Sign(sign), h('button.btn.btn--round.place__close', { 'aria-label': 'Close', on: { click: onClose } }, ico('close'))),
+    h('header.place__top', Sign(sign), h('button.btn.btn--round.place__close', { type: 'button', 'aria-label': 'Close', on: { click: onClose } }, ico('close'))),
     body,
     drawerHost);
   return { root, body, drawerHost, setSign: (text) => { root.querySelector('.sign span').textContent = text; } };
@@ -93,7 +93,7 @@ export function TileGrid(tiles, { label = '', slots = 6, empty = null, cols = 3 
   return grid;
 }
 
-/** A brass plate for the primary action of a screen. */
+/** A riveted plate for an action. kind: brass (main), wood (second), glow (watch an ad), danger. */
 export function Plate(content, onTap, { disabled = false, label, kind = 'brass' } = {}) {
   return h(`button.plate.plate--${kind}`, { 'aria-disabled': disabled ? 'true' : null, 'aria-label': label, on: { click: onTap } }, h('span.plate__face', content));
 }
@@ -141,12 +141,13 @@ export function changeGate() {
   };
 }
 
-/** Before → after stat line for the drawer. */
+/** Before → after stat line for the drawer; only one of the two = just that value. */
 export function StatRow(label, before, after, better = null) {
-  const changed = before !== after && after != null;
+  const tone = better === true ? '.is-up' : better === false ? '.is-down' : '';
+  const both = before != null && after != null && before !== after;
   return h('div.statrow',
     h('span.statrow__label', label),
-    h('span.statrow__val.t-num', before ?? '–'),
-    changed ? h(`span.statrow__arrow${better === true ? '.is-up' : better === false ? '.is-down' : ''}`, '→') : null,
-    changed ? h(`span.statrow__val.t-num${better === true ? '.is-up' : better === false ? '.is-down' : ''}`, after) : null);
+    both ? h('span.statrow__val.t-num', before) : null,
+    both ? h(`span.statrow__arrow${tone}`, '→') : null,
+    h(`span.statrow__val.t-num${both || before == null ? tone : ''}`, after ?? before));
 }

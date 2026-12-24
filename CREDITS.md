@@ -54,3 +54,8 @@ Self-hosted in `public/fonts/` (licence texts: `public/fonts/OFL-*.txt`), from t
 ## Sea monsters (mossneck, anchorjaw_leviathan, drowned_lighthouse)
 - `public/assets/fish/{mossneck,anchorjaw_leviathan,drowned_lighthouse}/` (model.glb + preview.webp): original work, built procedurally in Blender 5.2 (bpy, GPL; the output models are our own) by the Blender monsters agent, released CC0 with the game. No kit pieces, scans or generated images are used. Textures are painted procedurally (numpy noise over baked position/normal/AO maps) and baked to 1024 base colour, 512 emissive and 256 metal/rough WebP maps.
 - Compressed with glTF-Transform (MIT), meshoptimizer (MIT) and sharp (Apache-2.0). Previews and contact sheets are rendered with three.js (MIT) in Playwright (Apache-2.0).
+
+## Makeover 24 Dec 2026: UI
+- `public/art/**`: the same paintings as before (generated: Qwen-Image / Qwen-Image-Lightning, Apache-2.0, cut out with rembg, MIT), scaled to the size they are shown at and compressed again. The full registry with the licence of every picture is `art/registry.json`; the game loads the short `public/data/art.json`.
+- `public/art/title/chase_small.webp`, `chase_big.webp` (loading screen): scaled from our own fish cut-outs `chartline_mackerel` and `anchorjaw_leviathan`.
+- New UI icons (`src/ui/icons.js`: wheel, chest, film, hand, sound, soundOff): original SVG drawings made for this game. No icon set is used.

@@ -42,10 +42,10 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
   const { state, economy, ui, events } = ctx;
   const T = TIERS[tier] || TIERS.wood;
-  const base = Math.max(120, Math.round(150 + (economy.incomePerMinute?.() || 0) * 5));
+  const base = Math.max(40, Math.round(economy.purseScale() + (economy.incomePerMinute?.() || 0) * 2));
   let pulls = T.pulls;
   let spinning = false;
-  const won = [];         // prize lines for the summary
+  let wonCoins = 0;
   const pendingFish = []; // fish caught from the chest: landed after the screen closes
 
   // ---- prize logic
@@ -99,7 +99,7 @@ export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
     if (res.match === 3) {
       switch (res.sym) {
         case 'coin': { const c = base * 3 * m; economy.grantTreasure({ coins: c }); return { big: true, text: `Jackpot! ${fmt(c)} coins`, coins: c }; }
-        case 'pearl': { const p = 6 * m; economy.grantTreasure({ pearls: p }); return { big: true, text: `${p} pearls` }; }
+        case 'pearl': { const c = base * 2 * m; economy.grantTreasure({ coins: c }); return { big: true, text: `A string of pearls: ${fmt(c)} coins`, coins: c }; }
         case 'fish': { const id = rareFish(tier === 'gold' ? 3 : 2, tier === 'wood' ? 3 : 5) || rareFish(1, 5); if (!id) break; return { big: true, text: `${landFish(id)}!` }; }
         case 'gem': { const id = rareFish(1, tier === 'gold' ? 4 : 3) || rareFish(0, 5); const v = elementVariant(); if (!id) break; const nm = landFish(id, v || 'basic'); const vn = variantTable(state)[v]?.name; return { big: true, text: `${vn ? vn + ' ' : ''}${nm}!` }; }
         case 'charm': return { big: true, text: charm('rare', 6 * (tier === 'gold' ? 2 : 1)) };
@@ -108,7 +108,7 @@ export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
     }
     if (res.match === 2) {
       switch (res.sym) {
-        case 'pearl': { const p = 2 * m; economy.grantTreasure({ pearls: p }); return { text: `${p} pearls` }; }
+        case 'pearl': { const c = Math.round(base * 0.9 * m); economy.grantTreasure({ coins: c }); return { text: `Pearls: ${fmt(c)} coins`, coins: c }; }
         case 'gem': return { text: charm('element', 2 + m) };
         case 'charm': return { text: charm('rare', 2 + m) };
         default: { const c = Math.round(base * 0.7 * m); economy.grantTreasure({ coins: c }); return { text: `${fmt(c)} coins`, coins: c }; }
@@ -145,8 +145,7 @@ export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
   const pullsEl = h('span.chest__pulls');
   const lever = h('button.chest__lever', { type: 'button', on: { click: () => spin() } }, h('span.chest__knob'), h('span.chest__leverlabel', 'Pull'));
   const collect = h('button.chest__collect', { type: 'button', hidden: true, on: { click: () => finish() } }, 'Collect');
-  const lid = h('div.chest__lid');
-  const box = h(`div.chest__box.is-${tier}`, h('div.chest__rays'), h('div.chest__glow'), h('div.chest__body', h('div.chest__lock')), lid);
+  const box = h('div.chest__box', h('div.chest__rays'), h('img', { src: `art/ui/chest_${tier}.webp`, alt: '', draggable: 'false' }));
   const coinsLayer = h('div.chest__coins');
   const machine = h('div.chest__machine', h('div.chest__reels', ...reels.map((r) => r.win), h('div.chest__payline')), h('div.chest__controls', pullsEl, lever));
   const root = h(`div.chest.is-${tier}`,
@@ -193,7 +192,7 @@ export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
       spinning = false;
       root.classList.remove('is-tease');
       const out = award(res);
-      won.push(out.text);
+      wonCoins += out.coins ?? 0;
       const hit = res.match === 3 ? [0, 1, 2] : res.match === 2 ? [0, 1, 2].filter((i) => res.reels[i] === res.sym) : [];
       if (hit.length >= 2 && !out.small) hit.forEach((i) => reels[i].win.classList.add('is-hit'));
       prize.replaceChildren(h('b', out.big ? (res.sym === 'coin' ? 'JACKPOT' : 'THREE OF A KIND') : out.small ? 'Not this time…' : 'A pair!'), h('span', out.text));
@@ -212,13 +211,15 @@ export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
     // Unused pulls are spent for you (never lose a pull by closing).
     if (pulls > 0) { spin(); return; }
     finished = true;
+    const from = prize.getBoundingClientRect();
     ui.close(view);
-    ui.toast(`${T.name}: ${won.join(' · ')}`, '', { ms: 4200 });
+    ui.flyCoins(from, wonCoins);
     setTimeout(() => { for (const f of pendingFish) economy.grantFish(f); }, 250);
     onDone?.();
   }
 
   function play() {
+    ui.holdCoins();
     setPulls();
     lever.disabled = true;
     sfx.creak();

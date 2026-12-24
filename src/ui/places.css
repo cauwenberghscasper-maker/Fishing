@@ -1,398 +1,97 @@
-/* Agent B, round 3 (master prompt 9b): every screen is a painted place or object.
-   Paintings come from Agent F (art.json screen.*), Agent E (vfx backdrop.<variant>) and Agent C (fish poses).
-   Each place also has a procedural version here, used until its painting lands. */
+/* The places: shop, tide board, welcome card, settings, logbook, sea chart. */
 
-/* ==========================================================================
-   Catch reveal (9b.3)
-   ========================================================================== */
-.modal-layer.is-reveal { padding: 0; background: #041a20; animation: none; }
-.modal-layer.is-reveal > * { animation: none; }
-
-.reveal {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  color: var(--c-paper);
-  font-family: var(--font-body);
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
+/* ---- shop */
+.shop-purse { height: 44px; margin-left: auto; }
+.shopkeeper { flex: 1; min-height: 0; display: flex; align-items: flex-end; padding-left: 4px; pointer-events: none; }
+.shopkeeper img { max-height: 100%; max-width: 56%; min-height: 0; object-fit: contain; object-position: left bottom; }
+.counter { display: flex; flex-direction: column; gap: 8px; min-height: 0; width: min(760px, 100%); margin: 0 auto; padding: 10px calc(var(--safe-r) + 10px) calc(var(--safe-b) + 12px) calc(var(--safe-l) + 10px); background: linear-gradient(180deg, transparent, rgba(4, 26, 32, 0.55) 60px); }
+@media (max-height: 500px) {
+  .shopkeeper { display: none; }
+  .counter { flex: 1; width: 100%; display: grid; grid-template-columns: 216px 1fr; grid-template-rows: auto auto 1fr; gap: 6px 12px; }
+  .counter > .ktabs { grid-column: 1; grid-template-columns: repeat(2, 1fr); } .counter > .ktabs .ktab { height: 46px; flex-direction: row; gap: 5px; }
+  .counter > .tilegrid { grid-column: 2; grid-row: 1 / -1; }
 }
-.reveal__bg { position: absolute; inset: 0; }
-.reveal__bg img { width: 100%; height: 100%; object-fit: cover; display: block; animation: bg-drift 14s ease-in-out infinite alternate; }
-@keyframes bg-drift { from { transform: scale(1.04); } to { transform: scale(1.1) translateY(-1.5%); } }
-/* procedural sea, used until Agent F's screen.catch.<island> painting exists */
-.reveal__bg:not(.has-art) {
-  background:
-    radial-gradient(ellipse 80% 38% at 50% -6%, rgba(255, 222, 150, 0.9), rgba(255, 176, 86, 0.35) 45%, transparent 72%),
-    repeating-radial-gradient(ellipse 140% 34% at 50% 125%, transparent 0 16px, rgba(111, 245, 220, 0.06) 17px 19px),
-    radial-gradient(ellipse 60% 30% at 30% 70%, rgba(111, 245, 220, 0.08), transparent 70%),
-    linear-gradient(180deg, #3a9690 0%, #15646c 28%, #0b4148 58%, #052127 100%);
-}
-.reveal--element .reveal__bg:not(.has-art) {
-  background:
-    radial-gradient(ellipse 80% 40% at 50% -6%, color-mix(in srgb, var(--el) 85%, #fff), color-mix(in srgb, var(--el) 35%, transparent) 45%, transparent 72%),
-    repeating-radial-gradient(ellipse 140% 34% at 50% 125%, transparent 0 16px, color-mix(in srgb, var(--el) 10%, transparent) 17px 19px),
-    linear-gradient(180deg, color-mix(in srgb, var(--el) 30%, #0b3d43) 0%, #0b2f37 45%, #03161b 100%);
-}
-.reveal__rays {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 220vmax;
-  height: 220vmax;
-  margin: -110vmax 0 0 -110vmax;
-  background: repeating-conic-gradient(color-mix(in srgb, var(--el) 30%, transparent) 0 3.5deg, transparent 3.5deg 12deg);
-  -webkit-mask: radial-gradient(circle, #000 0, rgba(0, 0, 0, 0.6) 22%, transparent 48%);
-  mask: radial-gradient(circle, #000 0, rgba(0, 0, 0, 0.6) 22%, transparent 48%);
-  mix-blend-mode: screen;
-  animation: rays 60s linear infinite, fade-in 900ms ease-out both;
-  pointer-events: none;
-}
-.reveal--element .reveal__rays { animation-duration: 22s, 500ms; }
-@keyframes fade-in { from { opacity: 0; } }
-.reveal__shade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(4, 26, 32, 0.5) 0%, transparent 24%, transparent 56%, rgba(4, 26, 32, 0.78) 76%, rgba(4, 26, 32, 0.94) 100%);
-}
-.reveal--element::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 42%, #fff, color-mix(in srgb, var(--el) 70%, transparent) 30%, transparent 70%);
-  animation: flash 800ms ease-out forwards;
+/* a big screen has room for the keeper beside the counter */
+@media (min-width: 900px) and (min-height: 600px) {
+  .place--shop .place__body { flex-direction: row; align-items: flex-end; } .place--shop .shopkeeper { height: 100%; flex: 0 1 34%; } .shopkeeper img { max-width: 100%; max-height: 82%; }
+  .place--shop .counter { margin: 0 auto 0 0; padding-bottom: 28px; }
 }
 
-.reveal__top { position: relative; z-index: 2; padding: calc(var(--safe-t) + 20px) 18px 0; text-align: center; }
-.reveal__element {
-  margin: 0 0 -0.12em;
-  color: var(--el);
-  font-family: var(--font-display);
-  font-size: clamp(4rem, 25vw, 8rem);
-  line-height: 0.85;
-  letter-spacing: 0.04em;
-  text-shadow: 0 0 28px var(--el), 0 0 6px color-mix(in srgb, var(--el) 70%, #fff), 0 4px 0 rgba(4, 26, 32, 0.7);
-  animation: element-in 760ms cubic-bezier(.2, 1.5, .4, 1) both;
-}
-@keyframes element-in { from { transform: scale(2.4); opacity: 0; filter: blur(6px); } }
-.reveal__name {
-  margin: 0;
-  color: var(--c-paper-hi);
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  font-size: clamp(2.1rem, 10.5vw, 3.4rem);
-  line-height: 0.98;
-  text-wrap: balance;
-  text-shadow: 0 3px 0 rgba(4, 26, 32, 0.85), 0 0 22px rgba(4, 26, 32, 0.55);
-  animation: name-in 520ms 180ms cubic-bezier(.2, 1.2, .4, 1) both;
-}
-@keyframes name-in { from { transform: translateY(-24px); opacity: 0; } }
-.reveal__mult {
-  display: inline-block;
-  margin-top: 6px;
-  color: var(--c-gold);
-  font-family: var(--font-num);
-  font-weight: var(--num-weight);
-  font-size: var(--fs-l);
-  text-shadow: 0 2px 0 rgba(4, 26, 32, 0.8);
-}
-.reveal__top .vtoken { margin-top: 8px; font-size: var(--fs-s); }
-.reveal__lore {
-  max-width: 30ch;
-  margin: 8px auto 0;
-  color: var(--c-paper);
-  font-style: italic;
-  font-size: var(--fs-m);
-  line-height: 1.35;
-  text-shadow: 0 1px 2px rgba(4, 26, 32, 0.9);
-  animation: name-in 520ms 320ms both;
-}
+/* ---- tide board: three papers pinned on the plank */
+.boards { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; width: min(520px, 100%); margin: 0 auto; padding: 8px 16px calc(var(--safe-b) + 14px); }
+.board { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 16px 15px; color: var(--c-ink); background: var(--tex-paper) 0 0 / 240px, var(--c-paper-hi); box-shadow: 0 8px 0 rgba(40, 18, 4, 0.4); }
+.board:nth-child(odd) { transform: rotate(-0.7deg); } .board:nth-child(even) { transform: rotate(0.6deg); }
+.board::before { content: ''; position: absolute; top: 5px; left: 50%; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffc3b3, #c9341d 55%, #74160a); box-shadow: 0 3px 3px rgba(0, 0, 0, 0.35); }
+.board h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; line-height: 1; color: var(--c-ink-soft); }
+.board__goal { font-family: var(--font-display); font-size: 1.9rem; line-height: 1; text-align: center; } .board__goal .money { font-family: var(--font-num); font-weight: var(--num-weight); }
+.board__prize { display: inline-flex; font-size: 1.5rem; font-weight: var(--num-weight); }
+.board__tick svg { width: 40px; height: 40px; color: var(--c-glow-ink); }
+.board .plate { width: auto; min-width: 210px; }
+.board__chest img { display: block; height: clamp(80px, 13vh, 124px); animation: chest-hop 2.8s ease-in-out infinite; }
+@keyframes chest-hop { 0%, 78%, 100% { transform: none; } 84% { transform: rotate(-4deg) translateY(-6px); } 92% { transform: rotate(4deg) translateY(-3px); } }
+.board__wait { min-height: 44px; display: grid; place-items: center; font-size: 1.25rem; font-weight: var(--body-strong); color: var(--c-ink-soft); }
+.bar { --v: 0; position: relative; width: min(280px, 100%); height: 30px; display: grid; place-items: center; background: linear-gradient(90deg, #39b7a1 calc(var(--v) * 100%), #b89f69 calc(var(--v) * 100%)); box-shadow: inset 0 0 0 2.5px var(--c-ink); font-size: 1.1rem; }
+.week { list-style: none; width: 100%; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.week__cell > * { width: 100%; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; padding: 6px 0 5px; border: 0; background: #dcc48b; color: var(--c-ink); }
+.week__day { font-size: 0.8125rem; font-weight: var(--body-strong); white-space: nowrap; }
+.week__prize { height: 34px; display: grid; place-items: center; } .week__prize img { height: 36px; } .week__prize svg { width: 27px; height: 27px; }
+.week__coins { font-size: 0.875rem; }
+.week__cell.is-done > * { background: #a9c9ac; color: #1d4a3a; }
+.week__cell.is-today button { background: #ffdf7e; box-shadow: inset 0 0 0 3px var(--c-ink), 0 0 0 3px #ffdf7e, 0 0 18px 4px rgba(255, 200, 70, 0.8); cursor: pointer; animation: today 1.2s ease-in-out infinite; }
+@keyframes today { 50% { transform: translateY(-5px) scale(1.07); } }
+@media (max-height: 640px) and (max-width: 500px) { .boards { gap: 8px; padding: 6px 10px calc(var(--safe-b) + 8px); } .board { gap: 5px; padding: 18px 10px 9px; } .board__goal { font-size: 1.5rem; } .week__cell > * { min-height: 72px; } .week__day { font-size: 0.75rem; } .board__chest img { height: 62px; } .board .plate__face { min-height: 46px; } }
+@media (max-height: 500px) { .boards { flex-direction: row; align-items: stretch; width: 100%; gap: 12px; } .board { flex: 1; justify-content: center; } .board--week { flex: 1.7; } .board .plate { min-width: 0; width: 100%; } }
+@media (min-width: 900px) and (min-height: 600px) { .boards { flex-direction: row; align-items: center; width: min(1180px, 94%); gap: 22px; } .board { flex: 1; min-height: 270px; justify-content: center; } .board--week { flex: 1.8; } }
 
-/* painted cloth ribbons */
-.reveal__ribbons { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 12px; }
-.reveal__ribbons:empty { display: none; }
-.ribbon {
-  --cloth: #0f7f74;
-  position: relative;
-  padding: 9px 38px 10px;
-  color: #fff6dd;
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 5px),
-    linear-gradient(180deg, color-mix(in srgb, var(--cloth) 70%, #fff) 0%, var(--cloth) 38%, color-mix(in srgb, var(--cloth) 70%, #000) 100%);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%, 18px 50%);
-  filter: drop-shadow(0 4px 0 rgba(4, 26, 32, 0.5));
-  transform: rotate(-3deg);
-  animation: ribbon-in 460ms 1550ms cubic-bezier(.2, 1.6, .4, 1) both;
-}
-.ribbon:nth-child(2) { transform: rotate(2deg); animation-delay: 1680ms; }
-.ribbon--record { --cloth: #a3301f; }
-.ribbon--variant { --cloth: #9a6d22; }
-.ribbon--set { --cloth: #b8862e; }
-.ribbon--multi { --cloth: #1f6f78; }
-.ribbon--multi-3 { --cloth: #6a2a8a; }
-.ribbon--grade { --cloth: #7a5a1a; }
-.ribbon--perfect { --cloth: #c7962c; }
-.ribbon.has-art { background: var(--ribbon-art) center / 100% 100% no-repeat; clip-path: none; padding: 16px 48px; }
-@keyframes ribbon-in { from { transform: translateX(-120vw) rotate(-12deg); } }
+/* ---- welcome back */
+.welcome { position: relative; width: min(380px, 100%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 20px 20px; color: var(--c-ink); background: var(--tex-paper) 0 0 / 240px, var(--c-paper-hi); box-shadow: inset 0 0 0 3px var(--c-ink), inset 0 0 0 6px var(--c-paper-hi), inset 0 0 0 7.5px var(--c-ink), 0 14px 0 rgba(4, 20, 26, 0.5); animation: card-in 380ms cubic-bezier(.2, 1.5, .4, 1); }
+.welcome__face { height: clamp(110px, 24vh, 210px); margin: -26px 0 -8px; -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
+.welcome__title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 2.3rem; line-height: 1; }
+.welcome__line { margin: 0; font-size: 1.1rem; color: var(--c-ink-soft); }
+.welcome__pay { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; font-size: 3.4rem; line-height: 1; } .welcome__pay svg { width: 52px; height: 52px; }
+.welcome__actions { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+@media (max-height: 500px) { .welcome { width: min(560px, 100%); } .welcome__face { display: none; } .welcome__actions { flex-direction: row; } }
 
-/* the fish, big, leaping in; it can be dragged onto the basket or the scale */
-.reveal__stage { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; }
-.reveal__hero {
-  width: min(94vw, 560px);
-  height: min(36vh, 340px);
-  display: grid;
-  place-items: center;
-  translate: var(--dx, 0) var(--dy, 0);
-  transition: translate 320ms cubic-bezier(.3, 1.4, .5, 1), scale 480ms ease-in, opacity 480ms ease-in, rotate 480ms ease-in;
-  touch-action: none;
-  cursor: grab;
-  animation: leap 900ms cubic-bezier(.2, 1.25, .4, 1) both;
-}
-.reveal__hero img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  -webkit-user-drag: none;
-  filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 26px color-mix(in srgb, var(--el) 55%, transparent));
-  animation: hero-bob 3.4s ease-in-out 1.2s infinite;
-}
-.reveal__hero.is-name-only svg { width: 62%; height: auto; color: color-mix(in srgb, var(--el) 70%, #fff); filter: drop-shadow(0 0 22px var(--el)); }
-@keyframes leap {
-  0% { transform: translateY(42vh) scale(0.55) rotate(-26deg); opacity: 0; }
-  55% { transform: translateY(-4vh) scale(1.06) rotate(6deg); opacity: 1; }
-  100% { transform: none; }
-}
-@keyframes hero-bob { 50% { transform: translateY(-8px) rotate(-1.5deg); } }
-.reveal__hero.is-dragging { transition: none; cursor: grabbing; }
-.reveal.is-keeping .reveal__hero,
-.reveal.is-selling .reveal__hero { scale: 0.2; rotate: 25deg; opacity: 0.2; transition: translate 480ms ease-in, scale 480ms ease-in, opacity 480ms ease-in, rotate 480ms ease-in; }
+/* ---- settings */
+.place--settings .place__body { justify-content: center; }
+.opts { display: flex; flex-direction: column; gap: 12px; width: min(440px, calc(100% - 32px)); margin: 0 auto; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 10px 14px 10px 18px; color: var(--c-ink); background: var(--tex-paper) 0 0 / 240px, var(--c-paper-hi); box-shadow: 0 6px 0 rgba(4, 20, 10, 0.4); }
+.opt__label { font-family: var(--font-display); font-size: 1.5rem; line-height: 1; }
+.bigswitch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 122px; min-height: 52px; border: 0; color: #eafff8; font-size: 1.25rem; font-weight: var(--body-strong); background: var(--c-glow-ink); box-shadow: inset 0 0 0 3px var(--c-ink); cursor: pointer; }
+.bigswitch[aria-checked="false"] { background: #8d3a28; color: #ffe9dd; } .bigswitch svg { width: 30px; height: 30px; }
+.choice { display: flex; border: 3px solid var(--c-ink); }
+.choice button { min-width: 56px; min-height: 46px; padding: 6px 10px; border: 0; background: transparent; color: var(--c-ink); font-size: 1.0625rem; font-weight: var(--body-strong); cursor: pointer; }
+.choice button[aria-pressed="true"] { background: var(--c-sea); color: var(--c-glow); }
+.opts__erase, .opts__test { display: flex; gap: 10px; } .opts__erase .plate, .opts__test .plate { flex: 1; } .opts__erase .plate__face { font-size: 1.2rem; padding: 8px 6px; }
+.choice button:focus-visible, .bigswitch:focus-visible { outline: 3px solid var(--c-glow-ink); outline-offset: 2px; }
 
-/* the paper tag tied to the catch: weight counts up, the size stamp slams on */
-.reveal__tag {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 16px;
-  margin-top: 2px;
-  padding: 10px 24px 11px 40px;
-  color: var(--c-ink);
-  background:
-    radial-gradient(circle at 18px 50%, rgba(4, 26, 32, 0.95) 0 5px, var(--c-rope-dark) 5px 7px, transparent 7.5px),
-    var(--tex-paper) 0 0 / 256px, var(--c-paper);
-  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%);
-  filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.4));
-  transform: rotate(-2.5deg);
-  animation: tag-in 420ms 300ms cubic-bezier(.2, 1.4, .4, 1) both;
-}
-@keyframes tag-in { from { transform: translateY(20px) rotate(-12deg); opacity: 0; } }
-.reveal.is-stamped .reveal__tag { animation: tag-in 420ms 300ms both, thud 260ms ease-out; }
-@keyframes thud { 30% { translate: 0 4px; } }
-.reveal__kg { font-family: var(--font-num); font-weight: var(--num-weight); font-size: clamp(2.2rem, 11vw, 2.9rem); line-height: 1; min-width: 4.6ch; text-align: right; }
-.reveal__stamp { font-size: 1.35rem; opacity: 0; transform: scale(3) rotate(-24deg); }
-.reveal.is-stamped .reveal__stamp { animation: stamp-slam 260ms cubic-bezier(.55, 0, .8, .2) forwards; }
-@keyframes stamp-slam { to { opacity: 0.92; transform: scale(1) rotate(-8deg); } }
-.reveal__extras { flex-basis: 100%; display: flex; justify-content: center; gap: 14px; font-family: var(--font-num); font-weight: var(--num-weight); font-size: var(--fs-m); }
-.reveal__extras > * { display: inline-flex; align-items: center; gap: 5px; }
-.reveal__extras svg { width: 18px; height: 18px; }
+/* ---- logbook */
+.place--logbook .place__bg img { object-fit: fill; }
+.journal { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 9px; width: min(760px, 100%); margin: 0 auto; padding: 10px calc(var(--safe-r) + 14px) calc(var(--safe-b) + 12px) calc(var(--safe-l) + 14px); }
+.records { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.record { display: flex; flex-direction: column; align-items: center; padding: 6px 4px 7px; color: #fff6dd; background: #9c3f1f; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%); line-height: 1.05; }
+.record b { font-size: 1.6rem; } .record span { font-size: 0.875rem; font-weight: var(--body-strong); padding-bottom: 5px; }
+.tilegrid--log { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.tilegrid--log .tile { padding: 8px 4px 6px; background: rgba(255, 248, 226, 0.9); clip-path: none; box-shadow: inset 0 0 0 1.5px rgba(24, 44, 53, 0.5); }
+.tilegrid--log .tile__hook { display: none; }
+.tilegrid--log .tile__art { height: clamp(44px, 7.4vh, 78px); }
+.tilegrid--log .tile__name { font-size: 0.875rem; -webkit-line-clamp: 1; min-height: 0; } .tilegrid--log .tile__value { font-size: 0.875rem; color: var(--c-ink-soft); }
+.tile.is-unknown .tile__art img { filter: brightness(0) opacity(0.42); }
+.vmarks { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.vmark { width: 32px; height: 32px; border-radius: 50%; border: 2px dashed rgba(234, 216, 170, 0.45); overflow: hidden; }
+.vmark img { width: 100%; height: 100%; object-fit: contain; filter: grayscale(1) brightness(0.55); }
+.vmark.is-have { border: 2px solid var(--el); background: var(--el); } .vmark.is-have img { filter: none; }
+@media (min-width: 640px) { .tilegrid--log { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-height: 500px) { .journal { display: grid; grid-template-columns: 190px 1fr; grid-template-rows: auto auto 1fr auto; width: 100%; } .journal > * { grid-column: 1; } .journal > .tilegrid--log { grid-column: 2; grid-row: 1 / -1; } .journal .records { gap: 4px; } .record b { font-size: 1.15rem; } .record span { font-size: 0.75rem; } .journal .ktabs { grid-template-columns: 1fr; } }
 
-/* the two physical choices */
-.reveal__choices {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 0 14px calc(var(--safe-b) + 16px);
-  opacity: 0;
-  transform: translateY(36px);
-  transition: opacity 360ms ease-out, transform 420ms cubic-bezier(.2, 1.3, .4, 1);
-}
-.reveal.is-ready .reveal__choices { opacity: 1; transform: none; }
-.reveal__choice {
-  position: relative;
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 6px 4px 8px;
-  min-height: 140px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  color: var(--c-paper-hi);
-  background: radial-gradient(ellipse 70% 40% at 50% 62%, rgba(255, 220, 150, 0.16), transparent 70%);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.reveal__choice:focus-visible { outline: 2px solid var(--c-glow); outline-offset: 2px; }
-.reveal__obj { display: block; width: 120px; height: 92px; transition: transform 160ms ease-out; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.45)); }
-.reveal__obj svg { width: 100%; height: 100%; }
-.reveal__choice:active .reveal__obj,
-.reveal__choice.is-over .reveal__obj { transform: scale(1.1) translateY(-3px); }
-.reveal__choice.is-hit .reveal__obj { animation: hit-bounce 420ms 360ms cubic-bezier(.3, 1.8, .5, 1); }
-@keyframes hit-bounce { 30% { transform: scale(1.12, 0.88) translateY(6px); } }
-.reveal__label { font-family: var(--font-display); font-size: 1.65rem; line-height: 1.05; text-shadow: 0 2px 0 rgba(4, 26, 32, 0.9); }
-.reveal__price { display: inline-flex; align-items: center; gap: 6px; color: var(--c-gold); font-family: var(--font-num); font-weight: var(--num-weight); font-size: 1.35rem; text-shadow: 0 2px 0 rgba(4, 26, 32, 0.9); }
-.reveal__price svg { width: 22px; height: 22px; }
-.reveal__sub { color: #f0c0ae; font-size: var(--fs-s); font-weight: var(--body-strong); text-shadow: 0 1px 0 rgba(4, 26, 32, 0.9); }
-
-/* a tap during the intro jumps to the end */
-.reveal.is-skipped .reveal__name,
-.reveal.is-skipped .reveal__element,
-.reveal.is-skipped .reveal__lore,
-.reveal.is-skipped .ribbon,
-.reveal.is-skipped .reveal__hero,
-.reveal.is-skipped .reveal__tag { animation-delay: 0s !important; animation-duration: 1ms !important; }
-
-/* coins flying into the purse */
-.flying-coin {
-  position: fixed;
-  z-index: 60;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
-  pointer-events: none;
-  animation: coin-fly 640ms cubic-bezier(.45, 0, .65, 1) both;
-}
-.flying-coin svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4)); }
-@keyframes coin-fly {
-  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
-  20% { transform: translate(calc(var(--tx) * 0.12), var(--arc)) scale(1.15); opacity: 1; }
-  100% { transform: translate(var(--tx), var(--ty)) scale(0.75); opacity: 1; }
-}
-
-/* small phones */
-@media (max-width: 359px), (max-height: 640px) and (orientation: portrait) {
-  .reveal__hero { height: 30vh; }
-  .reveal__choice { min-height: 118px; }
-  .reveal__obj { width: 96px; height: 74px; }
-  .reveal__label { font-size: 1.35rem; }
-  .reveal__lore { font-size: var(--fs-s); }
-  .ribbon { font-size: 1.15rem; padding: 7px 30px 8px; }
-}
-/* landscape: fish on the left, words and choices on the right */
-@media (max-height: 500px) and (orientation: landscape) {
-  .reveal { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto 1fr auto; }
-  .reveal__top { grid-column: 2; grid-row: 1; padding-top: calc(var(--safe-t) + 12px); }
-  .reveal__stage { grid-column: 1; grid-row: 1 / -1; }
-  .reveal__choices { grid-column: 2; grid-row: 3; }
-  .reveal__hero { height: 52vh; width: 46vw; }
-  .reveal__element { font-size: 3.6rem; }
-  .reveal__name { font-size: 2rem; }
-  .reveal__lore { display: none; }
-  .reveal__choice { min-height: 108px; }
-  .reveal__obj { width: 90px; height: 70px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal *, .reveal::after, .flying-coin { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
-}
-
-/* Busy catches (Casper 9 Nov: "the caught-fish screen clips over each other"): ribbons sit in one
-   wrapping row of compact chips (at most three), the lore line steps aside when two or more
-   ribbons need the room, and the fish shrinks to the space left so it never covers the ribbons,
-   the tag or the basket and scale. */
-.reveal__ribbons { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 8px; margin-top: 8px; }
-.reveal__ribbons .ribbon { padding: 7px 24px 8px; font-size: 1.02rem; }
-.reveal__ribbons .ribbon:nth-child(n+4) { display: none; }
-.reveal__top:has(.reveal__ribbons .ribbon:nth-child(2)) .reveal__lore { display: none; }
-.reveal__top:has(.reveal__element) .reveal__name { font-size: clamp(1.7rem, 8.4vw, 2.8rem); }
-.reveal__element { font-size: clamp(3rem, 19vw, 6.4rem); }
-.reveal__stage { overflow: hidden; }
-.reveal__hero { height: 100%; max-height: min(36vh, 340px); min-height: 0; }
-
-/* Trophy poster (Casper 13 Nov: "redesign the catch posters"). The fish sits in a painted frame
-   that grows grander with its tier (art.json frame.<tier>, a 9-slice border-image), bursts out over
-   the frame's top edge, and the weight plate hangs from the frame's bottom edge: nothing covers the fish. */
-.reveal { --tier: #d8e2dc; }
-.reveal--tier-uncommon { --tier: #8fd18a; }
-.reveal--tier-rare { --tier: #ff9a7a; }
-.reveal--tier-epic { --tier: #b98cff; }
-.reveal--tier-legendary { --tier: #ffcf5a; }
-.reveal--basic { --el: var(--tier); }
-.reveal__tier {
-  margin: 0 0 4px;
-  color: var(--tier);
-  font-family: var(--font-display);
-  font-size: clamp(1rem, 4.6vw, 1.25rem);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-shadow: 0 2px 0 rgba(4, 26, 32, 0.95), 0 0 6px rgba(4, 26, 32, 0.9), 0 0 16px color-mix(in srgb, var(--tier) 55%, transparent);
-  animation: name-in 420ms 80ms both;
-}
-.reveal__stage { overflow: visible; justify-content: center; gap: 0; padding: 18px 0 6px; }
-.reveal__poster {
-  --bw: clamp(14px, 4.4vw, 22px);   /* Casper 14 Nov: the gold and pearl frames were too big */
-  position: relative;
-  flex: 0 1 auto;
-  width: min(84vw, 420px);
-  height: min(40vh, 400px);
-  min-height: 0;
-  border: var(--bw) solid transparent;
-  border-radius: 6px;
-  background:
-    radial-gradient(ellipse 62% 54% at 50% 44%, color-mix(in srgb, var(--tier) 42%, transparent), transparent 70%),
-    repeating-conic-gradient(from 0deg at 50% 44%, color-mix(in srgb, var(--tier) 12%, transparent) 0 4deg, transparent 4deg 14deg),
-    radial-gradient(ellipse 110% 95% at 50% 44%, #0d4a52, #052127 78%);
-  background-clip: padding-box;
-  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.45);
-  animation: poster-in 560ms cubic-bezier(.2, 1.3, .4, 1) both;
-}
-.reveal__poster.has-frame {
-  border-image-source: var(--frame);
-  border-image-slice: var(--slice);
-  border-image-width: var(--bw);
-  border-image-outset: calc(var(--bw) * 0.15);
-  border-image-repeat: round;
-  box-shadow: none;
-  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5));
-}
-.reveal--tier-legendary .reveal__poster { filter: drop-shadow(0 0 26px rgba(255, 207, 90, 0.55)) drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5)); }
-.reveal--tier-epic .reveal__poster { filter: drop-shadow(0 0 22px rgba(185, 140, 255, 0.5)) drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5)); }
-@keyframes poster-in { from { transform: scale(0.82) rotate(-2deg); opacity: 0; } }
-/* the fish leaps out of the poster: it may spill over the top and sides, never the bottom plate */
-.reveal__poster .reveal__hero {
-  position: absolute;
-  inset: calc(var(--bw) * -1.6) calc(var(--bw) * -1.1) 12% calc(var(--bw) * -1.1);
-  width: auto;
-  height: auto;
-  max-height: none;
-  z-index: 3;
-}
-.reveal__poster .reveal__hero { display: block; }
-.reveal__poster .reveal__hero img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }
-.reveal.is-keeping .reveal__poster,
-.reveal.is-selling .reveal__poster { opacity: 0.35; transition: opacity 420ms ease-in; }
-/* the weight plate hangs from the frame's bottom edge */
-.reveal__stage .reveal__tag { margin-top: calc(var(--bw, 30px) * -0.2 - 6px); z-index: 4; transform: rotate(-2deg); }
-
-@media (max-width: 359px), (max-height: 640px) and (orientation: portrait) {
-  .reveal__poster { height: 34vh; width: 82vw; }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .reveal__poster { height: 62vh; width: 40vw; }
-}
-
-/* The purse in the shop's header (Casper 9 Nov: show the money you have while shopping). */
-.place__top .shop-purse { margin-left: auto; margin-right: 10px; height: 40px; padding: 0 14px 0 6px; }
-.place__top .shop-purse svg { width: 26px; height: 26px; }
-.place__top .shop-purse .purse__coins { font-size: var(--fs-l); }
-.place__top .shop-purse .purse__pearls { margin-left: 8px; font-size: var(--fs-m); }
-.place__top .shop-purse .purse__pearls svg { width: 18px; height: 18px; }
-@media (max-width: 380px) { .place__top .shop-purse .purse__pearls { display: none; } }
-
-/* Rank badge on the catch card: the painted gem beside the rank name. */
-.vrank { display: inline-flex; align-items: center; gap: 4px; }
-.vrank__gem { width: 22px; height: 22px; object-fit: contain; margin: -4px 0 -4px -4px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4)); }
+/* ---- sea chart: the painting keeps its shape, so the pins stay on their islands */
+.place--chart .place__bg { background: #0b1a24; }
+.place--chart .place__body { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; }
+.chart__map { position: relative; height: 100%; aspect-ratio: 1080 / 2340; }
+.chart__map > img { width: 100%; height: 100%; display: block; }
+@media (max-aspect-ratio: 1080/2340) { .chart__map { height: auto; width: 100%; } }
+@media (min-aspect-ratio: 1080/2340) and (orientation: portrait) { .chart__map { height: auto; width: 100%; } .place--chart .place__body { align-items: end; } }
+.chart__pin { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; color: var(--c-ink); background: radial-gradient(circle at 35% 30%, #fff1c4, var(--c-gold) 60%, var(--c-brass)); box-shadow: 0 0 0 3px var(--c-ink), 0 5px 0 3px rgba(4, 26, 32, 0.5); cursor: pointer; }
+.chart__pin svg { width: 28px; height: 28px; }
+.chart__pin.is-here { animation: today 1.4s ease-in-out infinite; } .chart__pin.is-far { background: #7d8f8c; }
+.chart__card { display: grid; grid-template-columns: 110px 1fr; gap: 14px; align-items: center; } .chart__stamp { width: 110px; transform: rotate(-4deg); }

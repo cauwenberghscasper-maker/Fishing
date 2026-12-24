@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createSwimState, applySwimToModel } from './swim.js';
 import { cellIndex } from './silhouettes.js';
 import { fishInfo, rosterFor, TIER_POPULATION, timeAllows } from './fishData.js';
-import { loadModel, hasAsset, rawAssetEntry } from '../core/assets.js';
+import { loadModel, hasAsset } from '../core/assets.js';
 import { rollVariantOdds } from './variants.js';
 import { luckOf, rollSize, sizeScale } from './rarity.js';
 import { createBites } from './bites.js';
@@ -435,7 +435,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
       { x: f.pos.x, y: inAir ? -0.05 : y, z: f.pos.z, heading: f.heading, length: f.length * (1 + f.inflate * 0.15), width: 1 },
       { phase: f.swim.phase(), amp: f.swim.amp, freq: f.swim.base.freq, bend: f.swim.bend, retract: f.retract, inflate: f.inflate },
       {
-        opacity: (f.model || inAir ? 0 : depthOpacity * camo) * f.fade,
+        opacity: ((f.model && !f.painted) || inAir ? 0 : depthOpacity * camo) * f.fade,
         highlight: f.highlight,
         blur: Math.min(3, f.depth * 0.5),
         glow: glowBase * f.fade * (inAir ? 0 : 1),
@@ -451,7 +451,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
       const u = f.swimUniforms;
       u.uSwimA.value.set(f.swim.bodyId, f.swim.phase(), f.swim.amp, f.swim.base.freq);
       u.uSwimB.value.set(f.swim.bend, f.retract, f.inflate, 0);
-      f.model.visible = f.fade > 0.05;
+      f.model.visible = f.fade > 0.05 && !f.painted;   // painted: its cut-out is drawn instead (fightView.js, catchShow.js)
     }
   }
 
@@ -654,10 +654,10 @@ export function createFishSystem({ state, island, water, splashes, events, under
         f.controlled = true;
         f.airY = 0;
         f.object.userData.inAir = true;
-        if (f.model) f.model.visible = true;
         return;
       }
       f.controlled = false;
+      f.painted = false;
       f.retract = 0;
       f.inflate = 0;
       flee(f, f.pos.x - Math.sin(f.heading), f.pos.z - Math.cos(f.heading));
@@ -695,27 +695,5 @@ export function createFishSystem({ state, island, water, splashes, events, under
       return f;
     },
     clear() { for (const f of [...fish]) removeFish(f); },
-    // Catch moment for fish without a model yet: their painted cut-out on a camera-facing card.
-    showCard(f) {
-      if (f.model || f.card) return;
-      const entry = rawAssetEntry('fish', f.info.model) || rawAssetEntry('fish', f.id);
-      const url = entry?.preview || entry?.hero;
-      if (!url) return;
-      const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, opacity: 0 });
-      const card = new THREE.Sprite(mat);
-      card.renderOrder = 40;
-      card.name = 'fish-card';
-      f.card = card;
-      f.object.add(card);
-      new THREE.TextureLoader().load(url, (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        mat.map = tex;
-        mat.needsUpdate = true;
-        const aspect = tex.image.height / tex.image.width;
-        const w = Math.max(0.7, Math.min(1.6, f.length * 0.9));
-        card.scale.set(w, w * aspect, 1);
-        mat.opacity = 1;
-      });
-    },
   };
 }

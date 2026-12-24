@@ -16,6 +16,7 @@ export function createFightView(ctx) {
     const fighting = chain.phase === 'fight', t = performance.now() * 0.02;
     lineup.begin();
     chain.line.forEach(({ fish: f }, i) => {
+      f.painted = true;
       const half = f.length * 0.5, sx = Math.sin(f.heading) * half, sz = Math.cos(f.heading) * half;
       const y = water.surfaceY(f.pos.x, f.pos.z) + (f.airY > 0 ? f.airY : 0.02);
       lineup.place(i, A.set(f.pos.x + sx, y, f.pos.z + sz), B.set(f.pos.x - sx, y, f.pos.z - sz), {

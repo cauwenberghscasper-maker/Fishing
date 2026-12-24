@@ -26,7 +26,7 @@ import { audio } from '../core/audio.js';
 import { loadModel, pickAsset } from '../core/assets.js';
 import { onPlatformState } from '../portal/index.js';
 
-const CAMERA = { explore: 'explore', aim: 'aim', wait: 'wait', fight: 'catch', catch: 'catch' };   // fights use the close camera: frame() opens it as far as needed
+const CAMERA = { explore: 'explore', aim: 'aim', wait: 'wait', fight: 'fight', catch: 'catch' };
 
 export function createFishing({ state, events, loop, input, cameraRig, player, island, water, splashes, fishSystem, under, surface, hudRoot }) {
   const hud = createHud({ root: hudRoot, onChoose: (leave) => session.choose(leave) });
@@ -49,7 +49,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
 
   const ctx = {
     state, events, loop, input, cameraRig, player, island, water, splashes, fishSystem, surface, hud, hudRoot, line, rod, lure, tip, aim, treasure,
-    feel: createFeel({ loop, cameraRig }),
+    feel: createFeel({ state, loop, cameraRig }),
     intro: createIntro({ state }),
     sfx: (name, ...args) => { try { audio[name]?.(...args); } catch { /* sound never stops the game */ } },
     sea: null,
@@ -128,30 +128,31 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     feel.buzz('haul');
     sfx('splash', 1.4 + fish.length * 0.3);
     player.pose('struggle');
+    const c = chainConfig(state).show, { payloads, haul, star } = result, level = haul.show;
+    const seconds = c.seconds[level] * (seen[level]++ || state.settings?.calm ? c.again : 1);
+    stage = { t: 0, seconds, payloads, haul, skipped: false };
+    events.emit('rarity:show', { level, fishId: star.fishId, variant: star.variant, size: star.size, odds: star.odds, count: haul.count, seconds, object: fish.find((f) => f.id === star.fishId)?.object });
   }
 
-  /** The whole line hangs in the air: tell everyone what was caught. */
-  function landed(fish, { payloads, haul, star }) {
-    const c = chainConfig(state).show, level = haul.show;
-    const seconds = c.seconds[level] * (seen[level]++ ? c.again : 1);
-    stage = { t: 0, seconds, payloads, haul };
-    fish.forEach((f, i) => events.emit('fish:landed-show', { uid: f.uid, fishId: f.id, variant: payloads[i].variant, object: f.object }));
-    const at = fish.find((f) => f.id === star.fishId)?.object;
-    events.emit('rarity:show', { level, fishId: star.fishId, variant: star.variant, size: star.size, odds: star.odds, seconds, object: at });
+  /** The whole line hangs in the air. */
+  function landed(fish) {
+    for (const f of fish) events.emit('fish:landed-show', { uid: f.uid, fishId: f.id, variant: f.variant || 'basic', object: f.object });
   }
-  // The show plays (world and sound), then the catch is told. A tap skips it.
+
+  // The rarity show plays first (world and sound), then the catch is told. A tap skips ahead.
   function updateStage(realDt) {
     stage.t += realDt;
-    if (stage.t >= stage.seconds * 0.5) show.light();
+    if (stage.t >= stage.seconds * 0.55) show.light();
     if (stage.t < stage.seconds) return;
     const { payloads, haul } = stage;
     stage = null;
-    show.light();
     after = { t: 0, opened: modal, closed: false };
     for (const p of payloads) events.emit('fish:caught', p);
     events.emit('chain:haul', haul);
   }
-  function skipShow() { if (stage && stage.t > 0.25) { stage.seconds = 0; events.emit('rarity:skip', {}); } }
+  function skipShow() {
+    if (stage && stage.t > 0.25 && !stage.skipped) { stage.skipped = true; stage.seconds = Math.min(stage.seconds, stage.t + 0.35); show.light(); events.emit('rarity:skip', {}); } else if (after && !modal && after.t > 0.2) after.closed = true;
+  }
 
   function updateCatch(dt, realDt) {
     const head = show.update(dt);
@@ -166,7 +167,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     if (modal) after.opened = true;
     after.t += modal ? 0 : realDt;
     // The reveal closed (or there was none): let go of the catch.
-    if (after.closed || (after.opened && !modal && after.t > 0.05) || after.t > 2.4) {
+    if (after.closed || (after.opened && !modal && after.t > 0.05) || after.t > 1.4) {
       for (const f of [...fishSystem.list]) if (f.held) fishSystem.finish(f, 'caught');
       show.stop();
       after = null;

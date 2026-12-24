@@ -167,7 +167,7 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
     fight.next({ tune: tuneFight(cfg, { level, info: f.info, gear: state.gear }), behaviour: f.behaviour, count: n });
     const p = line[n - 2].fish.pos;
     hooks.strike({ x: p.x, z: p.z, count: n, mult: mult(), monster, fish: f, size: f.length });
-    events.emit('chain:strike', { count: n, fishId: f.id, mult: mult(), monster });
+    events.emit('chain:strike', { count: n, fishId: f.id, variant: f.variant || 'basic', size: f.size || 'normal', mult: mult(), monster });
   }
 
   // Everything on the line in one row: each fish has the tail of the one before it in its jaws.

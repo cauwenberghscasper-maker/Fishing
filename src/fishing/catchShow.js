@@ -1,6 +1,6 @@
 // The haul: every fish of the chain bursts out of the water in one line, each in the jaws of the next,
-// and hangs there in slow motion, from the rod tip outwards. Then hooks.landed() sends the events and
-// the UI takes over; the picture stays until its reveal closes.
+// and hangs there in slow motion, from the rod tip outwards, until the reveal closes. The world's own
+// picture (vfx, `rarity:show`) hides this one by its name, 'chain-haul', when it is up.
 import * as THREE from 'three';
 import { BITE, createLineup, lineLengths } from './lineup.js';
 
@@ -14,7 +14,7 @@ export function createCatchShow({ surface, water, splashes, cameraRig, rod, hook
 
   function start(list, result) {
     const lens = lineLengths(list.map((f) => ({ length: f.natural ?? f.length, scale: hooks.scale(f.size) })), { unit: 2, longest: 7.6 });
-    const lineup = createLineup({ parent: surface, cameraRig, renderOrder: 60 });
+    const lineup = createLineup({ parent: surface, cameraRig, renderOrder: 60, name: 'chain-haul' });
     show = { t: 0, list, result, lens, lineup, trail: 0, sent: false, dark: result.haul.show >= 3 ? 1 : 0, total: lens.reduce((s, l) => s + l * BITE, 0), from: list.map((f) => f.pos.clone().setY(-0.3)) };
     list.forEach((f, i) => {
       lineup.add(f.info.model || f.id, hooks.look(f.variant));
@@ -65,7 +65,7 @@ export function createCatchShow({ surface, water, splashes, cameraRig, rod, hook
       S.trail = 0.06;
       for (const f of S.list) splashes.splash(f.object.position.x, f.object.position.z, 0.3);
     }
-    if (!S.sent && S.t >= RISE + HOLD + S.list.length * 0.07) { S.sent = true; hooks.landed(S.list, S.result); }
+    if (!S.sent && S.t >= RISE + HOLD + S.list.length * 0.07) { S.sent = true; hooks.landed(S.list); }
     return head;
   }
 

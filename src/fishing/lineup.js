@@ -44,9 +44,9 @@ function washOf(look) {
   return c ? new THREE.Color(c).lerp(WHITE, 0.25).multiplyScalar(look.kind === 'element' ? 1.7 : 1.25) : WHITE.clone();
 }
 
-export function createLineup({ parent, cameraRig, renderOrder = 40 }) {
+export function createLineup({ parent, cameraRig, renderOrder = 40, name = 'fish-line' }) {
   const group = new THREE.Group();
-  group.name = 'fish-line';
+  group.name = name;
   parent.add(group);
   const cards = [];
   const right = new THREE.Vector3(), up = new THREE.Vector3(), d = new THREE.Vector3();

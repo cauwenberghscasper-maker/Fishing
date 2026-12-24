@@ -13,7 +13,7 @@ const FALLBACK = {
   ],
   monsterMult: 10,
   sizes: { normal: { scale: 1, mult: 1 }, big: { oneIn: 9, scale: 1.4, mult: 2 }, giant: { oneIn: 70, scale: 2, mult: 5 }, colossal: { oneIn: 2500, scale: 3.2, mult: 25 } },
-  show: { thrill: [10, 200, 2000, 100000], own: [5, 20, 100, 1000], count: [0, 0, 1, 2, 3], seconds: [0, 0.5, 1.1, 1.9, 3], again: 0.6 },
+  show: { thrill: [10, 200, 2000, 100000], own: [5, 20, 100, 1000], count: [0, 0, 1, 2, 3], seconds: [1.55, 1.85, 2.2, 2.8, 4.2], again: 0.6 },
   gear: { rod: 0.45, line: 0.35, reel: 0.2, rate: 0.75, secs: 0.55, snap: 0.5 },
   startLevel: {},
   underRated: { power: 0.3, max: 2 },

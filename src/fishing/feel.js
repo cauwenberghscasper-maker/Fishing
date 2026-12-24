@@ -18,11 +18,15 @@ function buzz(name) {
   } catch { /* never let a buzz stop a fight */ }
 }
 
-export function createFeel({ loop, cameraRig }) {
+const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+export function createFeel({ state, loop, cameraRig }) {
+  const calm = () => Boolean(state.settings?.calm ?? reduced?.matches);   // the "calm effects" switch
+
   let queue = null;   // slow motion that follows a hit-stop
   return {
     buzz,
-    shake: (amp, sec = 0.4) => cameraRig.shakeFor(amp, sec),
+    shake: (amp, sec = 0.4) => cameraRig.shakeFor(calm() ? amp * 0.2 : amp, sec),
     slow: (k, sec) => loop.slowmo(k, sec),
     /** Freeze for `stop` seconds, then `slow` motion for `sec`. */
     hit(stop, slow = 1, sec = 0) { loop.slowmo(0.02, stop); queue = slow < 1 ? { at: stop, slow, sec } : null; },

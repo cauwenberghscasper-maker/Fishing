@@ -16,7 +16,7 @@ function lightTexture() {
 export function createGlow({ surface, water, events }) {
   const mat = new THREE.MeshBasicMaterial({ map: lightTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat);
-  mesh.renderOrder = 6;
+  mesh.renderOrder = 4;   // under the fish silhouettes (5): the body stays dark inside the light
   mesh.visible = false;
   mesh.name = 'rare-glow';
   surface.add(mesh);
@@ -41,7 +41,7 @@ export function createGlow({ surface, water, events }) {
       if (!mesh.visible) return;
       const level = mesh.userData.level || 1;
       if (on) mesh.position.set(on.pos.x, water.surfaceY(on.pos.x, on.pos.z) + 0.03, on.pos.z);
-      const size = (2.4 + level * 1.1 + (on?.length || 1) * 0.9) * (1 + 0.1 * Math.sin(t * 5));
+      const size = (2.4 + level * 1.1 + Math.min(3.5, (on?.length || 1) * 0.9)) * (1 + 0.1 * Math.sin(t * 5));
       mesh.scale.set(size, 1, size);
       mat.opacity = k * (0.35 + level * 0.12) * (0.85 + 0.15 * Math.sin(t * 7));
     },

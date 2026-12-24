@@ -78,7 +78,7 @@ export function createSession(ctx) {
     feel.buzz('hook');
     feel.hit(0.05);
     events.emit('hook:result', { fishId: fish.id, success: true });
-    events.emit('fight:start', { fishId: fish.id, weight: roll.weight, sizeClass: roll.sizeClass, strength: Math.round(roll.strength * (fish.behaviour.pull ?? 0.4) * 100) / 100 });
+    events.emit('fight:start', { fishId: fish.id, variant: fish.variant || 'basic', size: fish.size || 'normal', weight: roll.weight, sizeClass: roll.sizeClass, strength: Math.round(roll.strength * (fish.behaviour.pull ?? 0.4) * 100) / 100 });
     ctx.setMode('fight');
     ctx.controls.adopt();
     player.pose('reel');

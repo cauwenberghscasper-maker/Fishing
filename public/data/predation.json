@@ -18,8 +18,8 @@
       "colossal": {"oneIn": 2500, "scale": 3.2, "mult": 25, "max": 0.05}
     },
     "_sizes": "Rolled for every fish when it appears, times luck: oneIn = 1 in N at luck 1, max = the most luck can make of it. scale = how much bigger the fish really is.",
-    "show": {"thrill": [10, 200, 2000, 100000], "own": [5, 20, 100, 1000], "count": [0, 0, 1, 2, 3], "seconds": [0, 0.5, 1.1, 1.9, 3.0], "again": 0.6},
-    "_show": "The rarity show 0..4: by the product of all multipliers except power, by one fish's own mutation x size, and by how many fish are on the line. seconds = how long chain:haul waits for it (a tap skips), again = shorter once seen.",
+    "show": {"thrill": [10, 200, 2000, 100000], "own": [5, 20, 100, 1000], "count": [0, 0, 1, 2, 3], "seconds": [1.55, 1.85, 2.2, 2.8, 4.2], "again": 0.6},
+    "_show": "The rarity show 0..4: by the product of all multipliers except power, by one fish's own mutation x size, and by how many fish are on the line. seconds = from the moment the line leaves the water until chain:haul (a tap skips), again = shorter once seen.",
     "gear": {"rod": 0.45, "line": 0.35, "reel": 0.2, "rate": 0.85, "secs": 0.55, "snap": 0.6},
     "_gear": "grip = weighted rodPower, lineStrength and reelSpeed (starter = 1). Tension rates are divided by grip^rate, secs by grip^secs, snap multiplied by grip^snap.",
     "startLevel": {"common": 1, "uncommon": 1, "rare": 2, "epic": 3, "big": 3, "boss": 4, "legendary": 4, "monster": 5},

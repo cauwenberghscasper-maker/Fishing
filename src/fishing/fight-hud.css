@@ -41,13 +41,13 @@
 .fh__key { position: absolute; right: 9px; top: 8px; display: none; padding: 2px 6px; border-radius: 4px; border: 1px solid currentColor; font: 700 11px/1.1 var(--font-body); opacity: .7; }
 @media (hover: hover) and (pointer: fine) { .fh__key { display: block; } }
 /* haul in: safe, on paper. Its brass rim is the clock: when it has run out, the fish comes in */
-.fh__opt--haul { background: conic-gradient(var(--c-danger) 0 calc(var(--k) * 12%), transparent 0), conic-gradient(var(--c-gold) 0 calc(var(--k) * 100%), var(--c-sea-deep) 0); box-shadow: 0 5px 0 rgba(5, 34, 42, .6), 0 10px 22px rgba(0, 0, 0, .4); }
+.fh__opt--haul { color: var(--c-ink); box-shadow: 0 5px 0 rgba(5, 34, 42, .6), 0 10px 22px rgba(0, 0, 0, .4); }
 .fh__opt--haul { background: conic-gradient(var(--c-gold) 0 calc(var(--k) * 100%), var(--c-sea-deep) 0); }
 .fh__opt--haul.is-late { background: conic-gradient(var(--c-danger) 0 calc(var(--k) * 100%), var(--c-sea-deep) 0); }
 .fh__opt--haul .fh__face { color: var(--c-ink); background: radial-gradient(circle at 50% 0, rgba(255, 255, 255, .5), transparent 70%), var(--c-paper); box-shadow: inset 0 0 0 2px var(--c-ink); }
 .fh__coin { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b8, var(--c-gold) 45%, var(--c-brass) 80%); box-shadow: inset 0 0 0 2px var(--c-brass-lo); }
 /* leave it out: the deep, with something in it */
-.fh__opt--leave { background: linear-gradient(180deg, var(--c-glow), var(--c-glow-ink)); box-shadow: 0 5px 0 rgba(5, 34, 42, .6), 0 0 26px rgba(111, 245, 220, .45); }
+.fh__opt--leave { color: var(--c-glow); background: linear-gradient(180deg, var(--c-glow), var(--c-glow-ink)); box-shadow: 0 5px 0 rgba(5, 34, 42, .6), 0 0 26px rgba(111, 245, 220, .45); }
 .fh__opt--leave .fh__face { color: var(--c-glow); background: radial-gradient(ellipse at 50% 110%, var(--c-sea-mid), var(--c-sea-deep) 75%); }
 .fh__opt--leave .fh__big { color: #fff; font-size: 44px; text-shadow: 0 0 16px var(--c-glow); }
 .fh__opt--leave.is-monster .fh__face { background: radial-gradient(ellipse at 50% 110%, #5a1a1a, var(--c-sea-deep) 78%); }
@@ -93,4 +93,5 @@
   .fh__big { font-size: 30px; }
   .fh__opt--leave .fh__big { font-size: 34px; }
 }
+.is-calm .fh__lurker, .is-calm .fh__dial.is-red, .is-calm .fh__cue.is-go, .is-calm .fh__choice.is-nudge .fh__opt--leave { animation: none; }
 @media (prefers-reduced-motion: reduce) { .fh__lurker, .fh__dial.is-red, .fh__cue.is-go { animation: none; } }

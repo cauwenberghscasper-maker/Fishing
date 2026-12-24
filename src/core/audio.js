@@ -126,19 +126,22 @@ function coinRain(seconds = 1.6) {
 }
 
 // Rarity show: first the climb (you do not know yet what it is), then the bang.
-const CLIMB = [0, 0.55, 0.95, 1.5, 2.3];
+// The seconds match the picture (vfx/showLevels.js): the bang lands when the fish leaves the water.
+const CLIMB = [0.1, 0.35, 0.7, 1.2, 2.6];
 let show = null;
 function rarityUp(level = 0, seconds) {
   const n = clamp(Math.round(level), 0, 4), sec = seconds ?? CLIMB[n];
   stopShow();
   if (!engine.live) return;
   engine.duck(sec + 0.6 + n * 0.4, 0.22);
-  const parts = [], steps = [0, 3, 5, 8, 12][n];
+  const parts = [], steps = Math.round([0, 3, 5, 8, 12][n] * (sec < CLIMB[n] * 0.7 ? 0.7 : 1));
   if (n) parts.push(play('gust', { vol: 0.3 + n * 0.09, rate: clamp(1.5 / Math.max(sec, 0.5), 0.6, 2), spread: 0.01 }));
   for (let i = 0; i < steps; i++) parts.push(note(i, { vol: 0.28 + 0.3 * (i / steps), delay: sec * (1 - (1 - i / steps) ** 1.7) }));   // faster and faster
   if (n >= 3) { rumble(sec, 0.7); heartbeat(true, sec); }
   show = { level: n, parts, timer: setTimeout(() => rarityBang(n), sec * 1000) };
 }
+/** A tap skipped the climb: go straight to the bang. */
+function raritySkip() { if (show) rarityBang(); }
 function stopShow() {
   if (!show) return;
   clearTimeout(show.timer);
@@ -212,7 +215,7 @@ export const audio = {
   roar() { if (once('roar', 1)) { engine.duck(2.4, 0.25); play('roar', { vol: 0.9, fadeIn: 0.05 }); } },
   rumble, chomp, heartbeat,
   slam, count, coin, coinsUp, coinRain, rarityUp, rarityBang, mutation, newTide,
-  rarityStop: stopShow,
+  raritySkip,
   catchChime: simple('catch', 'catch', 0.3, { spread: 0 }),
   perfect: simple('perfect', 'perfect', 0.12, { spread: 0.01 }),
   fanfare(big = false) { if (once('fanfare', 0.4)) { engine.duck(1.4, 0.35); play(big ? 'fanfare2' : 'fanfare1', { spread: 0 }); } },

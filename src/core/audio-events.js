@@ -1,5 +1,6 @@
 // Which event makes which sound (docs/MAKEOVER.md, docs/INTERFACES.md). Started once by audio.js.
 import { events } from './events.js';
+import { state } from './state.js';
 import { onPlatformState } from '../portal/index.js';
 
 export function wire(audio, score) {
@@ -8,6 +9,7 @@ export function wire(audio, score) {
 
   const on = (name, fn) => events.on(name, (e) => { try { fn(e || {}); } catch (err) { console.warn('[audio]', name, err); } });
   let booted = false;
+  let stinger = 0;
   on('game:ready', () => { booted = true; });
   on('ui:modal', (e) => score.menu(e.open));
 
@@ -31,12 +33,20 @@ export function wire(audio, score) {
   on('chain:save', () => { score.alive(); audio.hook(); });
   for (const name of ['chain:giveup', 'chain:over', 'reveal:closed', 'fish:lost']) on(name, () => { audio.heartbeat(false); score.calm(); });
   on('fish:caught', (e) => { if (!e.chain) score.calm(); });
-  on('chain:haul', (e) => { audio.heartbeat(false); score.calm(); audio.splash(1.2 + 0.3 * (e.count ?? 1)); });
-  // the rarity show. The world can call the bang itself (rarity:bang) or stop it (rarity:skip); else it follows a set time.
-  on('rarity:show', (e) => { score.calm(); audio.rarityUp(e.level, e.seconds); if (e.variant && e.variant !== 'basic') setTimeout(() => audio.mutation(e.variant), 1000 * ((e.seconds ?? [0, 0.55, 0.95, 1.5, 2.3][e.level] ?? 0) + 0.35)); });
-  on('rarity:bang', (e) => audio.rarityBang(e.level));
-  on('rarity:skip', () => audio.rarityStop());
-  on('tide:new', () => audio.newTide());
+  on('chain:haul', () => { audio.heartbeat(false); score.calm(); });
+  // the rarity show: shorter from the second time on, as the picture is; a tap jumps to the bang
+  const seen = new Set();
+  on('rarity:show', (e) => {
+    const n = Math.max(0, Math.min(4, e.level | 0)), short = seen.has(n) || state.settings?.calm;
+    seen.add(n);
+    const sec = [0.1, 0.35, 0.7, 1.2, 2.6][n] * (short ? 0.5 : 1);
+    score.calm();
+    audio.rarityUp(n, sec);
+    clearTimeout(stinger);
+    stinger = setTimeout(() => audio.mutation(e.variant), 1000 * (sec + 0.35));
+  });
+  on('rarity:skip', () => { clearTimeout(stinger); audio.raritySkip(); });
+  on('tide:changed', (e) => { if (!e.initial) audio.newTide(); });
   // money and building
   on('coins:changed', (e) => {
     if (!booted) return;

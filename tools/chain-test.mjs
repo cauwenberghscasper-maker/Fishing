@@ -2,7 +2,7 @@
 // no errors, never stuck. Needs the hook window.__debug.chain (fishing) and a test build (for ?fakeads=1).
 //   flock /tmp/browser.lock timeout 120 node tools/chain-test.mjs --group=haul     (haul | break | odd | show)
 //   node tools/chain-test.mjs --only="haul at 3" --dist=folder                     (no group = everything, a few minutes)
-import { start, ready, until, log, finger, report, shot, arg } from './firstplay-kit.mjs';
+import { start, ready, until, log, finger, shot, arg } from './firstplay-kit.mjs';
 
 const OUT = String(arg('out', '/tmp/sound-agent/chain'));
 const g = await start();
@@ -121,7 +121,7 @@ add('break', 'the line snaps, no ad on offer', async (page) => {
   const l = lastOf(await since(page, from), 'chain:lost').data; if (l.canSave) throw new Error('canSave is true');
   await need(page, 'back to casting', () => window.__game.state.world.mode === 'explore', 10);
   if ((await since(page, from)).some((e) => e.name === 'chain:haul')) throw new Error('a lost chain was hauled in');
-  const got = (await state(page)).coins - before; if (got > Math.max(5, l.value * 0.5)) throw new Error(`consolation of ${got} for ${l.value} lost`);
+  const got = (await state(page)).coins - before; if (got !== (l.consolation ?? got) || got <= 0) throw new Error(`the consolation of ${l.consolation} was not paid (${got} coins came in); ${l.count} fish worth ${l.value} lost`);
   await haulCase(page, 1); return `${l.count} fish, ${l.value} lost, ${got} as consolation, next cast fine`;
 });
 const lostNow = async (page) => {
@@ -210,6 +210,7 @@ for (const c of cases.filter((x) => (!group || x.group === group) && (!only || x
   console.log(`${ok ? 'PASS' : 'FAIL'} ${c.name}: ${detail}`);
   await page?.context().close();
 }
-const bad = report('The chain', rows);
+const bad = rows.filter((r) => !r[0]).length;
+console.log(`\nThe chain: ${rows.length - bad} of ${rows.length} pass. Pictures: ${OUT}`);
 await g.close();
 process.exit(bad ? 1 : 0);

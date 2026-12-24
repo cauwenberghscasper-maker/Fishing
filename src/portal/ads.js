@@ -15,18 +15,17 @@ const fake = __TEST_BUILD__ && ['localhost', '127.0.0.1'].includes(location.host
 /** Playgama 2.2.4: a rescue is never offered after every failure. wire.js reports each lost chain here. */
 export function chainLost(offered) { savedLast = !!offered; }
 
-/** Hide the button when false. */
-export function canReward(placement) {
+function available(placement) {
   if (busy || !REWARDED.includes(placement)) return false;
   if (!fake && !api()?.advertisement?.isRewardedSupported) return false;
-  if (placement === 'save_chain') return !savedLast;
-  if (placement === 'tide_chest') return Date.now() - chestAt >= CHEST_EVERY;
-  return true;
+  return placement !== 'tide_chest' || Date.now() - chestAt >= CHEST_EVERY;
 }
+/** Hide the button when false. For save_chain: ask before chain:lost is sent (its canSave), not after. */
+export const canReward = (placement) => available(placement) && (placement !== 'save_chain' || !savedLast);
 
 /** true only when the ad was watched to the end. */
 export async function rewarded(placement) {
-  if (!canReward(placement)) return false;
+  if (!available(placement)) return false;
   const ok = (await show('rewarded', placement)) === 'rewarded';
   if (ok) { watched = true; if (placement === 'tide_chest') chestAt = Date.now(); }
   log(`rewarded:${placement}:${ok}`);
@@ -34,7 +33,12 @@ export async function rewarded(placement) {
 }
 
 /** After the haul reveal is closed. Resolves when play may go on, ad or no ad. */
-export async function breakAd(placement) {
+let current = null;
+export function breakAd(placement) { // two systems may ask at the same moment: one haul, one ad
+  if (!current) { current = takeBreak(placement); current.finally(() => setTimeout(() => { current = null; }, 500)); }
+  return current;
+}
+async function takeBreak(placement) {
   if (busy) return;
   hauls++;
   const justWatched = watched;

@@ -85,11 +85,12 @@ const S = {
   'rewarded: a site that never answers gives up': async (is) => { page({ ads: [] }); const p = await load(); await p.initPortal(); const t = Date.now(); is(await p.rewarded('double_haul'), false); is(Date.now() - t < 5000, true); },
   'rescue: not after every failure': async (is) => {
     page({}); const p = await load(); await p.initPortal(); const { chainLost } = await import('../src/portal/ads.js');
-    is(p.canReward('save_chain'), true); chainLost(true); is(p.canReward('save_chain'), false); chainLost(false); is(p.canReward('save_chain'), true);
+    is(p.canReward('save_chain'), true); chainLost(true); is(p.canReward('save_chain'), false, 'the next failure'); is(await p.rewarded('save_chain'), true, 'the offer just made still works'); chainLost(false); is(p.canReward('save_chain'), true);
   },
   'break ads: none in the first 4 hauls, none right after a rewarded ad': async (is) => {
-    const g = page({}), p = await load(); await p.initPortal(); for (let i = 0; i < 4; i++) await p.breakAd('after_haul'); is(g.ads.shown.length, 0);
-    await p.breakAd('after_haul'); is(g.ads.shown.join(), 'after_haul'); await p.rewarded('double_haul'); await p.breakAd('after_haul'); is(g.ads.shown.length, 2); g.o.breaks = []; await p.breakAd('after_haul'); is(g.ads.shown.length, 3, 'skipped silently, still resolves');
+    const g = page({}), p = await load(); await p.initPortal(); const haul = async () => { const a = p.breakAd('after_haul'), b = p.breakAd('after_haul'); is(a, b, 'asked twice: one ad'); await a; await sleep(520); };
+    for (let i = 0; i < 4; i++) await haul(); is(g.ads.shown.length, 0);
+    await haul(); is(g.ads.shown.join(), 'after_haul'); await p.rewarded('double_haul'); await haul(); is(g.ads.shown.length, 2); g.o.breaks = []; await haul(); is(g.ads.shown.length, 3, 'skipped silently, still resolves');
   },
   'pause and sound: site, tab and start state': async (is) => {
     const g = page({ audio: false }), p = await load(); await p.initPortal(); let s; p.onPlatformState((x) => { s = `${x.paused}/${x.audio}`; });

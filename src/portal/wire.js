@@ -1,6 +1,6 @@
 // Game events -> the site: when play starts and stops, and a few numbers that show where players leave.
 import { gameplayStart, gameplayStop, track } from './bridge.js';
-import { chainLost } from './ads.js';
+import { breakAd, chainLost } from './ads.js';
 
 export function wirePortal(events) {
   const t0 = performance.now(), done = new Set();
@@ -26,4 +26,5 @@ export function wirePortal(events) {
   events.on('chain:haul', ({ count, mult, total } = {}) => track('chain_haul', { count, mult, total }));
   events.on('chain:lost', ({ count, value, canSave } = {}) => { chainLost(canSave); track('chain_lost', { count, value, can_save: !!canSave }); });
   events.on('chain:save', () => track('chain_saved'));
+  events.on('reveal:closed', () => { breakAd('after_haul'); });   // the one natural pause: fish on deck, nothing on the line
 }

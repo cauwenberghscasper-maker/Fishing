@@ -21,6 +21,8 @@ async function readBridge(keys) {
   const d = await api().storage.get(keys);
   return keys.map((k, i) => text(Array.isArray(d) ? d[i] : d?.[k]));
 }
+/** Not a game site but our own page, where players have saves from before Bridge. */
+const ownPage = () => platformId() === 'mock' || /\.github\.io$/.test(location.hostname);
 const seenAt = (t) => { try { return JSON.parse(t).lastSeen || 1; } catch { return 0; } };
 
 /** -> string | null. Tries three times; then saveUnknown() is true and nothing is overwritten. */
@@ -32,7 +34,7 @@ export async function loadSave({ test = false } = {}) {
     try {
       let [found] = await readBridge([key]);
       // Our own page (GitHub Pages) has saves from before Bridge: the newest one counts.
-      if (platformId() === 'mock') {
+      if (ownPage()) {
         const before = local.get(key);
         if (before && (!found || seenAt(before) > seenAt(found))) { found = before; log('migrated'); }
       }
@@ -76,7 +78,7 @@ async function put(t) {
     // Bridge was silent at the start. Look again first: an older save that turns up stays as it is and is back next time.
     if (!api()) { await Promise.race([whenLate(), wait(5000)]); if (!api()) throw new Error('site storage is not there'); }
     const [found] = await readBridge([key]);
-    if (found !== null) { log('saveKept'); return; }
+    if (found !== null) { lastWrite = Date.now(); log('saveKept'); return; }
     unknown = false;
   }
   lastWrite = Date.now();
@@ -96,7 +98,7 @@ export async function clearSave() {
   pending = null;
   if (writing) await writing;
   last = old = null;
-  if (!api() || platformId() === 'mock') local.del(key);
+  if (!api() || ownPage()) local.del(key);
   try { await api()?.storage.delete([key]); } catch (e) { console.warn('[portal] could not erase', e); }
   log('erased');
 }

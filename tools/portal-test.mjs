@@ -37,6 +37,15 @@ await game({}, async (p) => {
   check(await coins(p) >= 888, 'progress is back after a reload');
   check(!p.__errors.length, `no errors${p.__errors.length ? ': ' + p.__errors.slice(0, 2) : ''}`);
 });
+await game({}, async (p) => {
+  await p.goto(server.url); await isReady(p);
+  await p.evaluate(() => { const E = window.__game.events; E.emit('ui:modal', { open: false }); window.dispatchEvent(new Event('pointerdown')); });
+  await p.waitForTimeout(100);
+  await p.evaluate(async () => { const E = window.__game.events; for (let i = 0; i < 5; i++) { E.emit('chain:haul', { count: 2, mult: 2, total: 1, fish: [] }); E.emit('reveal:closed'); await new Promise((r) => setTimeout(r, 900)); } E.emit('ui:modal', { open: true }); });
+  const c = await p.evaluate(() => window.__bridgeCalls), ev = await events(p), breaks = c.filter((x) => x.startsWith('break:')).length;
+  check(breaks === 1 && c.includes('track:chain_haul'), `five hauls: one break ad, after the fifth (${breaks})`);
+  check(c.filter((x) => x.startsWith('msg:')).join() === 'msg:game_ready,msg:level_started,msg:level_paused,msg:level_resumed,msg:level_paused' && ev.includes('state:paused/silent') && ev.at(-1) !== 'state:paused/silent', 'play stops and is silent for the ad and the menu, then goes on');
+});
 await game({ mock: { id: 'mock' }, init: `if (!localStorage.getItem('fishing-v2')) localStorage.setItem('fishing-v2', '${JSON.stringify(OLD)}')` }, async (p) => {
   await p.goto(server.url); await isReady(p);
   check(await coins(p) >= 4321 && await p.evaluate(() => window.__game.state.profile.version) >= 5, 'an old save (version 3, before Bridge) loads and is brought up to date');

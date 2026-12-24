@@ -1,0 +1,47 @@
+{
+  "slug": "bigger-fish",
+  "title": "Bigger Fish",
+  "hook": "Haul your fish in, or leave it out as bait for something bigger.",
+  "tagline": "Haul it in, or leave it out as bait.",
+  "short": "Every fish you hook is a choice: haul it in now, or leave it on the line as bait for something bigger.",
+  "description": "Hook a small fish, then decide. Haul it in and take your coins, or leave it on the line as bait and watch the shadow below. A mackerel takes your sardine, a shark takes the mackerel, and each bite doubles what the chain is worth. If the line snaps, the whole chain is gone. Land it and every fish comes out of the water in one row, each in the jaws of the next. Spend your coins on stronger rods and lines, and build up a small harbour on your own island.",
+  "howToPlay": {
+    "touch": "Touch your fisher or the cast button, drag to aim, and let go to cast. When a fish bites, tap to hook it. Hold to reel and let go when the line gets too tight. Then tap Haul in or Leave it out.",
+    "keyboard": "Use the mouse the same way: press, drag to aim, let go to cast. Hold the mouse button to reel and let go when the line gets too tight. Then click Haul in or Leave it out."
+  },
+  "developerStory": "This began as an ordinary fishing game. Hidden in it was a small accident: now and then a bigger fish swam up and swallowed the one already on the line, and then you had to fight both. It happened in only a few casts out of a hundred, and it was the best thing in the game. So I built everything around it. Now you decide when to stop: a sardine in the hand, or a sardine with a shark behind it. The picture I like best is the end of a good run, when the whole row comes out of the water, each fish holding the one before it. How long do you dare to leave your fish out there?",
+  "categories": [
+    "casual",
+    "arcade",
+    "simulation"
+  ],
+  "tags": [
+    "fishing",
+    "fish",
+    "risk and reward",
+    "casual",
+    "3d",
+    "sea",
+    "one hand",
+    "upgrade",
+    "island",
+    "singleplayer"
+  ],
+  "orientation": "both",
+  "devices": [
+    "mobile",
+    "tablet",
+    "desktop"
+  ],
+  "languages": [
+    "en"
+  ],
+  "ai": "Made by one developer with AI help. The code was written with AI assistance. The paintings in the menus and the fish pictures were generated with AI and then cut out and fitted to the game. The 3D fish, buildings, boats and sea monsters were modelled for this game with scripts, after that concept art. The people are based on free CC0 characters by Kay Lousberg.",
+  "updateNote": "",
+  "studio": "Digital Frame Studio",
+  "playUrl": "",
+  "ids": {
+    "playgama": "",
+    "wavedash": ""
+  }
+}

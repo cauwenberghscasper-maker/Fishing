@@ -1,26 +1,35 @@
-// Boot wiring only (lead). Each system lives in its own folder; contracts in docs/INTERFACES.md
-import { events } from './core/events.js';
-import { state } from './core/state.js';
-import { loadData } from './economy/data.js';
-import { loadProfile } from './save/profile.js';
-import { startEconomy } from './economy/index.js';
-import { startUI } from './ui/app.js';
-import { startWorld } from './world/game.js';
-import { startVfx } from './vfx/index.js';
-import { startNet } from './net/index.js';
+// The site first, then the game (Playgama required step 2: nothing of the game loads or shows before Bridge is ready).
+import { initPortal, gameReady } from './portal/index.js';
 
-async function boot() {
-  await loadData(state);
-  await loadProfile(state, events);
-  startEconomy({ state, events });
-  await startUI({ root: document.getElementById('ui'), state, events });
-  await startWorld({ canvas: document.getElementById('game'), state, events });
-  await startVfx({ state, events });
-  await startNet({ state, events });
-  events.emit('game:ready', {});
-  window.__game = { state, events };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function start() {
+  await initPortal();
+  document.documentElement.classList.add('portal-ready'); // the page was hidden until now (style from vite.config.js)
+  let game;
+  for (let i = 0; !game; i++) {
+    try { game = await import('./boot.js'); } catch (e) { if (i === 2) throw e; await wait(800 * (i + 1)); }
+  }
+  await game.boot();
 }
 
-boot().catch((err) => {
+function askRetry(err) {
   console.error('[boot]', err);
-});
+  document.documentElement.classList.add('portal-ready');
+  if (document.getElementById('boot-error')) return;
+  const box = document.createElement('div');
+  box.id = 'boot-error';
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:#06262b;color:#f3e6c8;font:500 20px var(--font-body,serif);text-align:center';
+  const text = document.createElement('p');
+  text.textContent = 'The boat did not leave the harbour. Your progress is safe.';
+  const again = document.createElement('button');
+  again.textContent = 'Try again';
+  again.style.cssText = 'min-width:180px;min-height:56px;border:0;border-radius:10px;background:#e2b04a;color:#2b1a0c;font:700 22px var(--font-body,serif);cursor:pointer';
+  again.onclick = () => location.reload();
+  box.append(text, again);
+  document.body.append(box);
+  gameReady(); // or the site's own loading screen would cover the button
+}
+
+start().catch(askRetry);

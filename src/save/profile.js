@@ -1,111 +1,14 @@
-// Agent B. Versioned player profile in localStorage. Players must never lose progress:
-// - every load runs the migration list, then sanitizeProfile (fills gaps, repairs bad values)
-// - an unreadable save is copied to a backup key before starting fresh
-// - autosave on profile:changed (debounced), on visibilitychange/pagehide, and every 15 s
+// Versioned player profile. Where it is kept (site storage or this browser): src/portal/storage.js.
+// Players must never lose progress: every load runs the migration list, then sanitizeProfile (fills gaps,
+// repairs bad values). When it is written: src/save/autosave.js.
 import { BUILDINGS, deriveGear } from '../economy/rules.js';
+import { clearSave, loadSave, saveUnknown } from '../portal/index.js';
+import { startAutosave, saveProfile, stopAutosave } from './autosave.js';
 
-export const PROFILE_VERSION = 5;
-// Casper 15 Nov: "reset all accounts". Saves live only on each player's device, so the reset is a
-// new save key: everyone starts fresh on their next visit. The old save ('fishing-v1') is left
-// untouched on the device in case it is ever wanted back.
-export const SAVE_KEY = 'fishing-v2';
-export const TEST_SAVE_KEY = 'fishing-test-v2';
+import { PROFILE_VERSION, buildingState, migrate } from './migrations.js';
 
-// Fish ids retired in the 6 Nov redesign (master prompt 5.2) → their replacements.
-const RETIRED_FISH = {
-  sunscale_sardine: 'glasswing_sardine',
-  driftwood_perch: 'driftback',
-  chartfish: 'compass_flounder',
-  tidepool_goby: 'shellback_blenny',
-  kelp_ribbon: 'kelp_wraith',
-  bellbuoy_bass: 'old_mooring',
-};
-
-/** Ordered migrations. Each takes a profile at version `to - 1` and returns it at version `to`. Never remove one. */
-export const MIGRATIONS = [
-  {
-    to: 1,
-    // v0: anything saved before versioning (or the M0 stub). Only shape fixes; sanitize fills the rest.
-    up: (p) => ({ ...p, version: 1 }),
-  },
-  {
-    to: 2,
-    // v2: rename retired fish ids in the cooler and the logbook, merging logbook records.
-    up: (p) => {
-      const rename = (id) => RETIRED_FISH[id] ?? id;
-      const cooler = Array.isArray(p.cooler) ? p.cooler.map((c) => ({ ...c, fishId: rename(c?.fishId) })) : p.cooler;
-      const fishdex = {};
-      for (const [id, rec] of Object.entries(p.fishdex ?? {})) {
-        const to = rename(id);
-        const prev = fishdex[to];
-        fishdex[to] = prev
-          ? { ...prev, count: (prev.count ?? 0) + (rec?.count ?? 0), heaviest: Math.max(prev.heaviest ?? 0, rec?.heaviest ?? 0) }
-          : rec;
-      }
-      return { ...p, cooler, fishdex, version: 2 };
-    },
-  },
-  {
-    to: 3,
-    // v3: island growth (master prompt 4.6). The old plots (gull_spit, tidewrack_flats, lantern_point, kelp_shallows)
-    // are refunded at their old price; the old 5-stage buildings map onto l1-l3; everyone starts with the rowboat.
-    up: (p) => {
-      const OLD_PLOT_COST = { gull_spit: 1500, tidewrack_flats: 6000, lantern_point: 18000, kelp_shallows: 45000 };
-      const oldPlots = Array.isArray(p.island?.plots) ? p.island.plots : [];
-      const refund = oldPlots.reduce((sum, id) => sum + (OLD_PLOT_COST[id] ?? 0), 0);
-      const b = p.island?.buildings ?? {};
-      const fivestage = (v) => [1, 2, 2, 3, 3][Math.max(0, Math.min(4, v | 0))];   // shop, cooler, workers_hut were always built
-      const fourstage = (v) => Math.max(0, Math.min(3, v | 0));                      // smokehouse, aquarium (0 = not built)
-      const buildings = {
-        shop: fivestage(b.shop),
-        cooler: fivestage(b.cooler),
-        workers_hut: fivestage(b.workers_hut),
-        smokehouse: fourstage(b.smokehouse),
-        aquarium: fourstage(b.aquarium),
-        boat_dock: fourstage(b.boat_dock),
-      };
-      // a v2 player already had a cove with a shop, cooler and hut: give them the land those stand on
-      const plots = ['sandbar', 'palm_spit'];
-      return {
-        ...p,
-        coins: (Number.isFinite(p.coins) ? p.coins : 0) + refund,
-        island: { plots, piers: [], buildings, boat: 'rowboat' },
-        cooler: Array.isArray(p.cooler) ? p.cooler.map((c) => ({ ...c, variant: c?.variant ?? 'basic' })) : p.cooler,
-        version: 3,
-      };
-    },
-  },
-  {
-    to: 4,
-    // v4: buildings are placed on the island (9b.6): level number → { level, x, z, rot }. x/z null = Agent A's default spot.
-    up: (p) => {
-      const b = p.island?.buildings ?? {};
-      const buildings = Object.fromEntries(Object.entries(b).map(([id, v]) => [id, typeof v === 'object' && v ? v : { level: Number.isFinite(v) ? v : 0, x: null, z: null, rot: 0 }]));
-      return { ...p, island: { ...(p.island ?? {}), buildings }, version: 4 };
-    },
-  },
-  {
-    to: 5,
-    // v5 (4.7b): baits become stacks. A bait bought for good before gets 20 of it; breadcrust stays unlimited.
-    up: (p) => {
-      const stacks = { ...(p.stacks ?? {}) };
-      for (const id of Array.isArray(p.owned?.baits) ? p.owned.baits : []) if (id !== 'breadcrust' && !(id in stacks)) stacks[id] = 20;
-      return { ...p, stacks, version: 5 };
-    },
-  },
-];
-
-/** A building's saved state: { level, x, z, rot } (x/z null until placed). */
-export function buildingState(v, fallbackLevel = 0) {
-  const level = typeof v === 'object' && v ? v.level : v;
-  const fin = (n) => (Number.isFinite(n) ? n : null);
-  return {
-    level: Number.isFinite(level) ? Math.max(0, Math.floor(level)) : fallbackLevel,
-    x: typeof v === 'object' && v ? fin(v.x) : null,
-    z: typeof v === 'object' && v ? fin(v.z) : null,
-    rot: typeof v === 'object' && v && Number.isFinite(v.rot) ? v.rot : 0,
-  };
-}
+export { saveProfile, scheduleSave } from './autosave.js';
+export { MIGRATIONS, PROFILE_VERSION, buildingState, migrate } from './migrations.js';
 
 const num = (v, fallback = 0, min = 0) => (Number.isFinite(v) && v >= min ? v : fallback);
 const int = (v, fallback = 0, min = 0) => Math.floor(num(v, fallback, min));
@@ -277,106 +180,35 @@ export function sanitizeProfile(raw, data, test = false) {
   return out;
 }
 
-export function migrate(raw) {
-  let p = raw && typeof raw === 'object' ? { ...raw } : {};
-  let v = Number.isInteger(p.version) ? p.version : 0;
-  for (const m of MIGRATIONS) {
-    if (m.to > v) { p = m.up(p); v = m.to; }
-  }
-  return p;
-}
-
-// ---------------------------------------------------------------- storage
-let storageOk = true;
-function storage() {
-  try { return storageOk ? window.localStorage : null; } catch { storageOk = false; return null; }
-}
-
-function keyFor(state) { return state.test ? TEST_SAVE_KEY : SAVE_KEY; }
-
-export function readSave(state) {
-  const ls = storage();
-  if (!ls) return null;
-  const key = keyFor(state);
-  const text = ls.getItem(key);
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch (err) {
-    // keep the broken save so it can be recovered by hand; never overwrite it silently
-    try { ls.setItem(`${key}-unreadable-${Date.now()}`, text); } catch { /* full */ }
-    console.warn('[save] unreadable save kept as backup', err);
-    return null;
-  }
-}
-
-let saveState = null;
-let saveTimer = 0;
-
-export function saveProfile(state = saveState) {
-  if (!state?.profile) return false;
-  if (state.saveBlocked) return false;   // loaded without all game data: never overwrite the real save
-  clearTimeout(saveTimer);
-  saveTimer = 0;
-  const ls = storage();
-  if (!ls) return false;
-  try {
-    ls.setItem(keyFor(state), JSON.stringify(state.profile));
-    return true;
-  } catch (err) {
-    console.warn('[save] could not write', err);
-    return false;
-  }
-}
-
-export function scheduleSave(delay = 500) {
-  if (saveTimer) return;
-  saveTimer = setTimeout(() => saveProfile(), delay);
-}
-
-/** Wipe this save (Settings → Erase). Test and normal saves are separate. */
-export function eraseSave(state) {
-  const ls = storage();
-  clearTimeout(saveTimer);
-  saveTimer = 0;
+// ---------------------------------------------------------------- load and erase
+/** Wipe this save (Settings > Erase). Test and normal saves are separate. Await it before a reload. */
+export async function eraseSave(state) {
+  stopAutosave();
   state.profile = null;
-  try { ls?.removeItem(keyFor(state)); } catch { /* ignore */ }
+  await clearSave();
+}
+
+function note(text) {
+  const el = document.createElement('div');
+  el.className = 'save-paused';
+  el.setAttribute('role', 'status');
+  el.textContent = text;
+  document.body.append(el);
+  setTimeout(() => el.remove(), 8000);
 }
 
 export async function loadProfile(state, events) {
-  saveState = state;
-  const raw = readSave(state);
-  const ls0 = storage();
-  // Keep the previous save as a backup before anything can write over it.
-  try { const text = ls0?.getItem(keyFor(state)); if (text) ls0.setItem(`${keyFor(state)}-prev`, text); } catch { /* full */ }
-  // Game data failed to download (bad connection): play on, but don't touch the save on disk.
-  state.saveBlocked = Boolean(raw && state.dataIncomplete);
-  if (state.saveBlocked) {
-    console.warn('[save] game data incomplete, saving paused to protect progress', state.dataIncomplete);
-    try {
-      const note = document.createElement('div');
-      note.className = 'save-paused';
-      note.setAttribute('role', 'status');
-      note.textContent = 'Connection trouble: your progress is safe. Reload when you have signal.';
-      document.body.appendChild(note);
-    } catch { /* no DOM */ }
+  const text = await loadSave({ test: state.test });
+  let raw = null, damaged = false;
+  if (text) {
+    try { raw = JSON.parse(text); } catch (err) { damaged = true; console.warn('[save] damaged save, a copy is kept', err); }
+    if (!damaged && (typeof raw !== 'object' || !raw)) { raw = null; damaged = true; }
   }
-  const migrated = migrate(raw ?? {});
-  state.profile = sanitizeProfile(raw ? migrated : null, state.data, state.test);
+  state.profile = sanitizeProfile(raw ? migrate(raw) : null, state.data, state.test);
   state.gear = deriveGear(state.data, state.profile);
-  state.saveInfo = { key: keyFor(state), fresh: !raw, storage: !!storage() };
-
-  if (events) {
-    events.on('profile:changed', () => scheduleSave());
-    const flush = () => {
-      if (!state.profile) return;
-      state.profile.lastSeen = Date.now();
-      saveProfile(state);
-    };
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
-    window.addEventListener('pagehide', flush);
-    setInterval(() => { if (document.visibilityState === 'visible') flush(); }, 15000);
-  }
-  saveProfile(state);
+  state.saveInfo = { fresh: !raw, unknown: saveUnknown(), damaged };
+  if (saveUnknown()) note('Connection trouble: your progress is safe. Reload when you have signal.');
+  startAutosave(state, events);
+  saveProfile();
   return state.profile;
 }

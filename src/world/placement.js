@@ -61,7 +61,7 @@ export function createPlacement({ state, events, island, player, cameraRig, inpu
   bar.style.cssText = 'position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));display:none;justify-content:center;gap:12px;pointer-events:none;';
   bar.innerHTML = `
     <button type="button" class="btn" data-act="cancel" style="pointer-events:auto;min-height:48px;min-width:88px;">Cancel</button>
-    <button type="button" class="btn btn--round" data-act="turn" style="pointer-events:auto;width:56px;height:56px;" aria-label="Turn the building">Turn</button>
+    <button type="button" class="btn btn--round" data-act="turn" style="pointer-events:auto;width:56px;height:56px;" aria-label="Turn the building"><svg viewBox="0 0 24 24" fill="none" stroke="#8ff5e0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:30px;height:30px"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400"/><path d="M19.800 3.200v4.600h-4.600"/></svg></button>
     <button type="button" class="btn btn--primary" data-act="build" style="pointer-events:auto;min-height:48px;min-width:112px;">Build here</button>`;
   hud.root.appendChild(bar);
   const buildBtn = bar.querySelector('[data-act="build"]');

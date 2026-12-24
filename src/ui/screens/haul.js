@@ -13,8 +13,8 @@ import { poseOf, VARIANT_FILTER } from '../fish-poses.js';
 import { coinRain, isCalm } from '../fx.js';
 import { canReward, rewarded } from '../../portal/index.js';
 
-const NAMES = { 1: 'What a fish!', 2: 'Double!', 3: 'Triple!', 4: 'Four in a line!', 5: 'Monster chain!' };
-export const chainName = (n) => NAMES[n] ?? `Chain of ${n}!`;
+const NAMES = { 1: 'What a fish!', 2: 'Double!', 3: 'Triple!', 4: 'Four in a line!', 5: 'Five in a line!' };
+export const chainName = (n, monster = false) => (monster ? 'Monster chain!' : NAMES[n]) ?? `Chain of ${n}!`;
 export const adLabel = (text, coins = null) => [ico('film'), h('span', text), coins ? money(coins) : null];
 
 const KIND_WORD = { chain: 'Chain', monster: 'Monster', power: 'Power' };
@@ -42,7 +42,7 @@ export function haulReveal(ctx, haul, { onClosed }) {
 
   const bg = h('div.haul__bg', artImg(artPath(state, 'screen.catch.driftwood_cove'), '', { alt: '' }));
   const stage = h('div.haul__stage');
-  const title = h('h2.haul__title', chainName(haul.count));
+  const title = h('h2.haul__title', chainName(haul.count, haul.factors.some((f) => f.kind === 'monster')));
   const totalEl = h('span.haul__total.t-num', '0');
   const total = h('div.haul__pay', ico('coin'), totalEl);
   const chips = haul.factors.map((f) => h('span.chip', { style: { '--chip': colourOf(state, f) } }, h('b.t-num', formatMult(f.mult)), h('span', wordOf(state, f))));

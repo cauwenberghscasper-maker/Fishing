@@ -127,3 +127,7 @@
 @media (min-width: 640px) { .tilegrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tilegrid--small { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-height: 500px) { .drawer__tray { max-height: 92%; } .showcase, .drawer__fish { height: 96px; } .place__top { padding-top: calc(var(--safe-t) + 6px); } }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer__tray { animation: none !important; } }
+
+/* the button that matters is always on the screen */
+.drawer__actions { position: sticky; bottom: calc(-1 * (var(--safe-b) + 18px)); z-index: 2; padding: 8px 0 calc(var(--safe-b) + 12px); margin-bottom: calc(-1 * (var(--safe-b) + 18px)); background: linear-gradient(180deg, transparent, #3a2d22 14px); }
+@media (max-height: 500px) { .drawer__content { gap: 5px; } .drawer__head { grid-template-columns: 70px 1fr; } .drawer__pic { width: 70px; height: 56px; } .drawer__line { display: none; } }

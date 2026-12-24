@@ -65,7 +65,7 @@ const fragmentShader = /* glsl */`
   }`;
 
 export function createFishShadows() {
-  const geo = new THREE.PlaneGeometry(1, 1, 2, 16);
+  const geo = new THREE.PlaneGeometry(1, 1, 2, 22);
   geo.rotateX(-Math.PI / 2); // x across, z along the body (head at +z)
   const swimA = new Float32Array(MAX_INSTANCES * 4);
   const swimB = new Float32Array(MAX_INSTANCES * 4);
@@ -160,9 +160,11 @@ export function createFishShadows() {
       m4.compose(new THREE.Vector3(pose.x, pose.y, pose.z), q, s);
       mesh.setMatrixAt(i, m4);
       swimA[i * 4 + 1] = swim.phase;
-      swimA[i * 4 + 2] = swim.amp;
-      swimA[i * 4 + 3] = swim.freq;
-      swimB[i * 4] = swim.bend || 0;
+      const eel = swimA[i * 4] === 1;   // long thin shapes folded into a zigzag when they thrash
+      swimA[i * 4 + 2] = eel ? Math.min(0.13, swim.amp) : swim.amp;
+      swimA[i * 4 + 3] = eel ? Math.min(1.1, swim.freq) : swim.freq;
+      const bend = swim.bend || 0;
+      swimB[i * 4] = eel ? Math.max(-0.35, Math.min(0.35, bend)) : bend;
       swimB[i * 4 + 1] = swim.retract || 0;
       swimB[i * 4 + 2] = swim.inflate || 0;
       look[i * 4] = lookv.opacity;

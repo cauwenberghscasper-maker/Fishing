@@ -70,7 +70,7 @@ export function createHauls({ state, events, addCoins, record, wear, changed }) 
     const total = Math.round(base * productOf(factors));
     const best = getCount(p, 'best');
     p.stats.sold += list.length;
-    noteHaul(p, total);
+    if (!haul.chest) noteHaul(p, total);   // a small chest fish must not shrink the daily rewards
     // The UI hears about the haul before the coins move, so the purse can wait for the show.
     events.emit('haul:landed', { count, base, factors, total, show: haul.show ?? 0, fish: list, chest: !!haul.chest, chainRecord: count > best && count >= 2, best: Math.max(best, count) });
     addCoins(total);

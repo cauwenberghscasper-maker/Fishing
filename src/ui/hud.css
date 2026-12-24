@@ -113,3 +113,5 @@
 .hudbtn--wave.is-calling { animation: call-round 1.2s ease-in-out infinite; }
 @keyframes call-round { 50% { transform: scale(1.14); box-shadow: 0 0 0 3px #ffe49a, 0 0 22px 8px rgba(111, 245, 220, 0.75); } }
 .is-calm .dockbtn.is-calling .dockbtn__pic, .is-calm .hudbtn--wave.is-calling, .is-calm .hudbtn__dot, .is-calm .dockbtn__dot, .is-calm .flying-coin { animation-duration: 3s; }
+
+.hint__word:empty { display: none; }

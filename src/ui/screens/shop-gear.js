@@ -88,6 +88,7 @@ function gearDrawer(ctx, slot, id, item) {
     if (!r.ok) return;
     sfx.buy();
     ui.stamp?.('Yours!');
+    setTimeout(() => drawer.close(), 900);   // bought: back to the shelf by itself
     ctx.portal?.track('upgrade', { slot, id });
   };
   const actions = [];

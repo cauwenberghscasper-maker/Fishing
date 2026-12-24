@@ -21,6 +21,10 @@ const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 let uidCounter = 0;
 
+// The shadow pool holds 160 fish. Ordinary fish stop at 110, hot spots at 130, the rest is for the chain: with a full
+// sea there was no hunter, and the choice to leave a fish out silently disappeared (found by QA, 24 Dec).
+const SEA_MAX = 110;
+
 export function createFishSystem({ state, island, water, splashes, events, under, shadows, lighting, audio }) {
   const fish = [];
   const habitats = island.layout.habitats;
@@ -228,6 +232,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
     }
     const roster = rosterFor(state, state.world.islandId);
     const hour = lighting.hour;
+    if (fish.length >= SEA_MAX) return;
     let budget = fish.length < 40 ? 4 : 1;
     for (const id of roster) {
       const info = fishInfo(state, id);
@@ -608,6 +613,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
     setViewer(x, z) { viewer.x = x; viewer.z = z; viewer.set = true; },
     /** Spawn a fish right here (hot spots: sea.js). Returns the fish or null. */
     spawnAt(id, x, z, { variant = null, school = false, r = 5, size } = {}) {
+      if (fish.length >= SEA_MAX + 20) return null;
       const area = { x, z, r };
       if (school && fishInfo(state, id).behaviour?.school) {
         const leader = makeFish(id, { x, z, area }, null, variant);
@@ -676,6 +682,16 @@ export function createFishSystem({ state, island, water, splashes, events, under
     spawn(id, x, z, variant, opts) {
       const info = fishInfo(state, id);
       if (!info.behaviour) return null;
+      while (fish.length >= SEA_MAX + 40) {   // the chain always gets its place: the furthest idle fish leaves
+        let far = null, best = -1;
+        for (const f of fish) {
+          if (f.controlled || f === engaged || f.held) continue;
+          const d = Math.hypot(f.pos.x - (x ?? 0), f.pos.z - (z ?? 0));
+          if (d > best) { best = d; far = f; }
+        }
+        if (!far) break;
+        removeFish(far);
+      }
       if (x === undefined || x === null) return makeFish(id, null, null, variant);
       return makeFish(id, { x, z, area: { x, z, r: 4 } }, null, variant, null, opts);
     },

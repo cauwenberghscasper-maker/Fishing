@@ -162,6 +162,17 @@ add('odd', 'the phone turns during the choice', async (page) => {
   if (out) throw new Error('a choice button is off the screen after turning'); if ((await state(page)).phase === 'choice') { await dbg(page, 'choose', true); await has(page, from, 'chain:strike', 8); }
   await page.setViewportSize({ width: 390, height: 844 }); await until(page, () => false, 0.5); await dbg(page, 'beat'); await until(page, () => window.__debug.chain.state().phase === 'choice', 3); await dbg(page, 'choose', false); await has(page, from, 'chain:haul', 12); await closeReveal(page, from); return 'choice and strike fine in both';
 });
+// The bug of 24 Dec: after a minute the sea was full, no hunter could come, and the choice silently disappeared.
+add('odd', 'every cast offers the choice, 14 in a full sea', async (page) => {
+  await until(page, () => false, 50); let most = 0;
+  for (let i = 1; i <= 14; i++) {
+    const from = await hook(page); await dbg(page, 'beat');
+    if (!(await until(page, () => window.__debug.chain.state().phase === 'choice', 5))) throw new Error(`no choice at cast ${i}, ${await page.evaluate(() => window.__debug.chain.fishSystem.list.length)} fish in the sea`);
+    most = Math.max(most, await page.evaluate(() => window.__debug.chain.fishSystem.list.length));
+    await dbg(page, 'choose', false); await has(page, from, 'chain:haul', 12); await closeReveal(page, from);
+  }
+  return `14 choices, at most ${most} fish in the sea`;
+});
 add('odd', 'five casts in a row', async (page) => { const list = []; for (let i = 0; i < 5; i++) list.push((await haulCase(page, 1)).split(' = ')[1]); return list.join(' '); });
 
 // Watches the picture itself: average brightness after every drawn frame, on the game's clock.

@@ -33,7 +33,7 @@ function changed(...keys) {
 function addCoins(delta, { earned = delta > 0 } = {}) {
   if (!delta) return;
   const p = P();
-  p.coins = Math.max(0, Math.round(p.coins + delta));
+  p.coins = Math.min(1e35, Math.max(0, Math.round(p.coins + delta)));
   if (earned && delta > 0) p.stats.earned += delta;
   E.emit('coins:changed', { coins: p.coins, delta });
 }

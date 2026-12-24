@@ -66,8 +66,8 @@ export function tideBoard(ctx) {
   }
   function crateRow() {
     const c = economy.crate();
-    const buy = () => { const r = economy.buyCrate(); if (r) ui.open(treasureChest(ctx, { tier: 'mystery', cost: r.cost })); };
-    return h('section.board.board--crate', h('h3', 'Mystery crate'), h('div.board__chest.is-mystery', chestImg('silver')), Plate(money(c.cost), buy, { kind: 'wood', disabled: !c.can, label: `Open a mystery crate for ${fmt(c.cost)} coins` }));
+    const look = () => ui.open(treasureChest(ctx, { tier: 'mystery' }));   // the odds first, paying comes after
+    return h('section.board.board--crate', h('h3', 'Mystery crate'), h('div.board__chest.is-mystery', chestImg('silver')), Plate(money(c.cost), look, { kind: 'wood', label: `Look at the mystery crate, ${fmt(c.cost)} coins` }));
   }
   function render() {
     fill(place.body, h('div.boards', goalRow(),

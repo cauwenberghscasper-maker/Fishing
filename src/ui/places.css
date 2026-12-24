@@ -137,3 +137,12 @@
 @media (max-height: 760px) { .boards { justify-content: flex-start; } .boards__pair .board__chest img { height: 64px; } }
 @media (max-height: 500px) { .boards__pair { flex: 1.6; } }
 @media (min-width: 900px) and (min-height: 600px) { .boards__pair { flex: 2; } }
+
+/* QA 24 Dec: small, wide and very big-number screens */
+.newtide__power { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+.newtide__next { font-size: min(clamp(3rem, 23vw, 7.4rem), calc(112vw / var(--n, 4))); } .newtide__now { font-size: min(2.6rem, calc(60vw / var(--n, 4))); }
+.newtide__cards { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+@media (max-width: 359px) { .newtide__card > div { gap: 3px; } .newtide__card { padding: 8px 4px; } .newtide__card h3 { font-size: 0.95rem; } .newtide__card .keep { font-size: 0.75rem; } }
+@media (max-height: 500px) { .board { min-width: 0; padding-inline: 9px; } .board--goal { flex: 0.85; } .board--week { flex: 2.7; } .boards__pair { flex: 1.75; gap: 8px; } .boards { gap: 8px; padding-inline: 8px; } .week__day { font-size: 0.75rem; } .week__coins { font-size: 0.75rem; } .board .plate { font-size: 1.05rem; } }
+@media (orientation: landscape) { .place--chart .place__body { overflow-y: auto; touch-action: pan-y; } .place--chart .chart__map { height: auto; width: min(100%, 760px); margin-inline: auto; } }
+@media (max-width: 359px) { .choice button { min-width: 44px; padding: 6px 7px; font-size: 0.9375rem; } }

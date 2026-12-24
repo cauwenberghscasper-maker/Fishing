@@ -19,7 +19,7 @@ export function travelSheet(ctx) {
     const reqs = economy.islandRequirements(id) ?? [];
     let go = null;
     if (here) go = h('p.drawer__done', ico('check'), 'You are here');
-    else if (!charted(isle)) go = h('p.drawer__done.is-far', ico('lock'), 'Not charted yet');
+    else if (!charted(isle)) go = h('p.drawer__done.is-far', ico('lock'), 'Coming later');
     else if (unlocked) go = Plate('Sail there', () => { if (economy.travel(id).ok) ui.close(); });
     else go = Plate([h('span', 'Unlock'), money(isle.unlock?.coins ?? 0)], () => { if (economy.unlockIsland(id).ok) { ui.toast(`${isle.name} unlocked`); render(); drawer.close(); } }, { disabled: reqs.some((r) => !r.met) });
     const img = artImg(artPath(state, `stamp.${id}`), 'chart__stamp', { alt: '' });
@@ -38,5 +38,6 @@ export function travelSheet(ctx) {
     fill(place.body, map);
   }
   render();
+  setTimeout(() => place.body.querySelector('.is-here')?.scrollIntoView({ block: 'center' }), 260);
   return { id: 'travel', el: place.root, layerClass: 'is-place', dismiss: () => { if (drawer.isOpen) drawer.close(); else ui.close(); } };
 }

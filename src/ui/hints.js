@@ -19,8 +19,8 @@ export function createHints({ state, economy, ui, hud, root }) {
     const up = economy.nextUpgrade(), build = economy.nextBuild();
     const buy = document.querySelector('.drawer:not(.is-leaving) .plate[data-hint]:not([aria-disabled="true"])');
     if (ui.current?.id === 'shop') {
-      if (first && ui.current.tab !== 'build') return buy ? { target: buy, text: 'Buy it' } : { target: document.querySelector('.tile[data-hint]'), text: 'Tap it' };
-      if (!first && landless && ui.current.tab === 'build') return buy ? { target: buy, text: 'Raise it' } : { target: document.querySelector('.tile[data-hint]'), text: 'Tap it' };
+      if (first && ui.current.tab !== 'build') return buy ? { target: buy, text: '' } : { target: document.querySelector('.tile[data-hint]'), text: '' };   // the hand is enough, a word would cover the numbers
+      if (!first && landless && ui.current.tab === 'build') return buy ? { target: buy, text: '' } : { target: document.querySelector('.tile[data-hint]'), text: '' };
       return null;
     }
     if (ui.current || hud.away) return null;

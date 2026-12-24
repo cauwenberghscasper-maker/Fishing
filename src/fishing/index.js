@@ -183,7 +183,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
       if (mode === 'aim') cast.cancelAim();
       controls.drop();
       if (mode === 'explore') state.world.mode = 'menu';
-    } else if (mode === 'explore') state.world.mode = 'explore';
+    } else if (mode === 'explore' && state.world.mode === 'menu') state.world.mode = 'explore';   // not while a building is being placed
   });
   onPlatformState?.((s) => { paused = Boolean(s?.paused); if (paused) controls.drop(); });
 

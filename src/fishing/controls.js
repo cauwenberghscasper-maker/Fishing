@@ -11,8 +11,9 @@ export function createControls(ctx, { cast, session }) {
   let keySteer = 0, thumbSteer = 0, keyReel = false, thumbReel = false;
   const out = { reeling: false, steer: 0, bowTap: false, pressEdge: false, tap: false, taps: [], swipes: [], gestures: [] };
 
+  const placing = () => state.world.mode === 'build';
   function press(x, y) {
-    if (ctx.mode === 'explore') cast.beginAim(x, y);
+    if (ctx.mode === 'explore') { if (!placing()) cast.beginAim(x, y); }
     else if (ctx.mode === 'wait') cast.press();
     else if (ctx.mode === 'fight') { edge(); hud.setMainPressed(true); }
   }
@@ -50,7 +51,7 @@ export function createControls(ctx, { cast, session }) {
   const rel = (e) => { const r = hudRoot.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   gameEl?.addEventListener('pointerdown', (e) => {
     if (ctx.modal || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    if (ctx.mode === 'explore' && !pointer) {
+    if (ctx.mode === 'explore' && !pointer && !placing()) {
       // Casting comes before walking: a press on the fisher, or near the cast button, starts a cast.
       const p = rel(e), c = hud.buttonCentre(), f = ctx.fisherOnScreen();
       if (Math.hypot(p.x - f.x, p.y - f.y) < 60 || Math.hypot(p.x - c.x, p.y - c.y) < c.r * 1.7) {
@@ -103,6 +104,7 @@ export function createControls(ctx, { cast, session }) {
     if (!down) { if (!pointer) release(false); return; }
     if (session.choose(false)) return;
     if (ctx.mode === 'catch') { ctx.skipShow(); return; }
+    if (placing()) return;
     if (ctx.mode === 'explore') { const s = cast.goodSpot(); if (s) cast.castTo(s.x, s.z); } else press(0, 0);
   });
 

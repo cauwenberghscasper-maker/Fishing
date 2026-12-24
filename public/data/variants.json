@@ -1,9 +1,9 @@
 {
- "_notes": "Agent B. Every catch rolls one variant (master prompt 4.4b). Roll weights = chance x islandBoost[island] x weatherBoost[weather], then normalised (basic takes the rest). valueMult multiplies the sell price. pearls are added on the catch. accent is the UI ink colour for the catch card. Emblem art: art.json key variant.<id>. Looks: variants-look.json (Agent E). Powers: powers.json (Agent A). rank/step (Casper 9 Nov): the ladder from Common to Mythic, the same species in many grades: basic (common) < speckled, bleached (uncommon) < inkdark, silverscale, coralborn (rare) < gilded, pearlescent, moonlit (epic) < prismatic, ancient (legendary) < the elements (mythic). A perfect fight or a surge steps a catch up the ladder.",
+ "_notes": "One roll per fish (src/fishing/variants.js; same formula in src/economy/rules.js variantOdds). valueMult = MUTATION factor; the factors of all fish on the line multiply each other. chance x islandBoost, lifted by luck, then normalised: the odds shown to the player come from this table. ",
  "basic": {
   "kind": "basic",
   "name": "",
-  "chance": 0.886,
+  "chance": 0.765,
   "islandBoost": {},
   "valueMult": 1,
   "pearls": 0,
@@ -15,8 +15,8 @@
  "speckled": {
   "kind": "morph",
   "name": "Speckled",
-  "chance": 0.07,
-  "valueMult": 1.25,
+  "chance": 0.1,
+  "valueMult": 2,
   "pearls": 0,
   "accent": "#b89a6a",
   "lore": "Freckled with sand-coloured spots, like it rolled on the beach.",
@@ -30,7 +30,7 @@
   "islandBoost": {
    "driftwood_cove": 1.3
   },
-  "valueMult": 1.5,
+  "valueMult": 2,
   "pearls": 0,
   "accent": "#d8d2bf",
   "lore": "Years in the sunny shallows bleached it pale as old bone.",
@@ -40,11 +40,11 @@
  "inkdark": {
   "kind": "morph",
   "name": "Inkdark",
-  "chance": 0.032,
+  "chance": 0.035,
   "islandBoost": {
    "the_abyss": 2
   },
-  "valueMult": 1.75,
+  "valueMult": 3,
   "pearls": 0,
   "accent": "#3b3f6b",
   "lore": "It grew up in the shadow under the pier. Its glow learned to shout.",
@@ -54,8 +54,8 @@
  "silverscale": {
   "kind": "morph",
   "name": "Silverscale",
-  "chance": 0.024,
-  "valueMult": 2,
+  "chance": 0.022,
+  "valueMult": 3,
   "pearls": 0,
   "accent": "#cfdbe6",
   "lore": "Every scale a polished coin of silver. It flashes when it turns.",
@@ -65,8 +65,8 @@
  "coralborn": {
   "kind": "morph",
   "name": "Coralborn",
-  "chance": 0.016,
-  "valueMult": 2.3,
+  "chance": 0.012,
+  "valueMult": 4,
   "pearls": 1,
   "accent": "#ff7f6e",
   "islandBoost": {
@@ -79,44 +79,44 @@
  "gilded": {
   "kind": "morph",
   "name": "Gilded",
-  "chance": 0.012,
+  "chance": 0.0025,
   "islandBoost": {
    "sunken_temple": 2
   },
-  "valueMult": 2.5,
+  "valueMult": 10,
   "pearls": 0,
   "accent": "#e2b04a",
   "lore": "Gold leaf along every edge. Nobody knows who put it there.",
   "rank": "epic",
-  "step": 6
+  "step": 8
  },
  "pearlescent": {
   "kind": "morph",
   "name": "Pearlescent",
-  "chance": 0.008,
-  "valueMult": 3,
+  "chance": 0.006,
+  "valueMult": 5,
   "pearls": 1,
   "accent": "#f3e9ff",
   "lore": "It shimmers every colour of the inside of a shell.",
   "rank": "epic",
-  "step": 7
+  "step": 6
  },
  "moonlit": {
   "kind": "morph",
   "name": "Moonlit",
-  "chance": 0.005,
-  "valueMult": 3.5,
+  "chance": 0.004,
+  "valueMult": 5,
   "pearls": 1,
   "accent": "#9fb8ff",
   "lore": "Only rises under the moon. It glows a little in the dark.",
   "rank": "epic",
-  "step": 8
+  "step": 7
  },
  "prismatic": {
   "kind": "morph",
   "name": "Prismatic",
-  "chance": 0.0022,
-  "valueMult": 4,
+  "chance": 0.0002,
+  "valueMult": 50,
   "pearls": 2,
   "accent": "#ff9ef2",
   "lore": "Light splits into rainbows along its fins.",
@@ -126,8 +126,8 @@
  "ancient": {
   "kind": "morph",
   "name": "Ancient",
-  "chance": 0.0009,
-  "valueMult": 5,
+  "chance": 7e-05,
+  "valueMult": 100,
   "pearls": 3,
   "accent": "#c9a24a",
   "lore": "Barnacled and enormous-eyed. It was old when the lighthouse was built.",
@@ -138,14 +138,14 @@
   "kind": "element",
   "name": "Tide",
   "element": "tide",
-  "chance": 0.003,
+  "chance": 0.0005,
   "islandBoost": {
    "driftwood_cove": 5
   },
   "weatherBoost": {
    "rain": 2
   },
-  "valueMult": 4,
+  "valueMult": 10,
   "pearls": 2,
   "accent": "#38c6f0",
   "lore": "The tide took hold of it and never let go. It brings the sea along when it fights.",
@@ -156,11 +156,11 @@
   "kind": "element",
   "name": "Rust",
   "element": "rust",
-  "chance": 0.0015,
+  "chance": 0.0008,
   "islandBoost": {
    "wreck_reef": 5
   },
-  "valueMult": 4.5,
+  "valueMult": 15,
   "pearls": 2,
   "accent": "#c8622e",
   "lore": "It grew up inside a wreck. Its scales are anchor chain now, and it pulls like an anchor.",
@@ -171,14 +171,14 @@
   "kind": "element",
   "name": "Bloom",
   "element": "bloom",
-  "chance": 0.0012,
+  "chance": 0.0006,
   "islandBoost": {
    "mossback_bayou": 5
   },
   "weatherBoost": {
    "humid haze": 2
   },
-  "valueMult": 5,
+  "valueMult": 20,
   "pearls": 3,
   "accent": "#86c94a",
   "lore": "A garden took root on its back and kept growing. The vines answer when it calls.",
@@ -189,14 +189,14 @@
   "kind": "element",
   "name": "Frost",
   "element": "frost",
-  "chance": 0.001,
+  "chance": 0.0004,
   "islandBoost": {
    "frostfang_fjord": 5
   },
   "weatherBoost": {
    "snow": 3
   },
-  "valueMult": 5.5,
+  "valueMult": 25,
   "pearls": 3,
   "accent": "#8fdcff",
   "lore": "It slept one winter too long under the glacier. The sea freezes wherever it swims.",
@@ -207,14 +207,14 @@
   "kind": "element",
   "name": "Ember",
   "element": "fire",
-  "chance": 0.0008,
+  "chance": 0.00016,
   "islandBoost": {
    "ember_caldera": 5
   },
   "weatherBoost": {
    "ash fall": 3
   },
-  "valueMult": 6,
+  "valueMult": 50,
   "pearls": 4,
   "accent": "#ff6a2a",
   "lore": "It swam too close to the caldera vents and came out burning.",
@@ -225,14 +225,14 @@
   "kind": "element",
   "name": "Storm",
   "element": "storm",
-  "chance": 0.0006,
+  "chance": 6e-05,
   "islandBoost": {
    "stormspire_isles": 5
   },
   "weatherBoost": {
    "storm": 4
   },
-  "valueMult": 7,
+  "valueMult": 100,
   "pearls": 4,
   "accent": "#ffe14d",
   "lore": "Struck by lightning, and it liked it. Hook it and it calls more down.",
@@ -243,14 +243,14 @@
   "kind": "element",
   "name": "Rune",
   "element": "rune",
-  "chance": 0.0005,
+  "chance": 2e-05,
   "islandBoost": {
    "sunken_temple": 5
   },
   "weatherBoost": {
    "still fog": 2
   },
-  "valueMult": 8,
+  "valueMult": 250,
   "pearls": 5,
   "accent": "#3ff0d0",
   "lore": "Glyphs from the drowned temple circle it. It steps from one circle to the next.",
@@ -261,14 +261,14 @@
   "kind": "element",
   "name": "Abyss",
   "element": "deep",
-  "chance": 0.0004,
+  "chance": 4e-06,
   "islandBoost": {
    "the_abyss": 5
   },
   "weatherBoost": {
    "endless night": 2
   },
-  "valueMult": 10,
+  "valueMult": 1000,
   "pearls": 5,
   "accent": "#a77dff",
   "lore": "Something from the deep looks out through it. When it is hooked, it opens all its eyes.",

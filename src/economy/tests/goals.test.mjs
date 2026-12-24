@@ -73,6 +73,7 @@ test('a chain is recorded fish by fish and paid once with the multiplier', () =>
   assert.equal(landed.length, 1);
   assert.equal(landed[0][1].fish[0].isNew, true);
   assert.equal(landed[0][1].chainRecord, true);
+  assert.equal(landed[0][1].total, landed[0][1].base * landed[0][1].factors.reduce((a, f) => a * f.mult, 1));
   events.emit('fish:caught', { fishId: 'driftback', weight: 1, source: 'chest' });
   assert.equal(out.filter(([n]) => n === 'haul:landed').length, 2);
 });

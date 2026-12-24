@@ -10,7 +10,8 @@
     "castDistance": 14,
     "steadiness": 0.3,
     "rodPower": 1.0,
-    "rating": 3
+    "rating": 3,
+    "worth": 1
    },
    "durability": null,
    "unbreakable": true
@@ -24,124 +25,134 @@
     "castDistance": 19,
     "steadiness": 0.4,
     "rodPower": 1.15,
-    "rating": 5
+    "rating": 5,
+    "worth": 2
    },
    "durability": null
   },
   "greenheart": {
    "name": "Harbourmaster's Greenheart",
    "flavour": "Lent to every apprentice for a hundred years. Never once returned.",
-   "cost": 300,
+   "cost": 400,
    "model": "rod.greenheart",
    "stats": {
     "castDistance": 25,
     "steadiness": 0.5,
     "rodPower": 1.35,
-    "rating": 9
+    "rating": 9,
+    "worth": 4
    },
    "durability": null
   },
   "whalebone_arc": {
    "name": "Whalebone Arc",
    "flavour": "Bends like a bow and hums when a big one runs.",
-   "cost": 1400,
+   "cost": 6000,
    "model": "rod.whalebone_arc",
    "stats": {
     "castDistance": 31,
     "steadiness": 0.62,
     "rodPower": 1.6,
-    "rating": 16
+    "rating": 16,
+    "worth": 8
    },
    "durability": null
   },
   "coral_spine": {
    "name": "Coral-Spine Rod",
    "flavour": "Grown, not carved: a living coral branch that stiffens when it bends.",
-   "cost": 3400,
+   "cost": 80000,
    "model": "rod.coral_spine",
    "stats": {
     "castDistance": 37,
     "steadiness": 0.68,
     "rodPower": 1.75,
-    "rating": 22
+    "rating": 22,
+    "worth": 16
    },
    "durability": null
   },
   "tidecaster": {
    "name": "Brass-Ferrule Tidecaster",
    "flavour": "The ferrules were cut from a sunken ship's bell. Sometimes it rings.",
-   "cost": 7500,
+   "cost": 1000000,
    "model": "rod.tidecaster",
    "stats": {
-    "castDistance": 42,
+    "castDistance": 43,
     "steadiness": 0.74,
     "rodPower": 1.9,
-    "rating": 30
+    "rating": 30,
+    "worth": 32
    },
    "durability": null
   },
   "kraken_rib": {
    "name": "Kraken-Rib Rod",
    "flavour": "A single rib from something the sea won't name. It flexes like a tentacle.",
-   "cost": 16000,
+   "cost": 15000000,
    "model": "rod.kraken_rib",
    "stats": {
     "castDistance": 50,
     "steadiness": 0.8,
     "rodPower": 2.1,
-    "rating": 45
+    "rating": 45,
+    "worth": 64
    },
    "durability": null
   },
   "lighthouse_spar": {
    "name": "Lighthouse Spar",
    "flavour": "A spare from the lamp room. It still remembers the light.",
-   "cost": 34000,
+   "cost": 300000000,
    "model": "rod.lighthouse_spar",
    "stats": {
     "castDistance": 58,
     "steadiness": 0.86,
     "rodPower": 2.3,
-    "rating": 60
+    "rating": 60,
+    "worth": 125
    },
    "durability": null
   },
   "stormglass": {
    "name": "Stormglass Rod",
    "flavour": "Fused in a lightning strike on the beach. Thunder rolls inside it when a monster takes the bait.",
-   "cost": 75000,
+   "cost": 8000000000,
    "model": "rod.stormglass",
    "stats": {
     "castDistance": 66,
     "steadiness": 0.9,
     "rodPower": 2.7,
-    "rating": 90
+    "rating": 90,
+    "worth": 250
    },
    "durability": null
   },
   "leviathan_harpoon": {
    "name": "Leviathan Harpoon-Rod",
    "flavour": "Half whaling harpoon, half rod. Built for the things that sink ships.",
-   "cost": 170000,
+   "cost": 250000000000,
    "model": "rod.leviathan_harpoon",
    "stats": {
     "castDistance": 74,
     "steadiness": 0.94,
     "rodPower": 3.2,
-    "rating": 140
+    "rating": 140,
+    "worth": 500
    },
    "durability": null
   },
   "abyssal_spire": {
    "name": "Abyssal Spire",
    "flavour": "Raised from the trench, black and humming. The deep listens when you cast it.",
-   "cost": 380000,
+   "cost": 10000000000000,
    "model": "rod.abyssal_spire",
    "stats": {
     "castDistance": 84,
     "steadiness": 0.97,
     "rodPower": 3.8,
-    "rating": 220
+    "rating": 220,
+    "worth": 1000
    },
    "durability": null
   }
@@ -159,7 +170,7 @@
   "tinker_winch": {
    "name": "Tinker's Brass Winch",
    "flavour": "Built from a pocket watch and a grudge.",
-   "cost": 160,
+   "cost": 150,
    "model": "reel.tinker_winch",
    "stats": {
     "reelSpeed": 1.15
@@ -168,7 +179,7 @@
   "marigold_ratchet": {
    "name": "Marigold Ratchet",
    "flavour": "Salvaged from the Marigold. She sank; the ratchet didn't.",
-   "cost": 950,
+   "cost": 4000,
    "model": "reel.marigold_ratchet",
    "stats": {
     "reelSpeed": 1.35
@@ -177,7 +188,7 @@
   "lantern_drum": {
    "name": "Lantern-Drum Reel",
    "flavour": "A little window in the drum glows brighter the harder a fish runs.",
-   "cost": 4200,
+   "cost": 100000,
    "model": "reel.lantern_drum",
    "stats": {
     "reelSpeed": 1.6
@@ -186,7 +197,7 @@
   "sextant_reel": {
    "name": "Sextant Gear Reel",
    "flavour": "Geared like a navigator's sextant. It counts every inch it wins back.",
-   "cost": 14000,
+   "cost": 4000000,
    "model": "reel.sextant_reel",
    "stats": {
     "reelSpeed": 1.9
@@ -195,7 +206,7 @@
   "storm_capstan": {
    "name": "Storm Capstan Reel",
    "flavour": "A ship's capstan in miniature. Four sailors' strength in one crank.",
-   "cost": 45000,
+   "cost": 800000000,
    "model": "reel.storm_capstan",
    "stats": {
     "reelSpeed": 2.3
@@ -204,7 +215,7 @@
   "leviathan_winch": {
    "name": "Leviathan Winch",
    "flavour": "Geared from an anchor windlass. It has hauled up worse than whales.",
-   "cost": 130000,
+   "cost": 100000000000,
    "model": "reel.leviathan_winch",
    "stats": {
     "reelSpeed": 2.75
@@ -231,7 +242,7 @@
   "tarred_hemp": {
    "name": "Tarred Hemp",
    "flavour": "Smells like the dock. Holds like the dock.",
-   "cost": 70,
+   "cost": 60,
    "material": {
     "colour": "#3a2a1c",
     "thickness": 1.4,
@@ -247,7 +258,7 @@
   "gutstring": {
    "name": "Gutstring Twist",
    "flavour": "Three strands, twisted by someone very patient.",
-   "cost": 650,
+   "cost": 1500,
    "material": {
     "colour": "#c9a86a",
     "thickness": 1.0,
@@ -263,7 +274,7 @@
   "silkweed_braid": {
    "name": "Silkweed Braid",
    "flavour": "Braided from kelp that grows where the light runs out.",
-   "cost": 2600,
+   "cost": 25000,
    "material": {
     "colour": "#5f8a3a",
     "thickness": 0.9,
@@ -279,7 +290,7 @@
   "kraken_sinew": {
    "name": "Kraken Sinew",
    "flavour": "Stretches like a muscle, snaps back like one too.",
-   "cost": 8000,
+   "cost": 500000,
    "material": {
     "colour": "#7a3f5a",
     "thickness": 1.0,
@@ -295,7 +306,7 @@
   "keepers_wire": {
    "name": "Lighthouse Keeper's Wire",
    "flavour": "Meant for the lamp. The keeper had other ideas.",
-   "cost": 20000,
+   "cost": 12000000,
    "material": {
     "colour": "#f3d78f",
     "thickness": 0.8,
@@ -311,7 +322,7 @@
   "leviathan_silk": {
    "name": "Leviathan Silk",
    "flavour": "Spun by deep-sea spiders the size of rowboats. Holds a monster's run.",
-   "cost": 60000,
+   "cost": 2000000000,
    "material": {
     "colour": "#d8f0ff",
     "thickness": 0.8,
@@ -327,7 +338,7 @@
   "abyss_thread": {
    "name": "Abyss Thread",
    "flavour": "Black as the trench and twice as cold. Nothing alive has broken it.",
-   "cost": 160000,
+   "cost": 400000000000,
    "material": {
     "colour": "#2a1f4a",
     "thickness": 0.8,
@@ -355,42 +366,38 @@
   "sandworms": {
    "name": "Low-Tide Sandworms",
    "flavour": "Dug at dawn and still arguing about it.",
-   "cost": 25,
+   "cost": 100,
    "model": "bait.sandworms",
    "stats": {
     "attraction": 1.1
-   },
-   "stack": 10
+   }
   },
   "glass_shrimp": {
    "name": "Glass Shrimp",
    "flavour": "See-through, like the things that eat them.",
-   "cost": 200,
+   "cost": 2500,
    "model": "bait.glass_shrimp",
    "stats": {
     "attraction": 1.25
-   },
-   "stack": 10
+   }
   },
   "tar_leech": {
    "name": "Tar Leech",
    "flavour": "Black, sticky, and irresistible to anything old that lives on the bottom.",
-   "cost": 1200,
+   "cost": 60000,
    "model": "bait.tar_leech",
    "stats": {
     "attraction": 1.4
-   },
-   "stack": 5
+   }
   },
   "dusk_krill": {
    "name": "Dusk Krill",
    "flavour": "They glow faintly. The shy ones come out for them.",
-   "cost": 4500,
+   "cost": 2000000,
    "model": "bait.dusk_krill",
    "stats": {
     "attraction": 1.55
-   },
-   "stack": 5
+   }
   }
  },
  "hooks": {
@@ -402,51 +409,51 @@
    "stats": {
     "hookHold": 1.0,
     "biteWindow": 1.0,
-    "lineBonus": 1
+    "luck": 1
    }
   },
   "tinned_j": {
    "name": "Tinned J-Hook",
    "flavour": "Bright tin over cheap iron. The fish don't know.",
-   "cost": 100,
+   "cost": 250,
    "model": "hook.tinned_j",
    "stats": {
     "hookHold": 1.2,
     "biteWindow": 1.05,
-    "lineBonus": 1.08
+    "luck": 1.5
    }
   },
   "circle_hook": {
    "name": "Fisherman's Circle",
    "flavour": "Curls back on itself, so the fish hooks itself.",
-   "cost": 800,
+   "cost": 12000,
    "model": "hook.circle_hook",
    "stats": {
     "hookHold": 1.45,
     "biteWindow": 1.15,
-    "lineBonus": 1.16
+    "luck": 2.5
    }
   },
   "barbed_bronze": {
    "name": "Barbed Bronze",
    "flavour": "Cast from a ship's bell. Once in, it stays in.",
-   "cost": 3600,
+   "cost": 900000,
    "model": "hook.barbed_bronze",
    "stats": {
     "hookHold": 1.8,
     "biteWindow": 1.2,
-    "lineBonus": 1.26
+    "luck": 4
    }
   },
   "anchor_fluke": {
    "name": "Anchor-Fluke Hook",
    "flavour": "Forged from a broken anchor's fluke. Monsters stay hooked.",
-   "cost": 18000,
+   "cost": 150000000,
    "model": "hook.anchor_fluke",
    "stats": {
     "hookHold": 2.4,
     "biteWindow": 1.35,
-    "lineBonus": 1.4
+    "luck": 8
    }
   }
  },
@@ -641,51 +648,51 @@
   "landing_net": {
    "name": "Landing Net",
    "flavour": "For the last metre, where most fish are lost.",
-   "cost": 280,
+   "cost": 900,
    "model": "tool.landing_net",
    "stats": {
     "net": 1,
-    "haulBonus": 0.05
+    "haulBonus": 0.25
    }
   },
   "gaff": {
    "name": "Gaff",
    "flavour": "A hook on a pole, for the ones too big for the net.",
-   "cost": 12000,
+   "cost": 900000000,
    "model": "tool.gaff",
    "stats": {
     "gaff": 1,
-    "haulBonus": 0.12
+    "haulBonus": 1
    }
   },
   "polarized_glasses": {
    "name": "Polarized Glasses",
    "flavour": "Cuts the glare. You see shadows under the surface.",
-   "cost": 1800,
+   "cost": 150000,
    "model": "tool.polarized_glasses",
    "stats": {
     "glasses": 1,
-    "haulBonus": 0.08
+    "haulBonus": 0.5
    }
   },
   "tackle_box": {
    "name": "Tackle Box",
    "flavour": "Spare hooks and sinkers, so a snap costs you less.",
-   "cost": 4800,
+   "cost": 6000000,
    "model": "tool.tackle_box",
    "stats": {
     "tackleBox": 1,
-    "haulBonus": 0.1
+    "haulBonus": 0.5
    }
   },
   "bait_bucket": {
    "name": "Bait Bucket",
    "flavour": "Keeps bait lively. Every stack lasts longer.",
-   "cost": 700,
+   "cost": 9000,
    "model": "tool.bait_bucket",
    "stats": {
     "baitBucket": 1,
-    "haulBonus": 0.05
+    "haulBonus": 0.25
    }
   }
  }

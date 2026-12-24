@@ -100,7 +100,7 @@
   "tier": "uncommon",
   "element": "tide",
   "personality": "shy",
-  "baseValue": 16,
+  "baseValue": 18,
   "weight": [
    0.1,
    0.5
@@ -132,7 +132,7 @@
   "tier": "uncommon",
   "element": "tide",
   "personality": "cautious",
-  "baseValue": 21,
+  "baseValue": 24,
   "weight": [
    1.2,
    4.5
@@ -164,7 +164,7 @@
   "tier": "rare",
   "element": "tide",
   "personality": "aggressive",
-  "baseValue": 48,
+  "baseValue": 55,
   "weight": [
    0.8,
    2.6
@@ -195,7 +195,7 @@
   "tier": "big",
   "element": "tide",
   "personality": "aggressive",
-  "baseValue": 150,
+  "baseValue": 180,
   "weight": [
    38,
    95
@@ -290,7 +290,7 @@
   "tier": "uncommon",
   "element": "tide",
   "personality": "cautious",
-  "baseValue": 18,
+  "baseValue": 20,
   "weight": [
    0.5,
    2.2
@@ -322,7 +322,7 @@
   "tier": "rare",
   "element": "tide",
   "personality": "cautious",
-  "baseValue": 54,
+  "baseValue": 60,
   "weight": [
    1.2,
    4.5
@@ -355,7 +355,7 @@
   "tier": "epic",
   "element": "tide",
   "personality": "shy",
-  "baseValue": 130,
+  "baseValue": 150,
   "weight": [
    2.5,
    9
@@ -388,7 +388,7 @@
   "tier": "uncommon",
   "element": "tide",
   "personality": "greedy",
-  "baseValue": 21,
+  "baseValue": 24,
   "weight": [
    0.6,
    2.4
@@ -483,7 +483,7 @@
   "tier": "uncommon",
   "element": "tide",
   "personality": "aggressive",
-  "baseValue": 26,
+  "baseValue": 30,
   "weight": [
    3,
    12
@@ -515,7 +515,7 @@
   "tier": "rare",
   "element": "tide",
   "personality": "cautious",
-  "baseValue": 78,
+  "baseValue": 90,
   "weight": [
    18,
    60
@@ -548,7 +548,7 @@
   "tier": "epic",
   "element": "tide",
   "personality": "aggressive",
-  "baseValue": 190,
+  "baseValue": 220,
   "weight": [
    30,
    90
@@ -581,7 +581,7 @@
   "tier": "monster",
   "element": "tide",
   "personality": "cautious",
-  "baseValue": 700,
+  "baseValue": 900,
   "weight": [
    600,
    1400
@@ -615,7 +615,7 @@
   "tier": "monster",
   "element": "tide",
   "personality": "aggressive",
-  "baseValue": 1000,
+  "baseValue": 1300,
   "weight": [
    1200,
    2600
@@ -649,7 +649,7 @@
   "tier": "monster",
   "element": "tide",
   "personality": "shy",
-  "baseValue": 1500,
+  "baseValue": 2000,
   "weight": [
    2000,
    4200
@@ -810,7 +810,7 @@
   "tier": "uncommon",
   "element": "tide",
   "personality": "shy",
-  "baseValue": 22,
+  "baseValue": 26,
   "weight": [
    0.6,
    2.8
@@ -842,7 +842,7 @@
   "tier": "uncommon",
   "element": "tide",
   "personality": "aggressive",
-  "baseValue": 24,
+  "baseValue": 28,
   "weight": [
    3,
    14
@@ -874,7 +874,7 @@
   "tier": "uncommon",
   "element": "tide",
   "personality": "aggressive",
-  "baseValue": 20,
+  "baseValue": 22,
   "weight": [
    0.8,
    3.5
@@ -906,7 +906,7 @@
   "tier": "uncommon",
   "element": "tide",
   "personality": "shy",
-  "baseValue": 18,
+  "baseValue": 20,
   "weight": [
    0.3,
    1.5
@@ -937,7 +937,7 @@
   "tier": "rare",
   "element": "tide",
   "personality": "cautious",
-  "baseValue": 60,
+  "baseValue": 65,
   "weight": [
    2,
    8
@@ -970,7 +970,7 @@
   "tier": "rare",
   "element": "tide",
   "personality": "cautious",
-  "baseValue": 72,
+  "baseValue": 80,
   "weight": [
    15,
    45
@@ -1003,7 +1003,7 @@
   "tier": "legendary",
   "element": "tide",
   "personality": "cautious",
-  "baseValue": 420,
+  "baseValue": 500,
   "weight": [
    40,
    95
@@ -1036,7 +1036,7 @@
   "tier": "epic",
   "element": "tide",
   "personality": "shy",
-  "baseValue": 240,
+  "baseValue": 280,
   "weight": [
    6,
    20

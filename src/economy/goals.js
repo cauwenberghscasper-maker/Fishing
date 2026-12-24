@@ -5,13 +5,17 @@ import { getCount, setCount, addCount, dayNumber } from './counters.js';
 export const STREAK_DAYS = 7;
 export const CHEST_SECONDS = 300;
 
-/** What a haul is worth to this player right now, so rewards stay worth picking up all game long. */
+/** A usual haul of this player (geometric mean, so one jackpot does not spoil it): the size of every gift. */
 export function purseScale(profile) {
-  const earned = profile.stats?.earned ?? 0;
-  return Math.max(30, Math.min(60000, Math.round(Math.pow(earned, 0.86) * 0.11)));
+  return Math.max(30, Math.round(Math.pow(10, getCount(profile, 'usual') / 1000)));
+}
+export function noteHaul(profile, total) {
+  const now = Math.log10(Math.max(1, total)) * 1000, was = getCount(profile, 'usual');
+  setCount(profile, 'usual', was ? was * 0.88 + now * 0.12 : now);
 }
 
-const niceCoins = (n) => { const m = n >= 1000 ? 50 : n >= 200 ? 10 : 5; return Math.max(m, Math.round(n / m) * m); };
+/** Two clean digits: 1,234 -> 1,200. */
+const niceCoins = (n) => { const m = Math.max(5, Math.pow(10, Math.floor(Math.log10(Math.max(1, n))) - 1)); return Math.max(5, Math.round(n / m) * m); };
 
 // ---------------------------------------------------------------- today's goal
 // kind 1 chain of N · 2 land N fish · 3 one haul worth N · 4 land N rare fish
@@ -21,7 +25,7 @@ export function goalFor(profile, day) {
   const roll = [1, 2, 1, 3, 1, 4][((day * 7) % 6 + 6) % 6];
   if (roll === 1 || best < 2) return { kind: 1, target: Math.min(5, Math.max(3, best || 3)) };
   if (roll === 2) return { kind: 2, target: 12 };
-  if (roll === 3) return { kind: 3, target: niceCoins(scale * 2.5) };
+  if (roll === 3) return { kind: 3, target: niceCoins(scale * 5) };
   return { kind: 4, target: 3 };
 }
 
@@ -87,7 +91,7 @@ export function streakState(profile, now = Date.now()) {
   const scale = purseScale(profile);
   const days = Array.from({ length: STREAK_DAYS }, (_, i) => {
     const d = i + 1;
-    return { day: d, chest: CHEST_ON[d] ?? null, coins: niceCoins(scale * (0.8 + d * 0.35)), state: d < day || (d === day && claimed) ? 'done' : d === day ? 'today' : 'next' };
+    return { day: d, chest: CHEST_ON[d] ?? null, coins: niceCoins(scale * (1 + d)), state: d < day || (d === day && claimed) ? 'done' : d === day ? 'today' : 'next' };
   });
   return { day, claimed, days };
 }

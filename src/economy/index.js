@@ -2,14 +2,16 @@
 // Coins are earned only. There is no real-money purchase anywhere in the game.
 // UI calls the `economy` API; other systems talk through events (docs/INTERFACES.md).
 import {
-  SLOTS, BUILDINGS, groupOf, itemOf, deriveGear, priceOf, batchPrices,
-  crewSlots, crewBunks, crewSpots, hireCost, buildingLevel, hotFishOf, incomeRates, offlineEarnings,
+  SLOTS, BUILDINGS, groupOf, itemOf, deriveGear, fishValue,
+  crewSlots, crewBunks, crewSpots, hireCost, buildingLevel, variantOdds, incomeRates, offlineEarnings,
   offlineCapHours, islandRequirements, dayKey, testMult, variantOf, slotInfo, variantSets, nextPlot, nextPier, nextBoat, boatOf, pierDepth,
 } from './rules.js';
 import { createHauls } from './haul.js';
-import { getCount } from './counters.js';
+import { getCount, addCount } from './counters.js';
 import { goalState, goalHaul, claimGoal, streakState, claimStreak, chestState, openChest, purseScale } from './goals.js';
 import { nextUpgrade, nextBuild } from './advice.js';
+import { powerOf, tideState, tideLevel, riseTide, luckOf, luckLadder, variantMult, sizeMult, trophyState, trophyCount, markHaul } from './power.js';
+import { format } from './format.js';
 
 let S = null;   // state
 let hauls = null;
@@ -21,6 +23,7 @@ const fail = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 const visiting = () => S?.net?.mode === 'visitor';
 const data = () => S.data;
 const P = () => S.profile;
+const power = () => powerOf(data(), P());
 
 function changed(...keys) {
   E.emit('profile:changed', { keys });
@@ -102,7 +105,7 @@ function emptyOldCooler() {
   p.cooler = [];
   p.held = null;
   if (!list.length) return 0;
-  const total = batchPrices(data(), p, S.test, list).reduce((a, b) => a + b, 0);
+  const total = list.reduce((sum, c) => sum + fishValue(data(), p, c), 0);
   p.stats.sold += list.length;
   addCoins(total);
   return total;
@@ -127,7 +130,7 @@ function recover(seconds) {
 function grantOffline(seconds) {
   const p = P();
   const minAway = data().economy?.offline?.minAwaySeconds ?? 60;
-  const earn = offlineEarnings(data(), p, S.test, seconds);
+  const earn = offlineEarnings(data(), p, S.test, seconds, power());
   recover(seconds);
   const total = earn.total;
   if (total <= 0) return;
@@ -163,7 +166,7 @@ function tick() {
   if (dt <= 0) return;
   if (dt > 5) { grantOffline(dt); return; }   // the tab slept or was closed
   recover(dt);
-  const rate = incomeRates(data(), p, S.test).total;
+  const rate = incomeRates(data(), p, S.test, power()).total;
   if (rate <= 0) return;
   p.idle.carry += rate * dt;
   const whole = Math.floor(p.idle.carry);
@@ -351,10 +354,40 @@ export const economy = {
   get ready() { return !!S; },
 
   // --- reading
-  price: (c) => priceOf(data(), P(), S.test, c),
-  hotFish: () => hotFishOf(data(), P()),
-  incomePerMinute: () => incomeRates(data(), P(), S.test).total * 60,
-  incomeRates: () => incomeRates(data(), P(), S.test),
+  // the numbers of a haul (docs/MAKEOVER.md addendum): fishing multiplies them, the UI shows them
+  fishValue: (roll) => fishValue(data(), P(), roll),
+  variantMult: (id) => variantMult(data(), id),
+  sizeMult: (size) => sizeMult(data(), size),
+  power,
+  luck: () => luckOf(data(), P()),
+  format,
+  /** N of "1 in N" for a variant here and now, luck included. */
+  odds: (id) => 1 / (variantOdds(data(), S.world?.islandId ?? 'driftwood_cove', luckOf(data(), P()))[id] || 1),
+  trophies: () => trophyState(P()),
+  trophyCount: () => trophyCount(P()),
+  luckLadder: () => ({ ...luckLadder(data(), P()), now: luckOf(data(), P()), next: luckOf(data(), P(), luckLadder(data(), P()).tier + 1) }),
+  buyLuck() {
+    const l = luckLadder(data(), P());
+    if (l.max) return fail('max');
+    if (!spend(l.cost)) return fail('coins', { need: l.cost - P().coins });
+    addCount(P(), 'luck');
+    changed('stacks', 'coins');
+    return { ok: true };
+  },
+  /** New Tide: start over with coins and gear for a much higher power. */
+  tide: () => tideState(data(), P()),
+  riseTide() {
+    const before = P().coins;
+    const r = riseTide(data(), P());
+    if (!r) return fail('coins');
+    refreshGear();
+    changed('coins', 'gear', 'owned', 'stacks');
+    E.emit('coins:changed', { coins: P().coins, delta: P().coins - before });
+    E.emit('tide:changed', { level: r.level });
+    return { ok: true, ...r };
+  },
+  incomePerMinute: () => incomeRates(data(), P(), S.test, power()).total * 60,
+  incomeRates: () => incomeRates(data(), P(), S.test, power()),
   offlineCapHours: () => offlineCapHours(data(), P()),
   building: (id) => buildingLevel(data(), P(), id),
   crewSlots: () => crewSlots(data(), P()),
@@ -704,7 +737,13 @@ export function startEconomy({ state, events }) {
   emptyOldCooler();
   if (state.data.economy?.wear?.enabled === false) { mendOldGear(); state.gear = deriveGear(state.data, p); }
   hauls = createHauls({ state, events, addCoins, record: recordFish, wear: (w) => wearAfterFight(w, false), changed });
-  events.on('haul:landed', (haul) => { if (goalHaul(P(), haul, data().fish)) events.emit('goal:ready', {}); });
+  events.on('haul:landed', (haul) => {
+    const had = powerOf(state.data, P()), trophies = trophyCount(P());
+    markHaul(state.data, P(), haul);
+    haul.trophies = trophyCount(P()) - trophies;
+    haul.powerBefore = had;
+    haul.powerAfter = powerOf(state.data, P());
+    if (goalHaul(P(), haul, data().fish)) events.emit('goal:ready', {}); });
   wireBuildEvents();
   wireWearEvents();
 
@@ -719,6 +758,7 @@ export function startEconomy({ state, events }) {
   // tell A the starting gear and island layout once everything is wired
   events.once('game:ready', () => {
     E.emit('gear:changed', state.gear);
+    if (tideLevel(P())) E.emit('tide:changed', { level: tideLevel(P()), initial: true });
     if (!visiting()) islandChanged({ initial: true });   // a visitor's island view comes from Agent H (source: 'net')
   });
   return economy;

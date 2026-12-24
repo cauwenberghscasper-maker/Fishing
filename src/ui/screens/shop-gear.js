@@ -57,7 +57,7 @@ function luckTile(ctx, drawer, setDrawer) {
     onTap: () => setDrawer(() => {
       const n = economy.luckLadder();
       drawer.open(h('div.drawer__head', pic(), h('div', h('h3.drawer__title', 'Lucky charm'), h('div.drawer__stats', StatRow('Luck', formatMult(n.now), n.max ? null : formatMult(n.next), true)))),
-        h('div.drawer__actions', n.max ? h('p.drawer__done', ico('check'), 'Finished') : Plate([h('span', 'Buy'), money(n.cost)], () => { if (economy.buyLuck().ok) sfx.fanfare(false); }, { disabled: n.cost > state.profile.coins })));
+        h('div.drawer__actions', n.max ? h('p.drawer__done', ico('check'), 'Finished') : Plate([h('span', 'Buy'), money(n.cost)], () => { if (economy.buyLuck().ok) sfx.buy(); }, { disabled: n.cost > state.profile.coins })));
     }),
   });
   if (l.cost > state.profile.coins) t.classList.add('is-dear');
@@ -86,7 +86,7 @@ function gearDrawer(ctx, slot, id, item) {
   const buy = () => {
     const r = economy.buyItem(slot, id);
     if (!r.ok) return;
-    sfx.fanfare(false);
+    sfx.buy();
     ui.stamp?.('Yours!');
     ctx.portal?.track('upgrade', { slot, id });
   };

@@ -3,10 +3,14 @@
 import { audio } from '../core/audio.js';
 
 const PICK = {
-  tick: ['count', 'tick'],
+  tick: ['tick'],
+  count: ['count', 'tick'],       // the total rolls: how far it is, 0..1
+  rain: ['coinRain'],
+  buy: ['buy', 'fanfare'],
+  stamp: ['stamp', 'hammer'],
   coin: ['coin', 'tick'],
-  pop: ['pop', 'uiOpen', 'tick'],
-  thud: ['slam', 'stamp', 'hammer'],
+  pop: ['pop', 'tick'],
+  thud: ['stamp', 'hammer'],
   slam: ['slam', 'stamp', 'hammer'],
   splash: ['splash', 'plop'],
   chomp: ['chomp', 'bite'],

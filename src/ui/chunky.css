@@ -40,3 +40,4 @@
 .board__tick { display: grid; place-items: center; width: 54px; height: 54px; border: 3px solid var(--c-ink); border-radius: 50%; background: #2fae62; } .board__tick svg { width: 36px; height: 36px; color: #fff; stroke-width: 3.6; }
 .week__cell.is-today button { animation: none; } .is-calm .board.is-ready .plate { animation-duration: 3s; }
 .week__cell.is-done svg { color: #1d8a4a; }
+.plate--paper .plate__face { background: linear-gradient(180deg, #fffaf0, #f0dcae 60%, #cfb27a); }

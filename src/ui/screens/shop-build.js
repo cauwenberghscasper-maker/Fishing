@@ -112,7 +112,7 @@ function crew(ctx, drawer, setDrawer, mark) {
   const slots = economy.crewSlots(), room = p.workers.length < slots;
   const art = (key) => artPath(state, `icon.tab.${key}`);
   const simple = (key, title, rows, action) => setDrawer(() => drawer.open(h('div.drawer__head', h('img.drawer__pic', { src: art(key), alt: '' }), h('div', h('h3.drawer__title', title()), h('div.drawer__stats', rows()))), h('div.drawer__actions', action())));
-  const ok = (r) => { if (r.ok) sfx.fanfare(false); };
+  const ok = (r) => { if (r.ok) sfx.buy(); };
   const tiles = [mark(Tile({
     art: art('crew'), icon: 'crew', name: 'Fisher', badge: `${p.workers.length}/${slots}`, level: true, state: room ? null : 'locked',
     value: room ? money(economy.hireCost()) : h('span.tile__state', 'No room'),

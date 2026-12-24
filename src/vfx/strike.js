@@ -36,7 +36,7 @@ export function createStrike(ctx) {
   const collar = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     name: 'FoamCollar', transparent: true, depthWrite: false, uniforms: { uAlpha: { value: 0 }, uTime: { value: 0 }, uMap: { value: vfxTexture('ov_tide', { repeat: true }) } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform sampler2D uMap; uniform float uAlpha, uTime; varying vec2 vUv; void main() { vec2 p = vUv - 0.5; float r = length(p) * 2.0; float f = dot(texture2D(uMap, p * 1.5 + uTime * 0.05).rgb, vec3(0.5)) + dot(texture2D(uMap, p * 2.3 - uTime * 0.07).rgb, vec3(0.4)); float a = smoothstep(1.0, 0.45, r + (0.5 - f) * 0.5) * smoothstep(1.0, 0.8, r) * uAlpha * 0.9; gl_FragColor = vec4(vec3(0.93, 1.0, 0.98), a * smoothstep(0.1, 0.55, f + (1.0 - r) * 0.6)); }',
+    fragmentShader: 'uniform sampler2D uMap; uniform float uAlpha, uTime; varying vec2 vUv; void main() { vec2 p = vUv - 0.5; float r = length(p) * 2.0; float f = dot(texture2D(uMap, p * 1.5 + uTime * 0.05).rgb, vec3(0.5)) + dot(texture2D(uMap, p * 2.3 - uTime * 0.07).rgb, vec3(0.4)); float a = smoothstep(1.0, 0.45, r + (0.5 - f) * 0.5) * smoothstep(1.0, 0.8, r) * uAlpha * 0.9; gl_FragColor = vec4(mix(vec3(0.42, 0.86, 0.84), vec3(0.9, 1.0, 0.97), smoothstep(0.25, 0.75, f)), a * smoothstep(0.1, 0.5, f + (1.0 - r) * 0.55)); }',
   }));
   collar.renderOrder = 59;       // over the fish (58), so its cut edge is under foam
   collar.visible = false;
@@ -120,7 +120,7 @@ export function createStrike(ctx) {
     }
     collar.visible = Boolean(jaws);
     if (jaws) {
-      const ck = jaws.t / LEAP, cw = jaws.len * jaws.art.aspect;
+      const ck = jaws.t / LEAP, cw = Math.min(2.7, jaws.len * jaws.art.aspect);
       collar.position.set(at.x, 0.05, at.z + 0.1);
       collar.scale.set(cw * 1.5 + 0.9, 1, cw * 0.9 + 0.8);
       collar.material.uniforms.uAlpha.value = Math.min(1, ck * 8) * Math.min(1, (1 - ck) * 5);
@@ -130,7 +130,7 @@ export function createStrike(ctx) {
       jaws.churn = (jaws.churn ?? 0) - realDt;
       if (jaws.churn <= 0) {
         jaws.churn = 0.07;
-        const w = jaws.len * jaws.art.aspect * 0.4;
+        const w = Math.min(1.1, jaws.len * jaws.art.aspect * 0.4);
         impactFx.emit({ x: at.x + rnd(-1, 1) * w, y: 0.32 + w * 0.12, z: at.z + 0.35, vy: 0.3, life: 0.5, frame: frameIndex(Math.random() < 0.5 ? 'spray_fan' : 'splash_seq_3', 'impacts'), size: 0.7 + w * 0.7, grow: 0.3, add: 0, color: WHITE, alpha: 1, rot: rnd(-0.3, 0.3), fadeIn: 0.04 });
       }
       const k = jaws.t / LEAP, u = jaws.sprite.uniforms, L = ctx.lighting;

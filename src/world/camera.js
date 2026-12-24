@@ -16,7 +16,7 @@ const MODES = {
 };
 const FOV_TALL = 58, FOV_WIDE = 46;
 // The part of the screen that stays free of buttons (NDC): what must be seen is kept inside it.
-const SAFE = { x: 0.78, top: 0.66, bottom: -0.56 };
+const SAFE = { x: 0.62, top: 0.66, bottom: -0.56 };
 const DEG = THREE.MathUtils.degToRad;
 
 export function createCameraRig({ fov = FOV_TALL } = {}) {

@@ -106,6 +106,7 @@ export function haulReveal(ctx, haul, { onClosed }) {
       const k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 2.4);
       const v = k === 1 ? to : jump ? from * Math.pow(to / from, e) : from + (to - from) * e;
       setTotal(v);
+      sfx.count(k);
       if (k < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -156,6 +157,7 @@ export function haulReveal(ctx, haul, { onClosed }) {
     root.classList.add('is-mult', 'is-ready');
     sfx.fanfare(haul.show >= 2 || n >= 3);
     coinRain(rain, 12 + haul.show * 14);
+    if (!isCalm()) sfx.rain(0.8 + haul.show * 0.4);
     if (haul.trophies) sfx.pop();
     buttons();
   }
@@ -233,7 +235,7 @@ export function catchCard(ctx, haul, host, { onClosed }) {
     st ? h(`span.haul__stamp.is-${st[0]}`, st[1]) : null);
   host.replaceChildren(card);
   sfx.splash();
-  if (st || chips.length) setTimeout(() => sfx.slam(0), 220);
+  if (st || chips.length) setTimeout(() => sfx.stamp(), 220);
   const slow = st || chips.length ? 450 : 0;
   setTimeout(() => ui.flyCoins(pay.getBoundingClientRect(), haul.total), 380);
   setTimeout(() => card.classList.add('is-leaving'), 1100 + slow);

@@ -24,7 +24,7 @@ export function lostScreen(ctx, lost) {
     if (ok) { answer('chain:save'); } else { save.remove(); note.hidden = false; }
   }, { kind: 'glow', label: 'Watch an ad to save the chain' });
   const note = h('p.lost__note', { hidden: true }, 'No ad right now');
-  const leave = Plate('Let it go', () => { if (!busy) answer('chain:giveup'); }, { kind: 'wood' });
+  const leave = Plate('Let it go', () => { if (!busy) answer('chain:giveup'); }, { kind: 'paper' });
   const root = h('section.lost', { role: 'dialog', 'aria-modal': 'true', 'aria-label': `The line snapped. ${fmt(lost.value ?? 0)} coins on it` },
     h('h2.lost__title', 'Snap!'), stage,
     h('footer.lost__panel', lost.value ? h('div.lost__value', money(lost.value)) : null, note, h('div.lost__choice', save, leave)));

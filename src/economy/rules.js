@@ -111,8 +111,10 @@ export function buildingLevel(data, profile, id) {
   return { index: i, level: i, ...def.levels[i], built, next: def.levels[i + 1] ?? null, def, siteOwned: (profile.island?.plots ?? []).includes(def.site ?? 'sandbar'), ...where };
 }
 
-export const coolerCapacity = (data, profile) => buildingLevel(data, profile, 'cooler')?.capacity ?? 8;
-export const shopBonus = (data, profile) => buildingLevel(data, profile, 'shop')?.sellBonus ?? 0;
+/** What the buildings add to every haul: the shop's better buyers and the cooler's fresher fish. */
+export const shopBonus = (data, profile) => (buildingLevel(data, profile, 'shop')?.sellBonus ?? 0) + (buildingLevel(data, profile, 'cooler')?.sellBonus ?? 0) + toolBonus(data, profile);
+/** Tools are bought once and make every haul pay a little more. */
+export const toolBonus = (data, profile) => (profile.owned?.tools ?? []).reduce((sum, id) => sum + (data.items?.tools?.[id]?.stats?.haulBonus ?? 0), 0);
 
 export function crewBunks(data, profile) {
   return buildingLevel(data, profile, 'workers_hut')?.slots ?? 0;
@@ -284,7 +286,8 @@ export function deriveGear(data, profile) {
     castDistance: rod?.stats?.castDistance ?? 14,
     steadiness: rod?.stats?.steadiness ?? 0.3,
     reelSpeed: reel?.stats?.reelSpeed ?? 1,
-    lineStrength: line?.stats?.lineStrength ?? 1,
+    // the hook holds the line's end: a better one makes the whole line stronger
+    lineStrength: Math.round((line?.stats?.lineStrength ?? 1) * (hook?.stats?.lineBonus ?? 1) * 100) / 100,
     baitAttraction: bait?.stats?.attraction ?? 1,
     hearts: data.economy?.start?.hearts ?? 3,
   };

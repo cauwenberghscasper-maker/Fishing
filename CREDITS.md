@@ -54,3 +54,25 @@ Self-hosted in `public/fonts/` (licence texts: `public/fonts/OFL-*.txt`), from t
 ## Sea monsters (mossneck, anchorjaw_leviathan, drowned_lighthouse)
 - `public/assets/fish/{mossneck,anchorjaw_leviathan,drowned_lighthouse}/` (model.glb + preview.webp): original work, built procedurally in Blender 5.2 (bpy, GPL; the output models are our own) by the Blender monsters agent, released CC0 with the game. No kit pieces, scans or generated images are used. Textures are painted procedurally (numpy noise over baked position/normal/AO maps) and baked to 1024 base colour, 512 emissive and 256 metal/rough WebP maps.
 - Compressed with glTF-Transform (MIT), meshoptimizer (MIT) and sharp (Apache-2.0). Previews and contact sheets are rendered with three.js (MIT) in Playwright (Apache-2.0).
+
+## Sound and music
+All recorded or professionally made files; nothing is synthesized in the game. All CC0 1.0 (public domain, free for commercial games, no credit needed; we credit anyway). Cut, layered, levelled and packed by `src/assets/audio/make-audio.py`, which names the source file of every single clip. No Pixabay, no "non-commercial" and no "attribution" files were used.
+
+The original sites were out of reach while building, so licences were read in the mirrors below, each of which names the source page. Checked 24 Dec 2026.
+
+| Used for | Source | Licence seen in |
+|---|---|---|
+| Exploring music (`explore.mp3`): "Paddle Boat" from "Poupi's incredible adventures !" | Komiku, freemusicarchive.org | CC0, github.com/SoundSafari/CC0-1.0-Music |
+| Fight music (`fight-low.mp3`, `fight-high.mp3`): "Cliff Road Chill" and "Cliff Road Fight" from "Helice Awesome Dance Adventure !!" | Komiku, freemusicarchive.org | CC0, same corpus |
+| Sea (`sea.mp3`, also the swell): "Crashing Waves - Pacific Ocean", freesound.org/s/817075 | SecureSubset, Freesound | CC0, github.com/funcoder/omarchy-ambient CREDITS.md |
+| Splashes, plops, nibbles, bite: "40 CC0 water / splash / slime SFX" | rubberduck, OpenGameArt | CC0, github.com/lavenderdotpet/CC0-Public-Domain-Sounds |
+| Wood, hammer, cracks, squeaks: "100 CC0 wood / metal SFX"; growl: "80 CC0 creature SFX"; coins: "80 CC0 RPG SFX" | rubberduck, OpenGameArt | CC0, same |
+| Clicks, bells, thumps, latches, creaks, coins, steel drum and pizzicato jingles: Interface Sounds, Impact Sounds, RPG Audio, Music Jingles | Kenney (kenney.nl) | CC0, License.txt in each pack, same mirror |
+| Cast whoosh "Micro Pack - Organic Wooshes", ratchet "Smol Mechanisms" | Ben Burnes (the "bb" packs) | CC0, _README.txt in each pack, same mirror |
+| Reel: "Fisheefects" | You're Perfect Studio, OpenGameArt | CC0, github.com/zuujis-cc0/opengameart-sound-effect-10 |
+| Monster roar: "CC0 Deep Monster Roar" | trazzz123, OpenGameArt | CC0, .../opengameart-sound-effect-9 |
+| Big splash and the reversed gust: "Battle at sea" (cannon_miss) | Thimras, OpenGameArt | CC0, .../opengameart-sound-effect-9 |
+| Coins: "12 Coin Sound Effects"; crunches: "7 Eating Crunches" | StarNinjas, OpenGameArt | CC0, .../opengameart-sound-effect-9 |
+| Big bite: "Monster Ripping Into Fish" | Eldritch Grim, OpenGameArt | CC0, .../opengameart-sound-effect-8 |
+| Small bite: "Crunchy bite" | fvcalderan, OpenGameArt | CC0, .../opengameart-sound-effect-3 |
+| Low rumble: "underwater or space engine rumble" | gmason, OpenGameArt | CC0, .../opengameart-sound-effect-6 |

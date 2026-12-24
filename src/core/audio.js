@@ -224,7 +224,7 @@ export const audio = {
   pop: simple('pop', 'plop1', 0.05, { vol: 0.55, rate: 1.5 }),
   hint: simple('hint', 'hint', 0.5, { spread: 0 }),
   buy: simple('buy', 'buy', 0.35, { spread: 0.01 }),
-  hammer: simple('hammer', () => pick('hammer1', 'hammer2'), 0.06),
+  hammer: simple('hammer', () => pick('hammer1', 'hammer2'), 0.06, { vol: 0.65 }),
   built: simple('built', 'built', 0.5, { spread: 0 }),
   stamp: simple('stamp', 'stamp', 0.1),
   chestCreak: simple('chest', 'chest', 0.3),

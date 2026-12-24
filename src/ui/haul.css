@@ -1,0 +1,118 @@
+/* The haul reveal and the lost chain. The rig holds the fish; the camera is one transform on it. */
+.haul, .lost { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; color: var(--c-paper-hi); touch-action: none; }
+.haul__bg { position: absolute; inset: 0; background: linear-gradient(180deg, #8fe3e6, #1aa9ac 45%, #0a5b66); }
+.haul__bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
+.haul__bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 34, 42, 0.38), transparent 22%, transparent 52%, rgba(3, 24, 30, 0.72) 82%, rgba(3, 20, 26, 0.92)); }
+.haul__rays { position: absolute; left: 50%; top: 38%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 236, 168, 0.34) 0 7deg, transparent 7deg 20deg); opacity: 0; transform: scale(0.6); pointer-events: none; }
+.haul.is-mult .haul__rays { opacity: 1; transform: none; transition: opacity 300ms, transform 500ms ease-out; animation: rays 40s linear infinite; }
+@keyframes rays { to { rotate: 360deg; } }
+
+.haul__stage { position: relative; z-index: 2; flex: 1; min-height: 0; }
+.haul__stage.is-kick { animation: kick 240ms ease-out; }
+
+.haul__stage.is-kick-hard { animation: kick-hard 320ms ease-out; }
+@keyframes kick-hard { 15% { transform: translate(-10px, 18px) rotate(-1.4deg) scale(1.03); } 45% { transform: translate(9px, -10px) rotate(1deg); } 70% { transform: translate(-4px, 4px); } }
+@keyframes kick { 20% { transform: translate(5px, 12px) rotate(0.6deg); } 55% { transform: translate(-4px, -6px); } }
+
+/* ---- the rig */
+.rig { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; transition: transform 330ms cubic-bezier(.3, 1.35, .5, 1); --inv: 1; }
+.rig__line { position: absolute; background: #fdf4d8; box-shadow: 0 0 0 0.6px rgba(4, 26, 32, 0.6); }
+.rig--up .rig__line { left: -0.8px; width: 1.6px; height: 1600px; bottom: 0; }
+.rig--across .rig__line { top: -0.8px; height: 1.6px; width: 2400px; left: 0; }
+.rig__fish { position: absolute; transform: rotate(var(--spin)) scaleX(var(--flip)); opacity: 0; }
+.rig__fish img { display: block; width: 100%; height: 100%; }
+.rig__fish.is-in { opacity: 1; animation: bite-in 300ms cubic-bezier(.2, 1.5, .4, 1) both, sway 2.6s ease-in-out calc(300ms + var(--i) * -400ms) infinite alternate; }
+.rig__fish.is-still { animation: sway 2.6s ease-in-out calc(var(--i) * -700ms) infinite alternate; }
+@keyframes bite-in { from { translate: var(--in); scale: 0.7; opacity: 0; } }
+/* translate takes two lengths, so the custom property is read per axis */
+.rig--up .rig__fish.is-in { --in: 0px 260px; }
+.rig--across .rig__fish.is-in { --in: -260px 0px; }
+@keyframes sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
+
+.haul__tag { position: absolute; z-index: 20; display: flex; flex-direction: column; align-items: center; padding: 4px 11px 5px; color: var(--c-ink); line-height: 1; white-space: nowrap; background: var(--c-paper-hi); border: 3px solid var(--c-ink); border-radius: 13px; box-shadow: 0 4px 0 var(--c-ink); transform: translate(-50%, -50%) scale(var(--inv)); opacity: 0; transition: transform 330ms; }
+.haul__coins { font-size: 1.4rem; } .haul__odds { font-size: 0.9375rem; font-weight: 800; color: #7d2fc0; }
+.haul__tag.is-in { opacity: 1; animation: tag-pop 300ms 120ms cubic-bezier(.2, 1.8, .4, 1) backwards; }
+@keyframes tag-pop { from { scale: 0; } }
+.haul__stamp { padding: 3px 9px 4px; color: #fff6dd; font-family: var(--font-display); font-size: 1.05rem; line-height: 1; background: #12776d; border: 2px solid #fff6dd; border-radius: 8px; transform: rotate(-9deg); animation: stamp-in 280ms 320ms cubic-bezier(.5, 0, .7, 1.4) backwards; }
+.haul__stamp.is-record { background: #b3341f; }
+.haul__tag .haul__stamp { position: absolute; left: 50%; bottom: calc(100% - 5px); translate: -50% 0; }
+@keyframes stamp-in { from { transform: scale(3.4) rotate(-32deg); opacity: 0; } }
+
+.haul__title {
+  position: absolute; z-index: 4; left: 0; right: 0; top: calc(var(--safe-t) + 12px); margin: 0; text-align: center; font-family: var(--font-display); font-weight: 400; font-size: clamp(2.6rem, 13vw, 4.6rem); line-height: 0.95; color: #ffe9a8; -webkit-text-stroke-width: 0.13em; filter: drop-shadow(0 6px 0 rgba(4, 26, 32, 0.55)); opacity: 0;
+}
+.haul.is-mult .haul__title { opacity: 1; animation: title-in 420ms cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes title-in { from { transform: scale(2.2) rotate(-5deg); opacity: 0; } }
+
+/* ---- the counting and the buttons */
+.haul__panel { position: relative; z-index: 5; padding: 0 16px calc(var(--safe-b) + 16px); display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.haul__score { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.haul__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 7px; min-height: 52px; max-width: 560px; }
+.chip { --chip: #e2452c; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 7px; color: #fff; border: 3px solid var(--c-ink); border-radius: 13px; background: linear-gradient(180deg, color-mix(in srgb, var(--chip) 72%, #fff) 0 12%, var(--chip) 55%, color-mix(in srgb, var(--chip) 78%, #000)); box-shadow: 0 5px 0 var(--c-ink); opacity: 0; line-height: 1; }
+.chip b { font-size: 1.6rem; font-weight: 900; } .chip span { font-size: 1.05rem; font-weight: 800; }
+.chip b, .chip span { text-shadow: 0 2px 0 rgba(4, 20, 26, 0.7), 0 0 3px rgba(4, 20, 26, 0.9); }
+.chip.is-in { opacity: 1; animation: slam 280ms cubic-bezier(.5, 0, .6, 1.5); } .chip.is-still { animation: none; }
+.chip--small { padding: 2px 8px 3px; border-width: 2px; border-radius: 9px; box-shadow: none; } .chip--small b { font-size: 1.05rem; } .chip--small span { font-size: 0.8125rem; } .chip--small.is-in { animation: none; }
+@keyframes slam { from { transform: scale(4.2) rotate(20deg); opacity: 0; } }
+.haul__pay { --fit: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: clamp(58px, 9vh, 92px); font-size: calc(clamp(3.7rem, 18.5vw, 6rem) * var(--fit)); font-weight: 900; line-height: 1; color: #ffd84a; }
+.haul__total, .haul__title, .lost__title, .newtide__shout, .newtide__mult, .newtide__next, .floatnum { -webkit-text-stroke: 0.16em var(--c-ink); paint-order: stroke fill; }
+.haul__pay svg { width: 0.78em; height: 0.78em; flex: none; }
+.haul__pay.is-pop { animation: pop 240ms cubic-bezier(.3, 1.7, .5, 1); }
+@keyframes pop { 35% { transform: scale(1.2, 1.12) rotate(-1deg); } 65% { transform: scale(0.95, 1.05); } }
+.haul__badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.haul__best { display: none; align-items: center; gap: 6px; padding: 4px 13px 5px; color: var(--c-ink); font-weight: 800; font-size: 1.05rem; background: #a5efd6; border: 3px solid var(--c-ink); border-radius: 12px; }
+.haul__best.is-trophy { background: #ffd84a; } .haul__best svg { width: 21px; height: 21px; }
+.haul.is-ready .haul__best { display: inline-flex; animation: pop 300ms; }
+.haul__actions { display: flex; gap: 10px; min-height: 68px; width: 100%; max-width: 460px; margin: 2px auto 0; }
+.haul__actions .plate { flex: 1; animation: rise 280ms cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.haul__actions .haul__double { flex: 0 0 38%; }
+.haul__actions .plate__face { min-height: 66px; font-size: 1.75rem; }
+.plate b { font-family: var(--font-num); font-weight: 900; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+.is-busy .plate { filter: grayscale(0.7) brightness(0.8); pointer-events: none; }
+.haul__rain { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.raincoin { position: absolute; top: -40px; width: 30px; height: 30px; animation: rain var(--d) var(--w) cubic-bezier(.4, 0, .9, .8) both; }
+.raincoin svg { width: 100%; height: 100%; }
+@keyframes rain { from { transform: scale(var(--s)); } to { transform: translateY(112vh) rotate(var(--r)) scale(var(--s)); } }
+/* the bigger the show, the deeper the sky (slow fades, never a flash) */
+.haul__bg::before { content: ''; position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 700ms; background: radial-gradient(ellipse at 50% 35%, rgba(255, 190, 60, 0.35), rgba(150, 40, 20, 0.45) 60%); }
+.haul--show2.is-mult .haul__bg::before { opacity: 0.8; }
+.haul--show3 .haul__bg::before { background: radial-gradient(ellipse at 50% 35%, rgba(120, 90, 255, 0.35), rgba(46, 14, 110, 0.78) 65%); } .haul--show3.is-mult .haul__bg::before { opacity: 1; }
+.haul--show4 .haul__bg::before { background: radial-gradient(ellipse at 50% 35%, rgba(30, 220, 200, 0.3), rgba(8, 6, 44, 0.9) 62%); } .haul--show4.is-mult .haul__bg::before { opacity: 1; }
+
+/* wide screens: the line runs across, the numbers and buttons share the bottom */
+.haul.is-across .haul__panel { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; padding-left: calc(var(--safe-l) + 28px); padding-right: calc(var(--safe-r) + 28px); }
+.haul.is-across .haul__score { align-items: flex-start; }
+.haul.is-across .haul__actions { width: min(380px, 42vw); margin: 0; }
+.haul.is-across .haul__bg img { object-position: 50% 22%; }
+@media (max-height: 500px) {
+  .haul__title { font-size: 2.5rem; top: calc(var(--safe-t) + 4px); }
+  .haul.is-across .haul__panel { padding-bottom: calc(var(--safe-b) + 10px); gap: 14px; padding-left: calc(var(--safe-l) + 14px); padding-right: calc(var(--safe-r) + 14px); }
+  .haul__chips { min-height: 0; flex-wrap: nowrap; } .haul.is-across .haul__score { flex: 1; min-width: 0; }
+  .chip { padding: 2px 8px 4px; } .chip b { font-size: 1.2rem; } .chip span { font-size: 0.875rem; }
+  .haul__pay { height: 52px; font-size: calc(3.2rem * var(--fit)); }
+  .haul.is-across .haul__actions { width: min(330px, 40vw); min-height: 54px; }
+  .haul__actions .plate__face { min-height: 54px; font-size: 1.35rem; padding: 8px 12px; }
+}
+@media (max-width: 359px) { .haul__actions .plate__face { min-height: 56px; font-size: 1.5rem; } .haul__chips { gap: 5px; min-height: 44px; } .chip { padding: 3px 8px 5px; } .chip b { font-size: 1.25rem; } .chip span { font-size: 0.9375rem; } .haul__panel { gap: 6px; padding-left: 10px; padding-right: 10px; } }
+
+/* ---- the line snapped */
+.lost { align-items: center; }
+.lost__title { z-index: 4; margin: calc(var(--safe-t) + 34px) 0 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(4rem, 21vw, 7rem); line-height: 0.9; color: #ff8d73; -webkit-text-stroke-width: 0.12em; animation: slam 300ms cubic-bezier(.5, 0, .6, 1.4), shake 380ms 300ms; }
+@keyframes shake { 20%, 60% { transform: translateX(-9px) rotate(-1.5deg); } 40%, 80% { transform: translateX(8px) rotate(1deg); } }
+.lost__stage { position: relative; flex: 1; min-height: 0; width: 100%; animation: sinking 6s 300ms ease-in both; }
+@keyframes sinking { to { transform: translateY(46px); } }
+.lost__stage .rig__line { height: 60px; opacity: 0.8; } .lost__stage .rig--across .rig__line { height: 1.6px; width: 60px; }
+.lost__panel { z-index: 4; width: min(440px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 0 16px calc(var(--safe-b) + 14px); }
+.lost__value { align-self: center; font-size: 3rem; font-weight: var(--num-weight); line-height: 1; color: #ffdf7e; text-shadow: 0 3px 0 #6b3d08; }
+.lost__panel .plate__face { min-height: 66px; font-size: 1.6rem; }
+.lost__choice { display: flex; flex-direction: column; gap: 10px; } .lost__choice .plate { flex: 1; }
+.lost__note { margin: 0; text-align: center; font-size: 1rem; }
+@media (max-height: 500px) {
+  .lost__title { margin-top: calc(var(--safe-t) + 6px); font-size: 3rem; }
+  .lost__panel { flex-direction: row; align-items: center; width: min(720px, 100%); } .lost__choice { flex: 1; flex-direction: row; } .lost__panel .plate__face { min-height: 54px; font-size: 1.3rem; } .lost__value { font-size: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .haul *, .lost *, .lost__stage { animation-duration: 1ms !important; animation-iteration-count: 1 !important; } }
+.has-many .chip { padding: 3px 9px 5px; border-width: 2.5px; } .has-many .chip b { font-size: 1.3rem; } .has-many .chip span { font-size: 0.9375rem; } .has-many .haul__chips { gap: 7px 5px; }
+.is-calm .haul__stage, .is-calm .lost__title, .is-calm .haul__rays { animation: none !important; }
+.is-calm .chip.is-in { animation: fade-in 200ms; }

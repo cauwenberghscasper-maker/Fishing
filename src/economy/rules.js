@@ -60,25 +60,14 @@ export function variantOf(data, id) {
   return v && !String(id).startsWith('_') ? { id, ...v } : { id: 'basic', kind: 'basic', name: '', valueMult: 1, pearls: 0, lore: '' };
 }
 
-/** Roll weights for the variants on an island in a weather (normalised to 1). */
-export function variantOdds(data, islandId, weather) {
-  const list = entries(data.variants).map(([id, v]) => {
-    const w = (v.chance ?? 0) * (v.islandBoost?.[islandId] ?? 1) * (weather ? v.weatherBoost?.[weather] ?? 1 : 1);
-    return [id, w];
-  });
-  const total = list.reduce((a, [, w]) => a + w, 0) || 1;
-  return Object.fromEntries(list.map(([id, w]) => [id, w / total]));
-}
-
-/** Roll a variant when a fish spawns (Agent A). */
-export function rollVariant(data, islandId = 'driftwood_cove', weather = null, rng = Math.random) {
-  const odds = variantOdds(data, islandId, weather);
-  let r = rng();
-  for (const [id, p] of Object.entries(odds)) {
-    r -= p;
-    if (r <= 0) return id;
-  }
-  return 'basic';
+/** True chance of every variant here and now (sums to 1). Same rule as src/fishing/variants.js: luck lifts
+ *  everything that is not plain, the rare ones the most. */
+export function variantOdds(data, islandId = 'driftwood_cove', luck = 1) {
+  const list = entries(data.variants).filter(([, v]) => Number.isFinite(v.chance)).map(([id, v]) => [id, v.chance * (v.islandBoost?.[islandId] ?? 1)]);
+  const all = list.reduce((a, [, w]) => a + w, 0) || 1;
+  const lifted = list.map(([id, w]) => [id, id === 'basic' ? w : w * Math.pow(luck, w / all > 0.02 ? 0.5 : 1)]);
+  const total = lifted.reduce((a, [, w]) => a + w, 0) || 1;
+  return Object.fromEntries(lifted.map(([id, w]) => [id, w / total]));
 }
 
 /** "Ember Driftback", "The Gilded Old Mooring". */
@@ -111,8 +100,10 @@ export function buildingLevel(data, profile, id) {
   return { index: i, level: i, ...def.levels[i], built, next: def.levels[i + 1] ?? null, def, siteOwned: (profile.island?.plots ?? []).includes(def.site ?? 'sandbar'), ...where };
 }
 
-export const coolerCapacity = (data, profile) => buildingLevel(data, profile, 'cooler')?.capacity ?? 8;
-export const shopBonus = (data, profile) => buildingLevel(data, profile, 'shop')?.sellBonus ?? 0;
+/** What the buildings add to every haul: the shop's better buyers and the cooler's fresher fish. */
+export const shopBonus = (data, profile) => (buildingLevel(data, profile, 'shop')?.sellBonus ?? 0) + (buildingLevel(data, profile, 'cooler')?.sellBonus ?? 0) + toolBonus(data, profile);
+/** Tools are bought once and make every haul pay a little more. */
+export const toolBonus = (data, profile) => (profile.owned?.tools ?? []).reduce((sum, id) => sum + (data.items?.tools?.[id]?.stats?.haulBonus ?? 0), 0);
 
 export function crewBunks(data, profile) {
   return buildingLevel(data, profile, 'workers_hut')?.slots ?? 0;
@@ -174,38 +165,10 @@ export function nextBoat(data, profile) {
   return { id, ...def, dockFits: def.tier <= maxBoat };
 }
 
-// ---------------------------------------------------------------- market
+// ---------------------------------------------------------------- value
 export function dayKey(time = Date.now()) {
   const d = new Date(time);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function hashString(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
-
-/** The fish the buyers want today: same for everyone on the same date, drawn from unlocked islands. */
-export function hotFishOf(data, profile, time = Date.now()) {
-  const exclude = data.economy?.market?.hotFish?.excludeTiers ?? ['big'];
-  const islands = profile.unlockedIslands?.length ? profile.unlockedIslands : ['driftwood_cove'];
-  const pool = Object.entries(data.fish ?? {})
-    .filter(([, f]) => islands.includes(f.island) && !exclude.includes(f.tier))
-    .map(([id]) => id)
-    .sort();
-  if (!pool.length) return null;
-  return pool[hashString(dayKey(time)) % pool.length];
-}
-
-/** Market multiplier for one more fish of a species (hot bonus x saturation). extra = fish already queued in this sale. */
-export function marketMult(data, profile, fishId, extra = 0, hotId = hotFishOf(data, profile)) {
-  const m = data.economy?.market ?? {};
-  const hot = hotId === fishId ? m.hotFish?.bonus ?? 1.5 : 1;
-  const s = m.saturation ?? { freeUnits: 8, dropPerUnit: 0.02, floor: 0.6 };
-  const units = (profile.market?.saturation?.[fishId] ?? 0) + extra;
-  const drop = Math.max(0, units - s.freeUnits) * s.dropPerUnit;
-  return hot * Math.max(s.floor, 1 - drop);
 }
 
 export function testMult(data, test, kind) {
@@ -214,30 +177,17 @@ export function testMult(data, test, kind) {
   return kind === 'idle' ? t.idleMult ?? 100 : t.coinMult ?? 100;
 }
 
-/** Sell price of one catch: base x weight factor x size class x variant x market x shop. */
-export function priceOf(data, profile, test, c, extra = 0, hotId) {
-  const fish = data.fish?.[c.fishId];
-  if (!fish) return 0;
-  const e = data.economy ?? {};
-  const t = weightT(fish, c.weight);
-  const wf = e.sell?.weightFactor ?? { atMin: 0.8, atMax: 1.2 };
-  const weightFactor = wf.atMin + (wf.atMax - wf.atMin) * t;
-  const size = sizeClassById(data, c.sizeClass) ?? sizeClassFor(data, c.fishId, c.weight);
-  const variant = variantOf(data, c.variant ?? 'basic');
-  const market = marketMult(data, profile, c.fishId, extra, hotId === undefined ? hotFishOf(data, profile) : hotId);
-  const raw = fish.baseValue * (e.sell?.globalMult ?? 1) * (e.sell?.seasonMult ?? 1) * (1 + (buildingLevel(data, profile, 'fish_market')?.sellBonus ?? 0)) * weightFactor * size.mult * (variant.valueMult ?? 1) * (c.bonus ?? 1) * market * (1 + shopBonus(data, profile));
-  return Math.max(e.sell?.minPrice ?? 1, Math.round(raw)) * testMult(data, test, 'coins');
-}
+/** How much the rod multiplies what every fish is worth. */
+export const rodWorth = (data, profile) => itemOf(data, 'rod', profile.gear?.rod)?.stats?.worth ?? 1;
 
-/** Prices for selling a list of catches in order (each sale saturates the market a little more). */
-export function batchPrices(data, profile, test, list) {
-  const queued = {};
-  const hotId = hotFishOf(data, profile);
-  return list.map((c) => {
-    const p = priceOf(data, profile, test, c, queued[c.fishId] ?? 0, hotId);
-    queued[c.fishId] = (queued[c.fishId] ?? 0) + 1;
-    return p;
-  });
+/** Plain value of one fish in whole coins: kind x weight x rod x harbour. No mutation, size, chain or power. */
+export function fishValue(data, profile, c) {
+  const fish = data.fish?.[c.fishId];
+  if (!fish) return 1;
+  const sell = data.economy?.sell ?? {};
+  const wf = sell.weightFactor ?? { atMin: 0.8, atMax: 1.2 };
+  const weight = wf.atMin + (wf.atMax - wf.atMin) * weightT(fish, c.weight);
+  return Math.max(1, Math.round(fish.baseValue * weight * (sell.seasonMult ?? 1) * rodWorth(data, profile) * (1 + shopBonus(data, profile))));
 }
 
 // ---------------------------------------------------------------- gear
@@ -284,7 +234,8 @@ export function deriveGear(data, profile) {
     castDistance: rod?.stats?.castDistance ?? 14,
     steadiness: rod?.stats?.steadiness ?? 0.3,
     reelSpeed: reel?.stats?.reelSpeed ?? 1,
-    lineStrength: line?.stats?.lineStrength ?? 1,
+    // the hook holds the line's end: a better one makes the whole line stronger
+    lineStrength: Math.round((line?.stats?.lineStrength ?? 1) * (hook?.stats?.lineBonus ?? 1) * 100) / 100,
     baitAttraction: bait?.stats?.attraction ?? 1,
     hearts: data.economy?.start?.hearts ?? 3,
   };
@@ -304,20 +255,20 @@ export function crewCatchValue(data, islandId = 'driftwood_cove') {
   return weight ? (sum / weight) * (w.valueMult ?? 0.5) : 0;
 }
 
-/** Coins per second from each idle source. */
-export function incomeRates(data, profile, test) {
+/** Coins per second from each idle source. `power` (power.js) multiplies all of it. */
+export function incomeRates(data, profile, test, power = 1) {
   const w = data.economy?.workers ?? { catchSeconds: 90 };
   const hut = buildingLevel(data, profile, 'workers_hut');
   const smoke = buildingLevel(data, profile, 'smokehouse');
   const aqua = buildingLevel(data, profile, 'aquarium');
-  const mult = testMult(data, test, 'idle');
+  const mult = testMult(data, test, 'idle') * power;
   const crewN = profile.workers?.length ?? 0;
   const fishPerSecond = crewN * (hut?.rateMult ?? 1) / (w.catchSeconds ?? 90);
   // Idle upgrade ladders (economy.json crewTraining): each tier multiplies crew / net income.
   const T = data.economy?.crewTraining ?? {};
   const trainMult = 1 + (profile.training ?? 0) * (T.training?.bonusPerTier ?? 0);
   const netMult = 1 + (profile.netting ?? 0) * (T.netting?.bonusPerTier ?? 0);
-  const crew = fishPerSecond * crewCatchValue(data) * (1 + (smoke?.crewBonus ?? 0)) * mult * trainMult;
+  const crew = fishPerSecond * crewCatchValue(data) * (1 + (smoke?.crewBonus ?? 0)) * mult * trainMult * rodWorth(data, profile);
   const nets = netCount(data, profile) * ((data.economy?.nets?.coinsPerHour ?? 60) / 3600) * mult * netMult;
   const species = Object.keys(profile.fishdex ?? {}).length;
   const aquarium = species * ((aqua?.coinsPerSpeciesHour ?? 0) / 3600) * mult;
@@ -337,10 +288,10 @@ export function offlineCapHours(data, profile) {
 }
 
 /** What the harbour earned during `seconds` away (capped). */
-export function offlineEarnings(data, profile, test, seconds) {
+export function offlineEarnings(data, profile, test, seconds, power = 1) {
   const capS = offlineCapHours(data, profile) * 3600;
   const s = Math.max(0, Math.min(seconds, capS));
-  const r = incomeRates(data, profile, test);
+  const r = incomeRates(data, profile, test, power);
   return {
     seconds: s,
     awaySeconds: seconds,

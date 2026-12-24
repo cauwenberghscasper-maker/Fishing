@@ -62,3 +62,7 @@ Self-hosted in `public/fonts/` (licence texts: `public/fonts/OFL-*.txt`), from t
 - `public/assets/fish/mossneck/chain.webp`: cut from our own `mossneck/rest.webp` (Qwen-Image, Apache-2.0).
 - `public/assets/boats/*`: the boats by Agent G, now listed in their manifest.
 - Sky, sea walls, gulls, pennants, camp fire, foam and seasonal air are drawn by our own code.
+## Makeover 24 Dec 2026: UI
+- `public/art/**`: the same paintings as before (generated: Qwen-Image / Qwen-Image-Lightning, Apache-2.0, cut out with rembg, MIT), scaled to the size they are shown at and compressed again. The full registry with the licence of every picture is `art/registry.json`; the game loads the short `public/data/art.json`.
+- `public/art/title/chase_small.webp`, `chase_big.webp` (loading screen): scaled from our own fish cut-outs `chartline_mackerel` and `anchorjaw_leviathan`.
+- New UI icons (`src/ui/icons.js`: wheel, chest, film, hand, sound, soundOff): original SVG drawings made for this game. No icon set is used.

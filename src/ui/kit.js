@@ -16,7 +16,7 @@ export function Place({ id, art = null, sign, onClose, label }) {
   const drawerHost = h('div.place__drawer-host');
   const root = h(`section.place.place--${id}`, { role: 'dialog', 'aria-modal': 'true', 'aria-label': label ?? sign },
     bg,
-    h('header.place__top', Sign(sign), h('button.btn.btn--round.place__close', { 'aria-label': 'Close', on: { click: onClose } }, ico('close'))),
+    h('header.place__top', Sign(sign), h('button.btn.btn--round.place__close', { type: 'button', 'aria-label': 'Close', on: { click: onClose } }, ico('close'))),
     body,
     drawerHost);
   return { root, body, drawerHost, setSign: (text) => { root.querySelector('.sign span').textContent = text; } };
@@ -58,7 +58,7 @@ export function TabsSpacer() { return h('div.ktabs-spacer', { 'aria-hidden': 'tr
  * A tile: a paper tag hanging from a brass hook. art = painting path; icon = fallback drawing.
  * state: 'equipped' | 'owned' | 'locked' | 'broken' | 'next' | null. value = node (price, weight...).
  */
-export function Tile({ art = null, icon = 'fish', name, value = null, state = null, badge = null, onTap, label, fish = false, tint = null }) {
+export function Tile({ art = null, icon = 'fish', name, value = null, state = null, badge = null, level = false, onTap, label, fish = false, tint = null }) {
   const win = h('span.tile__art');
   if (tint) win.style.setProperty('--tint', tint);
   const fallback = ico(icon);
@@ -74,26 +74,20 @@ export function Tile({ art = null, icon = 'fish', name, value = null, state = nu
     h('span.tile__hook', { 'aria-hidden': 'true' }),
     win,
     mark,
-    badge ? h('span.tile__badge.t-num', badge) : null,
+    badge ? h(`span.tile__badge.t-num${level ? '.is-level' : ''}`, badge) : null,
     h('span.tile__name', name),
     value ? h('span.tile__value', value) : null);
 }
 
-/**
- * Grid of tiles. Always at least `slots` places (default 6 = 2 rows of 3): empty places show as bare hooks,
- * so every category and every empty state has exactly the same layout (Casper: "always the same layout").
- * `empty` = a short line shown across the grid when there are no tiles at all.
- */
-export function TileGrid(tiles, { label = '', slots = 6, empty = null, cols = 3 } = {}) {
+/** Grid of tiles. `empty` = a short line when there are none. */
+export function TileGrid(tiles, { label = '', empty = null } = {}) {
   const items = tiles.map((t) => { t.setAttribute('role', 'listitem'); return t; });
-  const pad = Math.max(0, Math.ceil(Math.max(slots, items.length) / cols) * cols - items.length);
-  for (let i = 0; i < pad; i++) items.push(h('span.tile.tile--empty', { 'aria-hidden': 'true' }, h('span.tile__hook')));
   const grid = h('div.tilegrid', { role: 'list', 'aria-label': label, style: { '--n': items.length } }, items);
   if (!tiles.length && empty) grid.append(h('p.tilegrid__empty', empty));
   return grid;
 }
 
-/** A brass plate for the primary action of a screen. */
+/** A riveted plate for an action. kind: brass (main), wood (second), glow (watch an ad), danger. */
 export function Plate(content, onTap, { disabled = false, label, kind = 'brass' } = {}) {
   return h(`button.plate.plate--${kind}`, { 'aria-disabled': disabled ? 'true' : null, 'aria-label': label, on: { click: onTap } }, h('span.plate__face', content));
 }
@@ -141,12 +135,13 @@ export function changeGate() {
   };
 }
 
-/** Before → after stat line for the drawer. */
+/** Before → after stat line for the drawer; only one of the two = just that value. */
 export function StatRow(label, before, after, better = null) {
-  const changed = before !== after && after != null;
+  const tone = better === true ? '.is-up' : better === false ? '.is-down' : '';
+  const both = before != null && after != null && before !== after;
   return h('div.statrow',
     h('span.statrow__label', label),
-    h('span.statrow__val.t-num', before ?? '–'),
-    changed ? h(`span.statrow__arrow${better === true ? '.is-up' : better === false ? '.is-down' : ''}`, '→') : null,
-    changed ? h(`span.statrow__val.t-num${better === true ? '.is-up' : better === false ? '.is-down' : ''}`, after) : null);
+    both ? h('span.statrow__val.t-num', before) : null,
+    both ? h(`span.statrow__arrow${tone}`, '→') : null,
+    h(`span.statrow__val.t-num${both || before == null ? tone : ''}`, after ?? before));
 }

@@ -1,348 +1,1147 @@
 {
-  "_notes": "Agent B. All balancing lives here (master prompt 4.6-4.8). Sell price = baseValue x weightFactor x sizeClass.mult x variant.valueMult x market x (1 + shop sellBonus), rounded, min 1. t = (weight - min) / (max - min) of the fish's weight range.",
-  "start": {
-    "coins": 15,
-    "pearls": 0,
-    "gear": { "rod": "splitcane", "reel": "click_reel", "line": "cotton_line", "bait": "breadcrust" },
-    "hearts": 3,
-    "island": {
-      "plots": ["sandbar"],
-      "piers": [],
-      "boat": "rowboat",
-      "buildings": { "shop": 1, "cooler": 0, "workers_hut": 0, "smokehouse": 0, "aquarium": 0, "boat_dock": 0 }
-    },
-    "_island": "Day one is tiny (4.6): the sandbar, a crooked pier stub (part of the sandbar, one fishing spot), the tarp lean-to camp_l0 with a wicker basket, the shop_l1 crate stall and the rowboat."
+ "_notes": "Agent B. All balancing lives here (master prompt 4.6-4.8). Sell price = baseValue x weightFactor x sizeClass.mult x variant.valueMult x market x (1 + shop sellBonus), rounded, min 1. t = (weight - min) / (max - min) of the fish's weight range.",
+ "start": {
+  "coins": 15,
+  "pearls": 0,
+  "gear": {
+   "rod": "splitcane",
+   "reel": "click_reel",
+   "line": "cotton_line",
+   "bait": "breadcrust"
   },
-  "sell": {
-    "weightFactor": { "atMin": 0.8, "atMax": 1.2 },
-    "minPrice": 1,
-    "globalMult": 1.4,
-    "_notes": "globalMult (Casper 10 Nov: too hard to make money): every sale x 1.4."
+  "hearts": 3,
+  "island": {
+   "plots": [
+    "sandbar"
+   ],
+   "piers": [],
+   "boat": "rowboat",
+   "buildings": {
+    "shop": 1,
+    "cooler": 0,
+    "workers_hut": 0,
+    "smokehouse": 0,
+    "aquarium": 0,
+    "boat_dock": 0
+   }
   },
-  "sizeClasses": [
-    { "id": "small", "name": "Small", "below": 0.2, "mult": 0.8 },
-    { "id": "normal", "name": "Fair", "below": 0.7, "mult": 1.0 },
-    { "id": "large", "name": "Large", "below": 0.92, "mult": 1.3 },
-    { "id": "trophy", "name": "Trophy", "below": 1.01, "mult": 1.8 },
-    { "id": "giant", "name": "Giant", "below": 99, "mult": 3.0 }
-  ],
-  "weightRoll": {
-    "_notes": "Suggested roll for Agent A (rules.js rollWeight): t = random() ^ skew; a perfect cast uses perfectSkew (heavier fish more likely).",
-    "skew": 1.35,
-    "perfectSkew": 1.0
+  "_island": "Day one is tiny (4.6): the sandbar, a crooked pier stub (part of the sandbar, one fishing spot), the tarp lean-to camp_l0 with a wicker basket, the shop_l1 crate stall and the rowboat."
+ },
+ "sell": {
+  "weightFactor": {
+   "atMin": 0.8,
+   "atMax": 1.2
   },
-  "pearls": {
-    "_notes": "Earned only, never sold. Per catch by tier, plus a trophy bonus, plus the variant's pearls (variants.json).",
-    "byTier": { "common": 0, "uncommon": 0, "rare": 1, "epic": 2, "big": 3, "legendary": 5, "boss": 10 },
-    "trophyBonus": 1
+  "minPrice": 1,
+  "globalMult": 1,
+  "_notes": "Plain value of a fish = baseValue x weightFactor x rod worth x (1 + harbour bonus), see src/economy/rules.js fishValue."
+ },
+ "sizeClasses": [
+  {
+   "id": "small",
+   "name": "Small",
+   "below": 0.2,
+   "mult": 0.8
   },
-  "variantSets": {
-    "_notes": "Logbook goals per species. Reward coins = the fish's baseValue x coinsPerBase (x100 in test mode), paid once when the set is complete.",
-    "morphs": {
-      "name": "Morph set",
-      "ids": ["basic", "bleached", "inkdark", "gilded"],
-      "coinsPerBase": 20,
-      "pearls": 2
-    },
-    "all": { "name": "Every variant", "ids": "all", "coinsPerBase": 250, "pearls": 12 }
+  {
+   "id": "normal",
+   "name": "Fair",
+   "below": 0.7,
+   "mult": 1.0
   },
-  "market": {
-    "hotFish": {
-      "bonus": 1.5,
-      "excludeTiers": ["big", "legendary", "boss"]
-    },
-    "saturation": { "_notes": "Each fish of one species sold adds 1. Past freeUnits, every unit drops that species' price by dropPerUnit, down to floor. Recovers recoverPerMinute units per minute, also while away.", "freeUnits": 8, "dropPerUnit": 0.02, "floor": 0.6, "recoverPerMinute": 0.5 }
+  {
+   "id": "large",
+   "name": "Large",
+   "below": 0.92,
+   "mult": 1.3
   },
-  "workers": {
-    "_notes": "A fisher needs a bunk (workers' hut) and a spot to fish from (the sandbar stub, every pier, and plots with crewSpots). Each lands one fish every catchSeconds from the home island's common and uncommon pool (by spawnWeight), sold on the spot for the pool's average baseValue x valueMult x hut rateMult x (1 + smokehouse crewBonus).",
-    "hireCost": 80,
-    "costGrowth": 1.8,
-    "catchSeconds": 90,
-    "valueMult": 0.7,
-    "pool": ["common", "uncommon"],
-    "baseSpots": 1,
-    "names": ["Old Tobin", "Maris", "Pell", "Ines", "Corrie", "Bram", "Sol", "Juna", "Talley", "Ottoline", "Dace", "Fen", "Rook", "Annick", "Gale", "Morrow"]
+  {
+   "id": "trophy",
+   "name": "Trophy",
+   "below": 1.01,
+   "mult": 1.8
   },
-  "nets": {
-    "_notes": "Crab pots and nets on owned land plots fill over time.",
-    "coinsPerHour": 110
-  },
-  "plots": {
-    "sandbar": { "name": "The Sandbar", "about": "Barely bigger than your boat. A pier stub, a tarp, a fire.", "cost": 0, "order": 0, "model": "plot_sandbar", "nets": 0, "crewSpots": 0 },
-    "palm_spit": { "name": "Palm Spit", "about": "A crooked spit of sand with three leaning palms. Room for a crew to sleep.", "cost": 70, "order": 1, "model": "plot_palm_spit", "nets": 0, "crewSpots": 0 },
-    "driftwood_flats": { "name": "Driftwood Flats", "about": "A broad stretch of firm sand behind the sandbar. Your first real room to build.", "cost": 450, "order": 2, "model": null, "nets": 0, "crewSpots": 1 },
-    "tidepool_shelf": { "name": "Tide-pool Shelf", "about": "Flat rock full of pools at low tide. Crabs, anemones, and a place for an aquarium.", "cost": 700, "order": 3, "model": "plot_tidepool_shelf", "nets": 1, "crewSpots": 1 },
-    "wreck_beach": { "name": "Wreck Beach", "about": "Where the red boat beached itself years ago. Good timber, good shelter, room for a dock.", "cost": 2600, "order": 4, "model": "plot_wreck_beach", "nets": 0, "crewSpots": 1 },
-    "east_strand": { "name": "East Strand", "about": "The beach runs on east of the palms. Room for a street of huts.", "cost": 4000, "order": 5, "model": null, "nets": 1, "crewSpots": 1 },
-    "sunset_dunes": { "name": "Sunset Dunes", "about": "A long golden beach east of the spit, palms on the crest. Room for a whole works.", "cost": 6500, "order": 6, "model": null, "nets": 2, "crewSpots": 2 },
-    "kelp_shallows": { "name": "Kelp Shallows", "about": "Shallow water thick with kelp. The wraiths like it here.", "cost": 9000, "order": 7, "model": "plot_kelp_shallows", "nets": 2, "crewSpots": 2 },
-    "west_strand": { "name": "West Strand", "about": "Wide sand behind the wreck, sheltered from the wind. A works yard in the making.", "cost": 13000, "order": 8, "model": null, "nets": 1, "crewSpots": 2 },
-    "basalt_cliff": { "name": "Basalt Cliff", "about": "Black columns rising out of the surf. One day a lighthouse will stand here.", "cost": 20000, "order": 9, "model": "plot_basalt_cliff", "nets": 0, "crewSpots": 1 },
-    "gull_headland": { "name": "Gull Headland", "about": "A grassy rock shoulder past the west cliffs, cairns up the knoll, nets in the wind.", "cost": 30000, "order": 10, "model": null, "nets": 2, "crewSpots": 2 },
-    "high_meadow": { "name": "The High Meadow", "about": "Grass above the tide line, the whole width of the cove. A village fits here.", "cost": 45000, "order": 11, "model": null, "nets": 0, "crewSpots": 2 },
-    "mooring_deep": { "name": "The Old Mooring's Deep", "about": "The dark water where the Old Mooring has lived for fifty years.", "cost": 60000, "order": 12, "model": "plot_mooring_deep", "nets": 1, "crewSpots": 2 },
-    "east_meadow": { "name": "Gullwing Meadow", "about": "Rising ground to the north-east, with a view of the dunes.", "cost": 90000, "order": 13, "model": null, "nets": 1, "crewSpots": 2 },
-    "lantern_atoll": { "name": "Lantern Atoll", "about": "A ring of palms far out in deep water. Its lanterns light the way home.", "cost": 130000, "order": 14, "model": null, "nets": 3, "crewSpots": 2 },
-    "west_meadow": { "name": "Windbreak Meadow", "about": "A long green shoulder to the north-west, out of the weather.", "cost": 190000, "order": 15, "model": null, "nets": 1, "crewSpots": 2 },
-    "kings_shelf": { "name": "King's Shelf", "about": "The high ground at the very back of the cove. Whoever builds here owns the view.", "cost": 420000, "order": 16, "model": null, "nets": 2, "crewSpots": 3 }
-  },
-  "piers": {
-    "_notes": "Bought in order. Each needs its plot, reaches deeper water (depth in metres, for Agent A) and gives the crew one more spot to fish from.",
-    "pier_1": { "name": "Plank Walk", "about": "Six planks past the stub. Just deep enough for the flounder.", "cost": 45, "order": 1, "plot": "sandbar", "depth": 5, "crewSpots": 1 },
-    "pier_2": { "name": "Palm Pier", "about": "Lashed to the palms and out over the sand drop.", "cost": 400, "order": 2, "plot": "palm_spit", "depth": 7, "crewSpots": 1 },
-    "pier_3": { "name": "Long Pier", "about": "Long enough to reach the kelp line.", "cost": 1400, "order": 3, "plot": "tidepool_shelf", "depth": 10, "crewSpots": 1 },
-    "pier_4": { "name": "Wreck Pier", "about": "Built on the red boat's ribs. Deep water on both sides.", "cost": 4200, "order": 4, "plot": "wreck_beach", "depth": 13, "crewSpots": 1 },
-    "pier_5": { "name": "Kelp Pier", "about": "Floats on barrels above the kelp forest.", "cost": 11000, "order": 5, "plot": "kelp_shallows", "depth": 16, "crewSpots": 1 },
-    "pier_6": { "name": "Mooring Pier", "about": "Ends right above the Old Mooring's hole.", "cost": 28000, "order": 6, "plot": "mooring_deep", "depth": 20, "crewSpots": 1 }
-  },
-  "buildings": {
-    "_notes": "Level 0 = not built. Each level has its own model <building>_l<n>. A building needs its site plot before level 1. Levels 4 and 5 (Casper 12 Nov) have their own models.",
-    "shop": {
-      "name": "Shop",
-      "site": "sandbar",
-      "about": "Sells your catch. A better shop draws better buyers.",
-      "levels": [
-        { "name": "Not built", "cost": 0, "sellBonus": 0 },
-        { "name": "Crate Stall", "about": "A crate stall under a patched sail.", "cost": 0, "sellBonus": 0, "model": "shop_l1" },
-        { "name": "Upturned Hull", "about": "An old hull flipped over and turned into a proper shop.", "cost": 650, "sellBonus": 0.08, "model": "shop_l2" },
-        { "name": "Crow's Nest Hull", "about": "Two storeys of hull, with a crow's nest to spot buyers from afar.", "cost": 9000, "sellBonus": 0.18, "model": "shop_l3" }
-      ]
-    },
-    "cooler": {
-      "name": "Cooler",
-      "site": "sandbar",
-      "about": "Holds the fish you keep until you sell them.",
-      "levels": [
-        { "name": "Wicker Basket", "about": "Lives under the tarp. Smells of yesterday.", "cost": 0, "capacity": 8 },
-        { "name": "Salt Barrel", "about": "A barrel of coarse salt. Keeps fish for days.", "cost": 60, "capacity": 14, "model": "cooler_l1" },
-        { "name": "Ice Chest", "about": "Lined with cork, packed with ice from who knows where.", "cost": 1000, "capacity": 24, "model": "cooler_l2" },
-        { "name": "Ice House", "about": "Stone walls, sawdust and ice blocks. Nothing spoils here.", "cost": 6000, "capacity": 40, "model": "cooler_l3" }
-      ]
-    },
-    "workers_hut": {
-      "name": "Workers' hut",
-      "site": "palm_spit",
-      "about": "Bunks for your crew. A bigger hut fits more fishers, and they work faster.",
-      "levels": [
-        { "name": "Not built", "cost": 0, "slots": 0, "rateMult": 1 },
-        { "name": "Net Loft", "about": "Hammocks strung between the palms, under a net roof.", "cost": 90, "slots": 2, "rateMult": 1, "model": "workers_hut_l1" },
-        { "name": "Bunkhouse", "about": "Proper walls, four bunks and a stove.", "cost": 1800, "slots": 4, "rateMult": 1.25, "model": "workers_hut_l2" },
-        { "name": "Crew Hall", "about": "A long hall with a table for the whole crew.", "cost": 9000, "slots": 6, "rateMult": 1.5, "model": "workers_hut_l3" },
-        { "name": "Crew Lodge", "about": "Eight bunks, a drying room and a cook.", "cost": 60000, "slots": 8, "rateMult": 1.8, "model": "workers_hut_l4" },
-        { "name": "Fishers' Guildhall", "about": "Ten bunks and a guild banner. Everyone wants to crew for you.", "cost": 240000, "slots": 10, "rateMult": 2.2, "model": "workers_hut_l5" }
-      ]
-    },
-    "smokehouse": {
-      "name": "Smokehouse",
-      "site": "wreck_beach",
-      "about": "Smokes part of the crew's catch so it sells for more.",
-      "levels": [
-        { "name": "Not built", "cost": 0, "crewBonus": 0 },
-        { "name": "Smoke Rack", "about": "Racks over a driftwood fire.", "cost": 2000, "crewBonus": 0.25, "model": "smokehouse_l1" },
-        { "name": "Smokehouse", "about": "A shed built from the wreck's planks, smoking day and night.", "cost": 7000, "crewBonus": 0.5, "model": "smokehouse_l2" },
-        { "name": "Cure House", "about": "Barrels of brine, hanging fish and a proper chimney.", "cost": 22000, "crewBonus": 0.8, "model": "smokehouse_l3" },
-        { "name": "Twin-chimney Cure House", "about": "Two fires, two chimneys, twice the hanging room.", "cost": 80000, "crewBonus": 1.2, "model": "smokehouse_l4" },
-        { "name": "Master Smokery", "about": "Oak, salt and patience. Buyers sail in for it.", "cost": 280000, "crewBonus": 1.8, "model": "smokehouse_l5" }
-      ]
-    },
-    "aquarium": {
-      "name": "Aquarium",
-      "site": "tidepool_shelf",
-      "about": "Visitors pay to see every species in your logbook.",
-      "levels": [
-        { "name": "Not built", "cost": 0, "coinsPerSpeciesHour": 0 },
-        { "name": "Tide Tank", "about": "A walled-off tide pool with a viewing plank.", "cost": 1500, "coinsPerSpeciesHour": 8, "model": "aquarium_l1" },
-        { "name": "Glass Gallery", "about": "Salvaged portholes set into rock tanks.", "cost": 8000, "coinsPerSpeciesHour": 14, "model": "aquarium_l2" },
-        { "name": "Aquarium Hall", "about": "A great glass hall. The rare fish glow after dark.", "cost": 26000, "coinsPerSpeciesHour": 22, "model": "aquarium_l3" }
-      ]
-    },
-    "boat_dock": {
-      "name": "Boat dock",
-      "site": "wreck_beach",
-      "about": "Where your boat ties up. A bigger dock can fit a bigger boat.",
-      "levels": [
-        { "name": "Not built", "cost": 0, "maxBoat": 1 },
-        { "name": "Plank Jetty", "about": "A jetty on the wreck's keel. Room for a skiff.", "cost": 1200, "maxBoat": 2, "model": "boat_dock_l1" },
-        { "name": "Boat Dock", "about": "A real dock with a crane for a sloop.", "cost": 9000, "maxBoat": 3, "model": "boat_dock_l2" },
-        { "name": "Shipwright's Slip", "about": "A slipway and a shipwright who never sleeps.", "cost": 30000, "maxBoat": 4, "model": "boat_dock_l3" }
-      ]
-    },
-    "net_rig": {
-      "name": "Net Rig",
-      "site": "tidepool_shelf",
-      "about": "Nets that fish on their own, day and night.",
-      "levels": [
-        { "name": "Not built", "cost": 0, "coinsPerHour": 0 },
-        { "name": "Stake Net", "about": "A hand-knotted net on driftwood stakes, cork floats bobbing.", "cost": 900, "coinsPerHour": 90, "model": "net_rig_l1" },
-        { "name": "Tidal Weir", "about": "A woven fence that lets the tide in and the fish not out.", "cost": 4800, "coinsPerHour": 320, "model": "net_rig_l2" },
-        { "name": "Drift-net Raft", "about": "A moored raft with a big hand-cranked winch.", "cost": 18000, "coinsPerHour": 900, "model": "net_rig_l3" },
-        { "name": "Twin-raft Trawl", "about": "Two rafts and a net slung between them, hauled on the turn of every tide.", "cost": 70000, "coinsPerHour": 2600, "model": "net_rig_l4" },
-        { "name": "Harbour Net Works", "about": "Every channel netted, a winch on every mooring, gulls overhead all day.", "cost": 260000, "coinsPerHour": 7500, "model": "net_rig_l5" }
-      ]
-    },
-    "reel_mill": {
-      "name": "Reel Mill",
-      "site": "palm_spit",
-      "about": "A machine that casts, waits and strikes for you.",
-      "levels": [
-        { "name": "Not built", "cost": 0, "coinsPerHour": 0 },
-        { "name": "Bell Rack", "about": "A row of rods; a bell rings on a bite and a bucket weight strikes.", "cost": 400, "coinsPerHour": 45, "model": "reel_mill_l1" },
-        { "name": "Tide Wheel", "about": "A waterwheel on the tide turns a long shaft of reels.", "cost": 3200, "coinsPerHour": 240, "model": "reel_mill_l2" },
-        { "name": "Clockwork Reel Mill", "about": "A brass gear tower working a dozen lines at once.", "cost": 14000, "coinsPerHour": 760, "model": "reel_mill_l3" },
-        { "name": "Storm-spring Mill", "about": "A mainspring wound by the wind works two dozen lines.", "cost": 55000, "coinsPerHour": 2200, "model": "reel_mill_l4" },
-        { "name": "Grand Reel Works", "about": "A hall of brass reels that never stops clicking.", "cost": 210000, "coinsPerHour": 6400, "model": "reel_mill_l5" }
-      ]
-    },
-    "cannery": {
-      "name": "Cannery",
-      "site": "wreck_beach",
-      "about": "Turns the harbour's catch into tins. Everything idle earns more.",
-      "levels": [
-        { "name": "Not built", "cost": 0, "coinsPerHour": 0, "factoryBonus": 0 },
-        { "name": "Tin Bench", "about": "Tins, brine and a hand press under a sailcloth roof.", "cost": 3000, "coinsPerHour": 80, "factoryBonus": 0.15, "model": "cannery_l1" },
-        { "name": "Steam Cannery", "about": "The wreck's old boiler, hissing away in a plank shed.", "cost": 11000, "coinsPerHour": 300, "factoryBonus": 0.35, "model": "cannery_l2" },
-        { "name": "Cannery Works", "about": "A chimney, a conveyor chute to the pier and a whistle at noon.", "cost": 36000, "coinsPerHour": 1100, "factoryBonus": 0.6, "model": "cannery_l3" },
-        { "name": "Steam Cannery", "about": "A boiler, a belt and a whistle you can hear across the cove.", "cost": 160000, "coinsPerHour": 3300, "factoryBonus": 0.95, "model": "cannery_l4" },
-        { "name": "Grand Cannery", "about": "Tins stamped with your harbour's name, shipped by the crate.", "cost": 520000, "coinsPerHour": 8800, "factoryBonus": 1.4, "model": "cannery_l5" }
-      ]
-    },
-    "harbour_cannon": {
-      "name": "Harbour Cannon",
-      "about": "Guards the harbour. When a sea monster raids, it turns and fires on its own.",
-      "site": "sandbar",
-      "levels": [
-        { "name": "No cannon", "cost": 0 },
-        { "name": "Swivel Gun", "about": "The old brass rail gun off the wreck, on a driftwood post. Fires on a raiding monster by itself.", "cost": 8000, "model": "harbour_cannon_l1" },
-        { "name": "Shore Battery", "about": "A ship's cannon on a carriage behind sandbags. Hits nearly twice as hard, and faster.", "cost": 45000, "model": "harbour_cannon_l2" },
-        { "name": "Harpoon Ballista Tower", "about": "A great harpoon launcher on a turntable. Monsters think twice.", "cost": 180000, "model": "harbour_cannon_l3" }
-      ]
-    },
-    "salt_works": {
-      "name": "Salt Works",
-      "about": "Sea water in, salt out. Earns coins on its own, day and night.",
-      "site": "sandbar",
-      "levels": [
-        { "name": "No salt works", "cost": 0 },
-        { "name": "Salt Pans", "about": "Shallow pans drying in the sun, and a rake.", "cost": 900, "coinsPerHour": 70, "model": "salt_works_l1" },
-        { "name": "Windpump Salt Shed", "about": "A windpump fills the pans; a shed keeps the salt dry.", "cost": 7500, "coinsPerHour": 320, "model": "salt_works_l2" },
-        { "name": "Salt House", "about": "Brick drying towers and a boiling pan. The whole coast buys your salt.", "cost": 52000, "coinsPerHour": 1500, "model": "salt_works_l3" }
-      ]
-    },
-    "fish_market": {
-      "name": "Fish Market",
-      "about": "Sells on your behalf: every fish you sell fetches more, and the stalls earn a little on their own.",
-      "site": "sandbar",
-      "levels": [
-        { "name": "No market", "cost": 0 },
-        { "name": "Fish Barrow", "about": "A barrow under an awning. Every sale +5%.", "cost": 1800, "coinsPerHour": 40, "sellBonus": 0.05, "model": "fish_market_l1" },
-        { "name": "Market Stalls", "about": "A row of stalls with scales and ice. Every sale +12%.", "cost": 16000, "coinsPerHour": 220, "sellBonus": 0.12, "model": "fish_market_l2" },
-        { "name": "Market Hall", "about": "A hall with a bell and banners. Every sale +22%.", "cost": 110000, "coinsPerHour": 900, "sellBonus": 0.22, "model": "fish_market_l3" }
-      ]
-    },
-    "lighthouse": {
-      "name": "Harbour Light",
-      "about": "Guides the night boats in: everything your harbour earns on its own goes up.",
-      "site": "sandbar",
-      "levels": [
-        { "name": "No light", "cost": 0 },
-        { "name": "Beacon Cairn", "about": "A cairn with a fire basket. Idle income +8%.", "cost": 3500, "idleBonus": 0.08, "model": "lighthouse_l1" },
-        { "name": "Timber Light", "about": "A timber tower with a turning lamp. Idle income +18%.", "cost": 28000, "idleBonus": 0.18, "model": "lighthouse_l2" },
-        { "name": "Harbour Lighthouse", "about": "A striped stone lighthouse, seen for miles. Idle income +35%.", "cost": 160000, "idleBonus": 0.35, "model": "lighthouse_l3" }
-      ]
-    }
-  },
-  "boats": {
-    "_notes": "Bought in order. tier must fit the dock (boat_dock maxBoat). reach = the farthest island index the boat can sail to.",
-    "rowboat": { "name": "Rowboat", "about": "It leaks, but only a little.", "cost": 0, "tier": 1, "reach": 1 },
-    "patched_skiff": { "name": "Patched Skiff", "about": "More patch than skiff. Gets you to the reef and back.", "cost": 2000, "tier": 2, "reach": 3 },
-    "sail_sloop": { "name": "Sail Sloop", "about": "A real sail. The fjord and the caldera are in reach.", "cost": 15000, "tier": 3, "reach": 5 },
-    "storm_cutter": { "name": "Storm Cutter", "about": "Built to sail straight through lightning.", "cost": 60000, "tier": 4, "reach": 8 }
-  },
-  "wear": {
-    "_notes": "4.7b. Rod strain per fight = max(0, fish kg - rating x strainFrom) x strainPerKg (Casper 9 Nov: rods broke too fast; only fish heavier than the rating strain it now); it breaks at the rod's durability (the starter never breaks). Line wear per fight = line.wear x (fish kg / line strength, 0.2..2), doubled on a snap; a worn line keeps half its strength at full wear. Repair = repairShare x the rod's price. On a snap the hook, sinker, float and leader are lost (the tackle box keeps each with tackleBoxSave), and one lure. Casper 10 Nov (repairing way too often): strain per kg 2.5 -> 1.0, at most 12% of the rod per fight, repair 12% of the price, and all line wear x lineWearMult (0.45).",
-    "strainFrom": 1.0,
-    "strainPerKg": 1.0,
-    "repairShare": 0.12,
-    "tackleBoxSave": 0.6,
-    "baitBucketSave": 0.25,
-    "maxStrainPerFight": 0.12,
-    "lineWearMult": 0.45
-  },
-  "offline": {
-    "_notes": "Crew, nets and aquarium keep earning while the game is closed, up to capHours. The night watch raises the cap.",
-    "capHours": 8,
-    "minAwaySeconds": 60,
-    "watch": [
-      { "name": "Lamp on the pier", "about": "Someone leaves a lamp lit so the crew keeps going.", "hours": 10, "cost": 3000 },
-      { "name": "Night watchman", "about": "Old Tobin's cousin keeps the crew awake.", "hours": 12, "cost": 12000 },
-      { "name": "Lighthouse keeper", "about": "The lighthouse keeps an eye on everything.", "hours": 16, "cost": 40000 },
-      { "name": "Harbour bell", "about": "Rings every hour, all night long.", "hours": 24, "cost": 120000 }
-    ]
-  },
-  "test": {
-    "_notes": "?test=100: separate save key, x100 coins from selling and idle, extra unlock buttons in Settings.",
-    "coinMult": 100,
-    "idleMult": 100,
-    "startCoins": 0,
-    "grantCoins": 10000
-  },
-  "decor": {
-    "_notes": "Decorations (Casper 10 Nov: customise your island, real world building). Bought one at a time, as many as you like, placed freely on your own land (placement mode), picked up again for refundShare of the price. model = a world model id.",
-    "refundShare": 0.5,
-    "items": {
-      "palm_young": { "name": "Young Palm", "cost": 40, "model": "palm_young" },
-      "palm_tall": { "name": "Tall Palm", "cost": 120, "model": "palm_tall" },
-      "palm_bent": { "name": "Leaning Palm", "cost": 120, "model": "palm_bent" },
-      "palm_twin": { "name": "Twin Palms", "cost": 200, "model": "palm_twin" },
-      "bush_seagrape": { "name": "Sea-grape Bush", "cost": 35, "model": "bush_seagrape" },
-      "bush_spiky": { "name": "Spiky Bush", "cost": 30, "model": "bush_spiky" },
-      "beach_grass": { "name": "Beach Grass", "cost": 15, "model": "beach_grass_a" },
-      "rock_m": { "name": "Boulder", "cost": 25, "model": "rock_m" },
-      "rock_cluster": { "name": "Rock Cluster", "cost": 60, "model": "rock_cluster" },
-      "driftwood_log": { "name": "Driftwood Log", "cost": 20, "model": "driftwood_log" },
-      "fence_rope": { "name": "Rope Fence", "cost": 30, "model": "fence_rope" },
-      "fence_planks": { "name": "Plank Fence", "cost": 45, "model": "fence_planks" },
-      "lantern_post": { "name": "Lantern Post", "cost": 150, "model": "lantern_post" },
-      "cairn_lantern": { "name": "Cairn Lantern", "cost": 260, "model": "cairn_lantern" },
-      "signpost": { "name": "Signpost", "cost": 80, "model": "signpost" },
-      "crate_stack": { "name": "Crate Stack", "cost": 50, "model": "crate_stack" },
-      "barrel": { "name": "Barrel", "cost": 30, "model": "barrel" },
-      "fish_crate_stack": { "name": "Fish Crates", "cost": 60, "model": "fish_crate_stack" },
-      "net_rack": { "name": "Net Rack", "cost": 110, "model": "net_rack" },
-      "crab_pot": { "name": "Crab Pot", "cost": 45, "model": "crab_pot" },
-      "rope_coil": { "name": "Rope Coil", "cost": 25, "model": "rope_coil" },
-      "anchor": { "name": "Old Anchor", "cost": 300, "model": "anchor" },
-      "hammock": { "name": "Hammock", "cost": 400, "model": "hammock" },
-      "fisher_hut": { "name": "Fisher's Hut", "cost": 1500, "model": "fisher_hut" },
-      "boat_skiff": { "name": "Beached Skiff", "cost": 900, "model": "boat_skiff" },
-      "coconut_pile": { "name": "Coconut Pile", "cost": 35, "model": "coconut_pile" }
-    }
-  },
-  "crewTraining": {
-    "_notes": "Idle upgrade ladders (Casper 12 Nov). training: each tier multiplies what the crew earns; netting: each tier multiplies what the nets earn. cost of tier n = base * growth^(n-1). armoury: harpoon damage against raiding monsters (world/raids.js), +50% per tier.",
-    "training": {
-      "name": "Crew training",
-      "tiers": 12,
-      "base": 600,
-      "growth": 2.1,
-      "bonusPerTier": 0.15,
-      "titles": ["Deckhands", "Line tenders", "Net menders", "Able fishers", "Boatswains", "Old salts", "Harbour hands", "Master fishers", "Sea captains", "Tide readers", "Storm riders", "Legends of the cove"]
-    },
-    "netting": {
-      "name": "Net quality",
-      "tiers": 12,
-      "base": 450,
-      "growth": 2.1,
-      "bonusPerTier": 0.2,
-      "titles": ["Patched twine", "Tarred twine", "Hemp mesh", "Cork-floated", "Lead-lined", "Silkweed mesh", "Double-knotted", "Deep-water mesh", "Kraken-proof", "Tide-woven", "Storm-proof", "Legend's weave"]
-    },
-    "armoury": {
-      "name": "Armoury",
-      "tiers": 8,
-      "base": 3000,
-      "growth": 2.4,
-      "bonusPerTier": 0.5,
-      "titles": ["Gaff hooks", "Whaling harpoons", "Barbed irons", "Toggle harpoons", "Bomb lances", "Storm lances", "Kraken irons", "Leviathan lances"]
-    }
+  {
+   "id": "giant",
+   "name": "Giant",
+   "below": 99,
+   "mult": 3.0
   }
+ ],
+ "weightRoll": {
+  "_notes": "Suggested roll for Agent A (rules.js rollWeight): t = random() ^ skew; a perfect cast uses perfectSkew (heavier fish more likely).",
+  "skew": 1.35,
+  "perfectSkew": 1.0
+ },
+ "pearls": {
+  "_notes": "Earned only, never sold. Per catch by tier, plus a trophy bonus, plus the variant's pearls (variants.json).",
+  "byTier": {
+   "common": 0,
+   "uncommon": 0,
+   "rare": 1,
+   "epic": 2,
+   "big": 3,
+   "legendary": 5,
+   "boss": 10
+  },
+  "trophyBonus": 1
+ },
+ "variantSets": {},
+ "workers": {
+  "_notes": "A fisher needs a bunk (workers' hut) and a spot to fish from (the sandbar stub, every pier, and plots with crewSpots). Each lands one fish every catchSeconds from the home island's common and uncommon pool (by spawnWeight), sold on the spot for the pool's average baseValue x valueMult x hut rateMult x (1 + smokehouse crewBonus).",
+  "hireCost": 200,
+  "costGrowth": 3.2,
+  "catchSeconds": 90,
+  "valueMult": 10,
+  "pool": [
+   "common",
+   "uncommon"
+  ],
+  "baseSpots": 1,
+  "names": [
+   "Old Tobin",
+   "Maris",
+   "Pell",
+   "Ines",
+   "Corrie",
+   "Bram",
+   "Sol",
+   "Juna",
+   "Talley",
+   "Ottoline",
+   "Dace",
+   "Fen",
+   "Rook",
+   "Annick",
+   "Gale",
+   "Morrow"
+  ]
+ },
+ "nets": {
+  "_notes": "Crab pots and nets on owned land plots fill over time.",
+  "coinsPerHour": 6000
+ },
+ "plots": {
+  "sandbar": {
+   "name": "The Sandbar",
+   "about": "Barely bigger than your boat. A pier stub, a tarp, a fire.",
+   "cost": 0,
+   "order": 0,
+   "model": "plot_sandbar",
+   "nets": 0,
+   "crewSpots": 0
+  },
+  "palm_spit": {
+   "name": "Palm Spit",
+   "about": "A crooked spit of sand with three leaning palms. Room for a crew to sleep.",
+   "cost": 80,
+   "order": 1,
+   "model": "plot_palm_spit",
+   "nets": 0,
+   "crewSpots": 0
+  },
+  "driftwood_flats": {
+   "name": "Driftwood Flats",
+   "about": "A broad stretch of firm sand behind the sandbar. Your first real room to build.",
+   "cost": 1500,
+   "order": 2,
+   "model": null,
+   "nets": 0,
+   "crewSpots": 1
+  },
+  "tidepool_shelf": {
+   "name": "Tide-pool Shelf",
+   "about": "Flat rock full of pools at low tide. Crabs, anemones, and a place for an aquarium.",
+   "cost": 6000,
+   "order": 3,
+   "model": "plot_tidepool_shelf",
+   "nets": 1,
+   "crewSpots": 1
+  },
+  "wreck_beach": {
+   "name": "Wreck Beach",
+   "about": "Where the red boat beached itself years ago. Good timber, good shelter, room for a dock.",
+   "cost": 40000,
+   "order": 4,
+   "model": "plot_wreck_beach",
+   "nets": 0,
+   "crewSpots": 1
+  },
+  "east_strand": {
+   "name": "East Strand",
+   "about": "The beach runs on east of the palms. Room for a street of huts.",
+   "cost": 150000,
+   "order": 5,
+   "model": null,
+   "nets": 1,
+   "crewSpots": 1
+  },
+  "sunset_dunes": {
+   "name": "Sunset Dunes",
+   "about": "A long golden beach east of the spit, palms on the crest. Room for a whole works.",
+   "cost": 600000,
+   "order": 6,
+   "model": null,
+   "nets": 2,
+   "crewSpots": 2
+  },
+  "kelp_shallows": {
+   "name": "Kelp Shallows",
+   "about": "Shallow water thick with kelp. The wraiths like it here.",
+   "cost": 2500000,
+   "order": 7,
+   "model": "plot_kelp_shallows",
+   "nets": 2,
+   "crewSpots": 2
+  },
+  "west_strand": {
+   "name": "West Strand",
+   "about": "Wide sand behind the wreck, sheltered from the wind. A works yard in the making.",
+   "cost": 10000000,
+   "order": 8,
+   "model": null,
+   "nets": 1,
+   "crewSpots": 2
+  },
+  "basalt_cliff": {
+   "name": "Basalt Cliff",
+   "about": "Black columns rising out of the surf. One day a lighthouse will stand here.",
+   "cost": 50000000,
+   "order": 9,
+   "model": "plot_basalt_cliff",
+   "nets": 0,
+   "crewSpots": 1
+  },
+  "gull_headland": {
+   "name": "Gull Headland",
+   "about": "A grassy rock shoulder past the west cliffs, cairns up the knoll, nets in the wind.",
+   "cost": 250000000,
+   "order": 10,
+   "model": null,
+   "nets": 2,
+   "crewSpots": 2
+  },
+  "high_meadow": {
+   "name": "The High Meadow",
+   "about": "Grass above the tide line, the whole width of the cove. A village fits here.",
+   "cost": 1200000000,
+   "order": 11,
+   "model": null,
+   "nets": 0,
+   "crewSpots": 2
+  },
+  "mooring_deep": {
+   "name": "The Old Mooring's Deep",
+   "about": "The dark water where the Old Mooring has lived for fifty years.",
+   "cost": 6000000000,
+   "order": 12,
+   "model": "plot_mooring_deep",
+   "nets": 1,
+   "crewSpots": 2
+  },
+  "east_meadow": {
+   "name": "Gullwing Meadow",
+   "about": "Rising ground to the north-east, with a view of the dunes.",
+   "cost": 30000000000,
+   "order": 13,
+   "model": null,
+   "nets": 1,
+   "crewSpots": 2
+  },
+  "lantern_atoll": {
+   "name": "Lantern Atoll",
+   "about": "A ring of palms far out in deep water. Its lanterns light the way home.",
+   "cost": 150000000000,
+   "order": 14,
+   "model": null,
+   "nets": 3,
+   "crewSpots": 2
+  },
+  "west_meadow": {
+   "name": "Windbreak Meadow",
+   "about": "A long green shoulder to the north-west, out of the weather.",
+   "cost": 900000000000,
+   "order": 15,
+   "model": null,
+   "nets": 1,
+   "crewSpots": 2
+  },
+  "kings_shelf": {
+   "name": "King's Shelf",
+   "about": "The high ground at the very back of the cove. Whoever builds here owns the view.",
+   "cost": 5000000000000,
+   "order": 16,
+   "model": null,
+   "nets": 2,
+   "crewSpots": 3
+  }
+ },
+ "piers": {
+  "_notes": "Bought in order. Each needs its plot, reaches deeper water (depth in metres, for Agent A) and gives the crew one more spot to fish from.",
+  "pier_1": {
+   "name": "Plank Walk",
+   "about": "Six planks past the stub. Just deep enough for the flounder.",
+   "cost": 120,
+   "order": 1,
+   "plot": "sandbar",
+   "depth": 5,
+   "crewSpots": 1
+  },
+  "pier_2": {
+   "name": "Palm Pier",
+   "about": "Lashed to the palms and out over the sand drop.",
+   "cost": 2000,
+   "order": 2,
+   "plot": "palm_spit",
+   "depth": 7,
+   "crewSpots": 1
+  },
+  "pier_3": {
+   "name": "Long Pier",
+   "about": "Long enough to reach the kelp line.",
+   "cost": 30000,
+   "order": 3,
+   "plot": "tidepool_shelf",
+   "depth": 10,
+   "crewSpots": 1
+  },
+  "pier_4": {
+   "name": "Wreck Pier",
+   "about": "Built on the red boat's ribs. Deep water on both sides.",
+   "cost": 500000,
+   "order": 4,
+   "plot": "wreck_beach",
+   "depth": 13,
+   "crewSpots": 1
+  },
+  "pier_5": {
+   "name": "Kelp Pier",
+   "about": "Floats on barrels above the kelp forest.",
+   "cost": 10000000,
+   "order": 5,
+   "plot": "kelp_shallows",
+   "depth": 16,
+   "crewSpots": 1
+  },
+  "pier_6": {
+   "name": "Mooring Pier",
+   "about": "Ends right above the Old Mooring's hole.",
+   "cost": 300000000,
+   "order": 6,
+   "plot": "mooring_deep",
+   "depth": 20,
+   "crewSpots": 1
+  }
+ },
+ "buildings": {
+  "_notes": "Level 0 = not built. Each level has its own model <building>_l<n>. A building needs its site plot before level 1. Levels 4 and 5 (Casper 12 Nov) have their own models.",
+  "shop": {
+   "name": "Shop",
+   "site": "sandbar",
+   "about": "Sells your catch. A better shop draws better buyers.",
+   "levels": [
+    {
+     "name": "Not built",
+     "cost": 0,
+     "sellBonus": 0
+    },
+    {
+     "name": "Crate Stall",
+     "about": "A crate stall under a patched sail.",
+     "cost": 0,
+     "sellBonus": 0,
+     "model": "shop_l1"
+    },
+    {
+     "name": "Upturned Hull",
+     "about": "An old hull flipped over and turned into a proper shop.",
+     "cost": 3000,
+     "sellBonus": 0.5,
+     "model": "shop_l2"
+    },
+    {
+     "name": "Crow's Nest Hull",
+     "about": "Two storeys of hull, with a crow's nest to spot buyers from afar.",
+     "cost": 250000,
+     "sellBonus": 1.5,
+     "model": "shop_l3"
+    }
+   ]
+  },
+  "cooler": {
+   "name": "Cooler",
+   "site": "sandbar",
+   "about": "Fresh fish pay more.",
+   "levels": [
+    {
+     "name": "Wicker Basket",
+     "about": "Lives under the tarp. Smells of yesterday.",
+     "cost": 0,
+     "sellBonus": 0
+    },
+    {
+     "name": "Salt Barrel",
+     "about": "A barrel of coarse salt. Keeps fish for days.",
+     "cost": 300,
+     "model": "cooler_l1",
+     "sellBonus": 0.25
+    },
+    {
+     "name": "Ice Chest",
+     "about": "Lined with cork, packed with ice from who knows where.",
+     "cost": 15000,
+     "model": "cooler_l2",
+     "sellBonus": 0.75
+    },
+    {
+     "name": "Ice House",
+     "about": "Stone walls, sawdust and ice blocks. Nothing spoils here.",
+     "cost": 1500000,
+     "model": "cooler_l3",
+     "sellBonus": 2
+    }
+   ]
+  },
+  "workers_hut": {
+   "name": "Workers' hut",
+   "site": "palm_spit",
+   "about": "Bunks for your crew. A bigger hut fits more fishers, and they work faster.",
+   "levels": [
+    {
+     "name": "Not built",
+     "cost": 0,
+     "slots": 0,
+     "rateMult": 1
+    },
+    {
+     "name": "Net Loft",
+     "about": "Hammocks strung between the palms, under a net roof.",
+     "cost": 180,
+     "slots": 2,
+     "rateMult": 1,
+     "model": "workers_hut_l1"
+    },
+    {
+     "name": "Bunkhouse",
+     "about": "Proper walls, four bunks and a stove.",
+     "cost": 12000,
+     "slots": 4,
+     "rateMult": 1.5,
+     "model": "workers_hut_l2"
+    },
+    {
+     "name": "Crew Hall",
+     "about": "A long hall with a table for the whole crew.",
+     "cost": 400000,
+     "slots": 6,
+     "rateMult": 2,
+     "model": "workers_hut_l3"
+    },
+    {
+     "name": "Crew Lodge",
+     "about": "Eight bunks, a drying room and a cook.",
+     "cost": 20000000,
+     "slots": 8,
+     "rateMult": 3,
+     "model": "workers_hut_l4"
+    },
+    {
+     "name": "Fishers' Guildhall",
+     "about": "Ten bunks and a guild banner. Everyone wants to crew for you.",
+     "cost": 2000000000,
+     "slots": 10,
+     "rateMult": 5,
+     "model": "workers_hut_l5"
+    }
+   ]
+  },
+  "smokehouse": {
+   "name": "Smokehouse",
+   "site": "wreck_beach",
+   "about": "Smokes part of the crew's catch so it sells for more.",
+   "levels": [
+    {
+     "name": "Not built",
+     "cost": 0,
+     "crewBonus": 0
+    },
+    {
+     "name": "Smoke Rack",
+     "about": "Racks over a driftwood fire.",
+     "cost": 60000,
+     "crewBonus": 0.5,
+     "model": "smokehouse_l1"
+    },
+    {
+     "name": "Smokehouse",
+     "about": "A shed built from the wreck's planks, smoking day and night.",
+     "cost": 900000,
+     "crewBonus": 1,
+     "model": "smokehouse_l2"
+    },
+    {
+     "name": "Cure House",
+     "about": "Barrels of brine, hanging fish and a proper chimney.",
+     "cost": 30000000,
+     "crewBonus": 2,
+     "model": "smokehouse_l3"
+    },
+    {
+     "name": "Twin-chimney Cure House",
+     "about": "Two fires, two chimneys, twice the hanging room.",
+     "cost": 1500000000,
+     "crewBonus": 4,
+     "model": "smokehouse_l4"
+    },
+    {
+     "name": "Master Smokery",
+     "about": "Oak, salt and patience. Buyers sail in for it.",
+     "cost": 100000000000,
+     "crewBonus": 8,
+     "model": "smokehouse_l5"
+    }
+   ]
+  },
+  "aquarium": {
+   "name": "Aquarium",
+   "site": "tidepool_shelf",
+   "about": "Visitors pay to see every species in your logbook.",
+   "levels": [
+    {
+     "name": "Not built",
+     "cost": 0,
+     "coinsPerSpeciesHour": 0
+    },
+    {
+     "name": "Tide Tank",
+     "about": "A walled-off tide pool with a viewing plank.",
+     "cost": 10000,
+     "coinsPerSpeciesHour": 1200,
+     "model": "aquarium_l1"
+    },
+    {
+     "name": "Glass Gallery",
+     "about": "Salvaged portholes set into rock tanks.",
+     "cost": 300000,
+     "coinsPerSpeciesHour": 5400,
+     "model": "aquarium_l2"
+    },
+    {
+     "name": "Aquarium Hall",
+     "about": "A great glass hall. The rare fish glow after dark.",
+     "cost": 20000000,
+     "coinsPerSpeciesHour": 30000,
+     "model": "aquarium_l3"
+    }
+   ]
+  },
+  "boat_dock": {
+   "name": "Boat dock",
+   "site": "wreck_beach",
+   "about": "Where your boat ties up. A bigger dock can fit a bigger boat.",
+   "levels": [
+    {
+     "name": "Not built",
+     "cost": 0,
+     "maxBoat": 1
+    },
+    {
+     "name": "Plank Jetty",
+     "about": "A jetty on the wreck's keel. Room for a skiff.",
+     "cost": 1200,
+     "maxBoat": 2,
+     "model": "boat_dock_l1"
+    },
+    {
+     "name": "Boat Dock",
+     "about": "A real dock with a crane for a sloop.",
+     "cost": 9000,
+     "maxBoat": 3,
+     "model": "boat_dock_l2"
+    },
+    {
+     "name": "Shipwright's Slip",
+     "about": "A slipway and a shipwright who never sleeps.",
+     "cost": 30000,
+     "maxBoat": 4,
+     "model": "boat_dock_l3"
+    }
+   ],
+   "hidden": true,
+   "_hidden": "Not for sale until a second island is charted: boats would buy nothing."
+  },
+  "net_rig": {
+   "name": "Net Rig",
+   "site": "tidepool_shelf",
+   "about": "Nets that fish on their own, day and night.",
+   "levels": [
+    {
+     "name": "Not built",
+     "cost": 0,
+     "coinsPerHour": 0
+    },
+    {
+     "name": "Stake Net",
+     "about": "A hand-knotted net on driftwood stakes, cork floats bobbing.",
+     "cost": 8000,
+     "coinsPerHour": 24000,
+     "model": "net_rig_l1"
+    },
+    {
+     "name": "Tidal Weir",
+     "about": "A woven fence that lets the tide in and the fish not out.",
+     "cost": 200000,
+     "coinsPerHour": 240000,
+     "model": "net_rig_l2"
+    },
+    {
+     "name": "Drift-net Raft",
+     "about": "A moored raft with a big hand-cranked winch.",
+     "cost": 8000000,
+     "coinsPerHour": 3000000,
+     "model": "net_rig_l3"
+    },
+    {
+     "name": "Twin-raft Trawl",
+     "about": "Two rafts and a net slung between them, hauled on the turn of every tide.",
+     "cost": 400000000,
+     "coinsPerHour": 48000000,
+     "model": "net_rig_l4"
+    },
+    {
+     "name": "Harbour Net Works",
+     "about": "Every channel netted, a winch on every mooring, gulls overhead all day.",
+     "cost": 30000000000,
+     "coinsPerHour": 900000000,
+     "model": "net_rig_l5"
+    }
+   ]
+  },
+  "reel_mill": {
+   "name": "Reel Mill",
+   "site": "palm_spit",
+   "about": "A machine that casts, waits and strikes for you.",
+   "levels": [
+    {
+     "name": "Not built",
+     "cost": 0,
+     "coinsPerHour": 0
+    },
+    {
+     "name": "Bell Rack",
+     "about": "A row of rods; a bell rings on a bite and a bucket weight strikes.",
+     "cost": 700,
+     "coinsPerHour": 9000,
+     "model": "reel_mill_l1"
+    },
+    {
+     "name": "Tide Wheel",
+     "about": "A waterwheel on the tide turns a long shaft of reels.",
+     "cost": 50000,
+     "coinsPerHour": 90000,
+     "model": "reel_mill_l2"
+    },
+    {
+     "name": "Clockwork Reel Mill",
+     "about": "A brass gear tower working a dozen lines at once.",
+     "cost": 2000000,
+     "coinsPerHour": 1200000,
+     "model": "reel_mill_l3"
+    },
+    {
+     "name": "Storm-spring Mill",
+     "about": "A mainspring wound by the wind works two dozen lines.",
+     "cost": 120000000,
+     "coinsPerHour": 24000000,
+     "model": "reel_mill_l4"
+    },
+    {
+     "name": "Grand Reel Works",
+     "about": "A hall of brass reels that never stops clicking.",
+     "cost": 9000000000,
+     "coinsPerHour": 540000000,
+     "model": "reel_mill_l5"
+    }
+   ]
+  },
+  "cannery": {
+   "name": "Cannery",
+   "site": "wreck_beach",
+   "about": "Turns the harbour's catch into tins. Everything idle earns more.",
+   "levels": [
+    {
+     "name": "Not built",
+     "cost": 0,
+     "coinsPerHour": 0,
+     "factoryBonus": 0
+    },
+    {
+     "name": "Tin Bench",
+     "about": "Tins, brine and a hand press under a sailcloth roof.",
+     "cost": 80000,
+     "coinsPerHour": 72000,
+     "factoryBonus": 0.25,
+     "model": "cannery_l1"
+    },
+    {
+     "name": "Steam Cannery",
+     "about": "The wreck's old boiler, hissing away in a plank shed.",
+     "cost": 3000000,
+     "coinsPerHour": 900000,
+     "factoryBonus": 0.5,
+     "model": "cannery_l2"
+    },
+    {
+     "name": "Cannery Works",
+     "about": "A chimney, a conveyor chute to the pier and a whistle at noon.",
+     "cost": 150000000,
+     "coinsPerHour": 15000000,
+     "factoryBonus": 1,
+     "model": "cannery_l3"
+    },
+    {
+     "name": "Steam Cannery",
+     "about": "A boiler, a belt and a whistle you can hear across the cove.",
+     "cost": 12000000000,
+     "coinsPerHour": 360000000,
+     "factoryBonus": 2,
+     "model": "cannery_l4"
+    },
+    {
+     "name": "Grand Cannery",
+     "about": "Tins stamped with your harbour's name, shipped by the crate.",
+     "cost": 900000000000,
+     "coinsPerHour": 7200000000,
+     "factoryBonus": 4,
+     "model": "cannery_l5"
+    }
+   ]
+  },
+  "harbour_cannon": {
+   "name": "Harbour Cannon",
+   "about": "Guards the harbour. When a sea monster raids, it turns and fires on its own.",
+   "site": "sandbar",
+   "levels": [
+    {
+     "name": "No cannon",
+     "cost": 0
+    },
+    {
+     "name": "Swivel Gun",
+     "about": "The old brass rail gun off the wreck, on a driftwood post. Fires on a raiding monster by itself.",
+     "cost": 2000000,
+     "model": "harbour_cannon_l1"
+    },
+    {
+     "name": "Shore Battery",
+     "about": "A ship's cannon on a carriage behind sandbags. Hits nearly twice as hard, and faster.",
+     "cost": 300000000,
+     "model": "harbour_cannon_l2"
+    },
+    {
+     "name": "Harpoon Ballista Tower",
+     "about": "A great harpoon launcher on a turntable. Monsters think twice.",
+     "cost": 50000000000,
+     "model": "harbour_cannon_l3"
+    }
+   ]
+  },
+  "salt_works": {
+   "name": "Salt Works",
+   "about": "Sea water in, salt out. Earns coins on its own, day and night.",
+   "site": "sandbar",
+   "levels": [
+    {
+     "name": "No salt works",
+     "cost": 0
+    },
+    {
+     "name": "Salt Pans",
+     "about": "Shallow pans drying in the sun, and a rake.",
+     "cost": 4000,
+     "coinsPerHour": 18000,
+     "model": "salt_works_l1"
+    },
+    {
+     "name": "Windpump Salt Shed",
+     "about": "A windpump fills the pans; a shed keeps the salt dry.",
+     "cost": 500000,
+     "coinsPerHour": 480000,
+     "model": "salt_works_l2"
+    },
+    {
+     "name": "Salt House",
+     "about": "Brick drying towers and a boiling pan. The whole coast buys your salt.",
+     "cost": 80000000,
+     "coinsPerHour": 18000000,
+     "model": "salt_works_l3"
+    }
+   ]
+  },
+  "fish_market": {
+   "name": "Fish Market",
+   "about": "Sells on your behalf: every fish you sell fetches more, and the stalls earn a little on their own.",
+   "site": "sandbar",
+   "levels": [
+    {
+     "name": "No market",
+     "cost": 0
+    },
+    {
+     "name": "Fish Barrow",
+     "about": "A barrow under an awning. Every sale +5%.",
+     "cost": 20000,
+     "coinsPerHour": 30000,
+     "sellBonus": 0.5,
+     "model": "fish_market_l1"
+    },
+    {
+     "name": "Market Stalls",
+     "about": "A row of stalls with scales and ice. Every sale +12%.",
+     "cost": 1200000,
+     "coinsPerHour": 360000,
+     "sellBonus": 1.5,
+     "model": "fish_market_l2"
+    },
+    {
+     "name": "Market Hall",
+     "about": "A hall with a bell and banners. Every sale +22%.",
+     "cost": 200000000,
+     "coinsPerHour": 12000000,
+     "sellBonus": 4,
+     "model": "fish_market_l3"
+    }
+   ]
+  },
+  "lighthouse": {
+   "name": "Harbour Light",
+   "about": "Guides the night boats in: everything your harbour earns on its own goes up.",
+   "site": "sandbar",
+   "levels": [
+    {
+     "name": "No light",
+     "cost": 0
+    },
+    {
+     "name": "Beacon Cairn",
+     "about": "A cairn with a fire basket. Idle income +8%.",
+     "cost": 120000,
+     "idleBonus": 0.25,
+     "model": "lighthouse_l1"
+    },
+    {
+     "name": "Timber Light",
+     "about": "A timber tower with a turning lamp. Idle income +18%.",
+     "cost": 10000000,
+     "idleBonus": 0.75,
+     "model": "lighthouse_l2"
+    },
+    {
+     "name": "Harbour Lighthouse",
+     "about": "A striped stone lighthouse, seen for miles. Idle income +35%.",
+     "cost": 3000000000,
+     "idleBonus": 2,
+     "model": "lighthouse_l3"
+    }
+   ]
+  }
+ },
+ "boats": {
+  "_notes": "Bought in order. tier must fit the dock (boat_dock maxBoat). reach = the farthest island index the boat can sail to.",
+  "rowboat": {
+   "name": "Rowboat",
+   "about": "It leaks, but only a little.",
+   "cost": 0,
+   "tier": 1,
+   "reach": 1
+  },
+  "patched_skiff": {
+   "name": "Patched Skiff",
+   "about": "More patch than skiff. Gets you to the reef and back.",
+   "cost": 2000,
+   "tier": 2,
+   "reach": 3
+  },
+  "sail_sloop": {
+   "name": "Sail Sloop",
+   "about": "A real sail. The fjord and the caldera are in reach.",
+   "cost": 15000,
+   "tier": 3,
+   "reach": 5
+  },
+  "storm_cutter": {
+   "name": "Storm Cutter",
+   "about": "Built to sail straight through lightning.",
+   "cost": 60000,
+   "tier": 4,
+   "reach": 8
+  }
+ },
+ "wear": {
+  "enabled": false,
+  "_notes": "Off since the makeover: no repairs, no re-spooling, no tackle lost, baits never run out."
+ },
+ "offline": {
+  "_notes": "Crew, nets and aquarium keep earning while the game is closed, up to capHours. The night watch raises the cap.",
+  "capHours": 8,
+  "minAwaySeconds": 60,
+  "watch": [
+   {
+    "name": "Lamp on the pier",
+    "about": "Someone leaves a lamp lit so the crew keeps going.",
+    "hours": 10,
+    "cost": 25000
+   },
+   {
+    "name": "Night watchman",
+    "about": "Old Tobin's cousin keeps the crew awake.",
+    "hours": 12,
+    "cost": 2000000
+   },
+   {
+    "name": "Lighthouse keeper",
+    "about": "The lighthouse keeps an eye on everything.",
+    "hours": 16,
+    "cost": 150000000
+   },
+   {
+    "name": "Harbour bell",
+    "about": "Rings every hour, all night long.",
+    "hours": 24,
+    "cost": 20000000000
+   }
+  ]
+ },
+ "test": {
+  "_notes": "?test=100: separate save key, x100 coins from selling and idle, extra unlock buttons in Settings.",
+  "coinMult": 100,
+  "idleMult": 100,
+  "startCoins": 0,
+  "grantCoins": 10000
+ },
+ "decor": {
+  "_notes": "Decorations (Casper 10 Nov: customise your island, real world building). Bought one at a time, as many as you like, placed freely on your own land (placement mode), picked up again for refundShare of the price. model = a world model id.",
+  "refundShare": 0.5,
+  "items": {
+   "palm_young": {
+    "name": "Young Palm",
+    "cost": 40,
+    "model": "palm_young"
+   },
+   "palm_tall": {
+    "name": "Tall Palm",
+    "cost": 120,
+    "model": "palm_tall"
+   },
+   "palm_bent": {
+    "name": "Leaning Palm",
+    "cost": 120,
+    "model": "palm_bent"
+   },
+   "palm_twin": {
+    "name": "Twin Palms",
+    "cost": 200,
+    "model": "palm_twin"
+   },
+   "bush_seagrape": {
+    "name": "Sea-grape Bush",
+    "cost": 35,
+    "model": "bush_seagrape"
+   },
+   "bush_spiky": {
+    "name": "Spiky Bush",
+    "cost": 30,
+    "model": "bush_spiky"
+   },
+   "beach_grass": {
+    "name": "Beach Grass",
+    "cost": 15,
+    "model": "beach_grass_a"
+   },
+   "rock_m": {
+    "name": "Boulder",
+    "cost": 25,
+    "model": "rock_m"
+   },
+   "rock_cluster": {
+    "name": "Rock Cluster",
+    "cost": 60,
+    "model": "rock_cluster"
+   },
+   "driftwood_log": {
+    "name": "Driftwood Log",
+    "cost": 20,
+    "model": "driftwood_log"
+   },
+   "fence_rope": {
+    "name": "Rope Fence",
+    "cost": 30,
+    "model": "fence_rope"
+   },
+   "fence_planks": {
+    "name": "Plank Fence",
+    "cost": 45,
+    "model": "fence_planks"
+   },
+   "lantern_post": {
+    "name": "Lantern Post",
+    "cost": 150,
+    "model": "lantern_post"
+   },
+   "cairn_lantern": {
+    "name": "Cairn Lantern",
+    "cost": 260,
+    "model": "cairn_lantern"
+   },
+   "signpost": {
+    "name": "Signpost",
+    "cost": 80,
+    "model": "signpost"
+   },
+   "crate_stack": {
+    "name": "Crate Stack",
+    "cost": 50,
+    "model": "crate_stack"
+   },
+   "barrel": {
+    "name": "Barrel",
+    "cost": 30,
+    "model": "barrel"
+   },
+   "fish_crate_stack": {
+    "name": "Fish Crates",
+    "cost": 60,
+    "model": "fish_crate_stack"
+   },
+   "net_rack": {
+    "name": "Net Rack",
+    "cost": 110,
+    "model": "net_rack"
+   },
+   "crab_pot": {
+    "name": "Crab Pot",
+    "cost": 45,
+    "model": "crab_pot"
+   },
+   "rope_coil": {
+    "name": "Rope Coil",
+    "cost": 25,
+    "model": "rope_coil"
+   },
+   "anchor": {
+    "name": "Old Anchor",
+    "cost": 300,
+    "model": "anchor"
+   },
+   "hammock": {
+    "name": "Hammock",
+    "cost": 400,
+    "model": "hammock"
+   },
+   "fisher_hut": {
+    "name": "Fisher's Hut",
+    "cost": 1500,
+    "model": "fisher_hut"
+   },
+   "boat_skiff": {
+    "name": "Beached Skiff",
+    "cost": 900,
+    "model": "boat_skiff"
+   },
+   "coconut_pile": {
+    "name": "Coconut Pile",
+    "cost": 35,
+    "model": "coconut_pile"
+   }
+  }
+ },
+ "crewTraining": {
+  "_notes": "Idle upgrade ladders (Casper 12 Nov). training: each tier multiplies what the crew earns; netting: each tier multiplies what the nets earn. cost of tier n = base * growth^(n-1). armoury: harpoon damage against raiding monsters (world/raids.js), +50% per tier.",
+  "training": {
+   "name": "Crew training",
+   "tiers": 12,
+   "base": 1500,
+   "growth": 4,
+   "bonusPerTier": 0.5,
+   "titles": [
+    "Deckhands",
+    "Line tenders",
+    "Net menders",
+    "Able fishers",
+    "Boatswains",
+    "Old salts",
+    "Harbour hands",
+    "Master fishers",
+    "Sea captains",
+    "Tide readers",
+    "Storm riders",
+    "Legends of the cove"
+   ]
+  },
+  "netting": {
+   "name": "Net quality",
+   "tiers": 12,
+   "base": 8000,
+   "growth": 4,
+   "bonusPerTier": 0.5,
+   "titles": [
+    "Patched twine",
+    "Tarred twine",
+    "Hemp mesh",
+    "Cork-floated",
+    "Lead-lined",
+    "Silkweed mesh",
+    "Double-knotted",
+    "Deep-water mesh",
+    "Kraken-proof",
+    "Tide-woven",
+    "Storm-proof",
+    "Legend's weave"
+   ]
+  },
+  "armoury": {
+   "name": "Armoury",
+   "tiers": 8,
+   "base": 200000,
+   "growth": 6,
+   "bonusPerTier": 0.5,
+   "titles": [
+    "Gaff hooks",
+    "Whaling harpoons",
+    "Barbed irons",
+    "Toggle harpoons",
+    "Bomb lances",
+    "Storm lances",
+    "Kraken irons",
+    "Leviathan lances"
+   ]
+  }
+ },
+ "tides": {
+  "_notes": "New Tide (src/economy/power.js): prices[n] starts tide n+1, mults[n] is the power of tide n. Past the end both keep growing by growPrice / growMult.",
+  "mults": [
+   1,
+   5,
+   25,
+   150,
+   1000,
+   8000
+  ],
+  "prices": [
+   25000000.0,
+   8000000000.0,
+   6000000000000.0,
+   5000000000000000.0,
+   4e+18
+  ],
+  "growMult": 8,
+  "growPrice": 900
+ },
+ "luck": {
+  "_notes": "Lucky shell: each tier adds step to the hook luck. Starts over with a New Tide.",
+  "base": 500,
+  "growth": 5,
+  "step": 0.25,
+  "tiers": 12
+ }
 }

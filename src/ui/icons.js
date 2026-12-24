@@ -25,6 +25,23 @@ export const icons = {
   logbook: () => S(`<path d="M16 9.2c-3.2-2.2-7.3-2.7-11.3-2v17.3c4-.6 8.1-.1 11.3 2 3.2-2.1 7.3-2.6 11.3-2V7.2c-4-.7-8.1-.2-11.3 2z"/><path d="M16 9.2v17.2"/><path d="M8 12.5h5M8 16h5M8 19.5h3.5M19 16h5M19 19.5h5" stroke-width="1.4"/><path d="M20.5 7.6v6.6l1.7-1.6 1.7 1.6V7.1" stroke-width="1.5"/>`),
   // chart dividers (settings)
   dividers: () => S(`<circle cx="16" cy="7.5" r="2.6"/><path d="M16 4.9V2.5"/><path d="M14.6 9.7 8.2 28M17.4 9.7 23.8 28"/><path d="M10.6 21.4c3.6 1.6 7.2 1.6 10.8 0" stroke-width="1.4"/>`),
+  // the New Tide: a curling wave
+  wave: () => S(`<path d="M3 24c4-1 6-5 7-9 1.500-6 6-9 11-8 4 .8 7 4 7.500 8-2-2.500-5-3.200-7.300-1.700-2.600 1.700-2.200 5.200.8 6.200"/><path d="M3 28c3-2 5-2 8 0s5 2 8 0 5-2 9.500 0" stroke-width="2.200"/>`),
+  chain: () => S(`<path d="M13 19l6-6"/><path d="M15.500 9.500l3-3a5 5 0 0 1 7 7l-3 3M16.500 22.500l-3 3a5 5 0 0 1-7-7l3-3" stroke-width="2.600"/>`),
+  size: () => S(`<path d="M5 16h22M10 11l-5 5 5 5M22 11l5 5-5 5" stroke-width="2.800"/>`),
+  gem: () => S(`<path d="M5 12l6-7h10l6 7-11 15z"/><path d="M5 12h22M11 5l5 7 5-7M16 12v15" stroke-width="1.500"/>`),
+  monster: () => S(`<path d="M5 27c0-8 3-10 3-15 0-4 3-7 8-7s9 3 9 7c0 3-3 4-6 4 1 4 7 4 7 11"/><path d="M13 27c0-3 1-4 1-6"/><circle cx="17" cy="10.500" r="1.600" fill="currentColor" stroke="none"/>`),
+  clover: () => S(`<path d="M16 16c-6 1-9-1-9-4.500S12 7 16 16zM16 16c1-6 3.500-9 7-8s2 8-7 8zM16 16c6 0 9 1.500 8 5s-7 3-8-5zM16 16c-1 5-4 8-7 6.500S9 16 16 16z"/><path d="M16 16c0 5 1 9 4 12"/>`),
+  // ship's wheel (settings)
+  wheel: () => S(`<circle cx="16" cy="16" r="7.5"/><circle cx="16" cy="16" r="2.4"/><path d="M16 13.6V3.4M16 18.4v10.2M13.6 16H3.4M18.4 16h10.2M14.3 14.3 7.1 7.1M17.7 17.7l7.2 7.2M17.7 14.3l7.2-7.2M14.3 17.7l-7.2 7.2" stroke-width="1.8"/>`),
+  // chest (the tide board)
+  chest: () => S(`<path d="M4.5 14.5c0-5 2.2-8 6-8h11c3.800 0 6 3 6 8z"/><path d="M4.5 14.5h23v11h-23z"/><path d="M13.500 12.500h5v6h-5z"/><path d="M16 15v1.600" stroke-width="2.400"/>`),
+  // film strip with a play mark: this button shows an ad
+  film: () => `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="3" fill="#182c35"/><path d="M6 9h2.500M6 14h2.500M6 19h2.500M6 23h2.500M23.500 9H26M23.500 14H26M23.500 19H26M23.500 23H26" stroke="#ead8aa" stroke-width="2.200"/><path d="M13 11l8 5-8 5z" fill="#ffd86b"/></svg>`,
+  // the hint's pointing hand
+  hand: () => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 5.500c2.300 0 3.800 1.600 3.800 3.900v11.200l1.300-.1c.4-1.700 1.700-2.600 3.300-2.500 1.600.1 2.700 1.100 3 2.600.6-.8 1.600-1.200 2.800-1 1.500.2 2.500 1.300 2.700 2.800.6-.5 1.400-.8 2.300-.6 1.800.3 2.800 1.700 2.800 3.700v6.800c0 6.800-4 11.200-10.800 11.200h-3.300c-4 0-6.700-1.500-9-4.600L8.600 28.300c-1.300-1.800-1-3.900.6-5 1.500-1 3.200-.7 4.500.8V9.400c0-2.300 1.300-3.900 3.300-3.900z" fill="#fff3d2" stroke="#182c35" stroke-width="2.600" stroke-linejoin="round"/><path d="M22.100 20.500v6M28.400 20.600v6M33.900 22v5" fill="none" stroke="#182c35" stroke-width="1.800" stroke-linecap="round"/></svg>`,
+  sound: () => S(`<path d="M5 12.500h5l7-6v19l-7-6H5z"/><path d="M21 12c1.800 2.300 1.800 5.700 0 8M24.500 8.500c3.700 4.400 3.700 10.600 0 15"/>`),
+  soundOff: () => S(`<path d="M5 12.500h5l7-6v19l-7-6H5z"/><path d="M21.500 12.500l7 7M28.500 12.500l-7 7" stroke-width="2.400"/>`),
   close: () => S(`<path d="M8.5 8.5l15 15M23.5 8.5l-15 15" stroke-width="2.6"/>`),
   bell: () => S(`<path d="M9.6 22.5c1.1-2.2 1.2-4.4 1.2-8.2a5.2 5.2 0 0 1 10.4 0c0 3.8.1 6 1.2 8.2z"/><path d="M7.5 22.5h17"/><path d="M16 9.1V6.2"/><path d="M14.2 6.2h3.6" stroke-width="1.5"/><circle cx="16" cy="25.6" r="1.7"/>`),
   bellOff: () => S(`<path d="M9.6 22.5c1.1-2.2 1.2-4.4 1.2-8.2a5.2 5.2 0 0 1 10.4 0c0 3.8.1 6 1.2 8.2z"/><path d="M7.5 22.5h17"/><path d="M16 9.1V6.2"/><circle cx="16" cy="25.6" r="1.7"/><path d="M5.5 5.5l21 21" stroke-width="2.4"/>`),

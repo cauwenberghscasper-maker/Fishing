@@ -2,12 +2,19 @@
 // Coins are earned only. There is no real-money purchase anywhere in the game.
 // UI calls the `economy` API; other systems talk through events (docs/INTERFACES.md).
 import {
-  SLOTS, BUILDINGS, groupOf, itemOf, deriveGear, priceOf, batchPrices, sizeClassFor, sizeClassById,
-  coolerCapacity, crewSlots, crewBunks, crewSpots, hireCost, buildingLevel, hotFishOf, incomeRates, offlineEarnings,
+  SLOTS, BUILDINGS, groupOf, itemOf, deriveGear, fishValue,
+  crewSlots, crewBunks, crewSpots, hireCost, buildingLevel, variantOdds, incomeRates, offlineEarnings,
   offlineCapHours, islandRequirements, dayKey, testMult, variantOf, slotInfo, variantSets, nextPlot, nextPier, nextBoat, boatOf, pierDepth,
 } from './rules.js';
+import { createHauls } from './haul.js';
+import { getCount, addCount } from './counters.js';
+import { goalState, goalHaul, claimGoal, streakState, claimStreak, chestState, openChest, purseScale } from './goals.js';
+import { nextUpgrade, nextBuild } from './advice.js';
+import { powerOf, tideState, tideLevel, riseTide, luckOf, luckLadder, variantMult, sizeMult, trophyState, trophyCount, markHaul } from './power.js';
+import { format } from './format.js';
 
 let S = null;   // state
+let hauls = null;
 let E = null;   // events
 let lastTick = 0;
 
@@ -16,6 +23,7 @@ const fail = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 const visiting = () => S?.net?.mode === 'visitor';
 const data = () => S.data;
 const P = () => S.profile;
+const power = () => powerOf(data(), P());
 
 function changed(...keys) {
   E.emit('profile:changed', { keys });
@@ -83,68 +91,30 @@ function recordCatch(c) {
   return { isNew, isRecord, isNewVariant, completed };
 }
 
-function pearlsFor(fish, sizeClass) {
-  const cfg = data().economy?.pearls ?? {};
-  return (cfg.byTier?.[fish?.tier] ?? 0) + (fish?.pearls ?? 0) + (sizeClass === 'trophy' ? cfg.trophyBonus ?? 0 : 0);
-}
-
-function onCaught(payload = {}) {
+/** Everything a landed fish does besides paying: logbook, records, counts (haul.js pays). */
+function recordFish(entry) {
   const p = P();
-  const fishId = String(payload.fishId ?? '');
-  const fish = data().fish?.[fishId];
-  if (!fish) console.warn('[economy] caught an unknown fish id', fishId);
-  const weight = Number.isFinite(payload.weight) && payload.weight > 0 ? Math.round(payload.weight * 100) / 100 : fish?.weight?.[0] ?? 0.1;
-  const sizeClass = sizeClassById(data(), payload.sizeClass)?.id ?? sizeClassFor(data(), fishId, weight).id;
-  const variant = variantOf(data(), payload.variant ?? 'basic');
-  const entry = {
-    id: `c${++p.catchSeq}`,
-    fishId,
-    variant: variant.id,
-    weight,
-    sizeClass,
-    islandId: payload.islandId ?? S.world?.islandId ?? 'driftwood_cove',
-    perfect: !!payload.perfectCast,
-    at: Date.now(),
-  };
-  // Mastery (a well-fought catch sells for more) and double/triple catches from predators (Agent A).
-  const bonus = Number(payload.mastery?.valueMult);
-  if (Number.isFinite(bonus) && bonus > 1) { entry.bonus = Math.min(5, bonus); entry.grade = String(payload.mastery.grade ?? ''); }
-  const { isNew, isRecord, isNewVariant, completed } = recordCatch(entry);
-  const pearls = pearlsFor(fish, sizeClass) + (variant.pearls ?? 0);
-  if (pearls) p.pearls += pearls;
   p.stats.caught += 1;
-
-  // an older catch still waiting for a decision (should not happen while the card is open): sell it
-  if (p.held) sellHeld();
-
-  const coolerFull = p.cooler.length >= coolerCapacity(data(), p);
-  if (coolerFull) p.held = entry;
-  else p.cooler.push(entry);
-
-  const value = priceOf(data(), p, S.test, entry);
-  changed('cooler', 'fishdex', 'pearls', 'stats');
-  E.emit('catch:landed', {
-    catch: entry, variant, isNew, isRecord, isNewVariant, sets: completed, value, pearls, coolerFull, hot: hotFishOf(data(), p) === fishId,
-    multi: payload.multi ?? null, mastery: payload.mastery ?? null,
-  });
+  return recordCatch(entry);
 }
 
-function sellHeld() {
+/** Saves from before hauls paid straight away: whatever still lies in the cooler is sold once. */
+function emptyOldCooler() {
   const p = P();
-  if (!p.held) return 0;
-  const c = p.held;
-  const price = priceOf(data(), p, S.test, c);
+  const list = [...(p.cooler ?? []), p.held].filter(Boolean);
+  p.cooler = [];
   p.held = null;
-  saturate(c.fishId, 1);
-  p.stats.sold += 1;
-  addCoins(price);
-  E.emit('catch:sold', { catchId: c.id, fishId: c.fishId, price });
-  return price;
+  if (!list.length) return 0;
+  const total = list.reduce((sum, c) => sum + fishValue(data(), p, c), 0);
+  p.stats.sold += list.length;
+  addCoins(total);
+  return total;
 }
 
-function saturate(fishId, units) {
-  const m = P().market;
-  m.saturation[fishId] = (m.saturation[fishId] ?? 0) + units;
+/** Repairs and lost tackle are gone: mend whatever an old save still carries. */
+function mendOldGear() {
+  const c = P().condition ?? {};
+  P().condition = { ...c, rodBroken: {}, rodStrain: {}, lineWear: 0 };
 }
 
 // ---------------------------------------------------------------- idle tick
@@ -160,7 +130,7 @@ function recover(seconds) {
 function grantOffline(seconds) {
   const p = P();
   const minAway = data().economy?.offline?.minAwaySeconds ?? 60;
-  const earn = offlineEarnings(data(), p, S.test, seconds);
+  const earn = offlineEarnings(data(), p, S.test, seconds, power());
   recover(seconds);
   const total = earn.total;
   if (total <= 0) return;
@@ -196,7 +166,7 @@ function tick() {
   if (dt <= 0) return;
   if (dt > 5) { grantOffline(dt); return; }   // the tab slept or was closed
   recover(dt);
-  const rate = incomeRates(data(), p, S.test).total;
+  const rate = incomeRates(data(), p, S.test, power()).total;
   if (rate <= 0) return;
   p.idle.carry += rate * dt;
   const whole = Math.floor(p.idle.carry);
@@ -215,7 +185,7 @@ let fightWeight = 0;
 function useBait() {
   const p = P();
   const bait = itemOf(data(), 'bait', p.gear.bait);
-  if (!bait || bait.unlimited) return;
+  if (!bait || bait.unlimited || !Number.isFinite(bait.stack)) return;   // baits are bought once now
   const keep = p.owned.tools?.includes('bait_bucket') && Math.random() < (data().economy?.wear?.baitBucketSave ?? 0.25);
   if (!keep) p.stacks[p.gear.bait] = Math.max(0, (p.stacks[p.gear.bait] ?? 0) - 1);
   if (!(p.stacks[p.gear.bait] > 0)) {
@@ -227,6 +197,7 @@ function useBait() {
 }
 
 function wearAfterFight(weight, snapped) {
+  if (data().economy?.wear?.enabled === false) return;
   const p = P();
   const w = data().economy?.wear ?? {};
   const line = itemOf(data(), 'line', p.gear.line);
@@ -277,7 +248,6 @@ function wearAfterFight(weight, snapped) {
 function wireWearEvents() {
   E.on('cast:land', useBait);
   E.on('fight:start', ({ weight } = {}) => { fightWeight = Number.isFinite(weight) ? weight : 0; });
-  E.on('fish:caught', ({ weight } = {}) => { wearAfterFight(Number.isFinite(weight) ? weight : fightWeight, false); fightWeight = 0; });
   E.on('fish:lost', ({ reason } = {}) => { if (fightWeight) wearAfterFight(fightWeight, reason === 'snap'); fightWeight = 0; });
 }
 
@@ -371,20 +341,53 @@ function wireBuildEvents() {
   });
 }
 
+/** Pay a claimed reward (coins only; a chest is opened by the UI) and save it. */
+function paid(r) {
+  if (!r) return null;
+  if (r.coins) addCoins(r.coins);
+  changed('coins', 'stacks');
+  return r;
+}
+
 // ---------------------------------------------------------------- public API
 export const economy = {
   get ready() { return !!S; },
 
   // --- reading
-  price: (c) => priceOf(data(), P(), S.test, c),
-  coolerCapacity: () => coolerCapacity(data(), P()),
-  sellAllPreview() {
-    const prices = batchPrices(data(), P(), S.test, P().cooler);
-    return { total: prices.reduce((a, b) => a + b, 0), prices };
+  // the numbers of a haul (docs/MAKEOVER.md addendum): fishing multiplies them, the UI shows them
+  fishValue: (roll) => fishValue(data(), P(), roll),
+  variantMult: (id) => variantMult(data(), id),
+  sizeMult: (size) => sizeMult(data(), size),
+  power,
+  luck: () => luckOf(data(), P()),
+  format,
+  /** N of "1 in N" for a variant here and now, luck included. */
+  odds: (id) => 1 / (variantOdds(data(), S.world?.islandId ?? 'driftwood_cove', luckOf(data(), P()))[id] || 1),
+  trophies: () => trophyState(P()),
+  trophyCount: () => trophyCount(P()),
+  luckLadder: () => ({ ...luckLadder(data(), P()), now: luckOf(data(), P()), next: luckOf(data(), P(), luckLadder(data(), P()).tier + 1) }),
+  buyLuck() {
+    const l = luckLadder(data(), P());
+    if (l.max) return fail('max');
+    if (!spend(l.cost)) return fail('coins', { need: l.cost - P().coins });
+    addCount(P(), 'luck');
+    changed('stacks', 'coins');
+    return { ok: true };
   },
-  hotFish: () => hotFishOf(data(), P()),
-  incomePerMinute: () => incomeRates(data(), P(), S.test).total * 60,
-  incomeRates: () => incomeRates(data(), P(), S.test),
+  /** New Tide: start over with coins and gear for a much higher power. */
+  tide: () => tideState(data(), P()),
+  riseTide() {
+    const before = P().coins;
+    const r = riseTide(data(), P());
+    if (!r) return fail('coins');
+    refreshGear();
+    changed('coins', 'gear', 'owned', 'stacks');
+    E.emit('coins:changed', { coins: P().coins, delta: P().coins - before });
+    E.emit('tide:changed', { level: r.level });
+    return { ok: true, ...r };
+  },
+  incomePerMinute: () => incomeRates(data(), P(), S.test, power()).total * 60,
+  incomeRates: () => incomeRates(data(), P(), S.test, power()),
   offlineCapHours: () => offlineCapHours(data(), P()),
   building: (id) => buildingLevel(data(), P(), id),
   crewSlots: () => crewSlots(data(), P()),
@@ -401,80 +404,9 @@ export const economy = {
   item: (slot, id) => itemOf(data(), slot, id),
 
   // --- catches
-  keepCatch(catchId) {
-    const p = P();
-    if (p.held?.id === catchId) return fail('cooler-full');
-    if (!p.cooler.some((c) => c.id === catchId)) return fail('missing');
-    E.emit('catch:kept', { catchId });
-    return { ok: true };
-  },
-  /** A fish snatched from the basket (wading too deep, Agent A's wading.js). Picks one at random. */
-  loseCatch() {
-    const p = P();
-    if (!p.cooler.length) return null;
-    const c = p.cooler.splice(Math.floor(Math.random() * p.cooler.length), 1)[0];
-    E.emit('catch:stolen', { catchId: c.id, fishId: c.fishId });
-    changed('cooler');
-    return c;
-  },
-  /** Let a fish from the cooler go back into the sea (no coins). */
-  releaseCatch(catchId) {
-    const p = P();
-    const i = p.cooler.findIndex((c) => c.id === catchId);
-    if (i < 0) return fail('missing');
-    p.cooler.splice(i, 1);
-    changed('cooler');
-    E.emit('catch:released', { catchId });
-    return { ok: true };
-  },
-  releaseHeld() {
-    const p = P();
-    if (!p.held) return fail('missing');
-    const id = p.held.id;
-    p.held = null;
-    changed('cooler');
-    E.emit('catch:released', { catchId: id });
-    return { ok: true };
-  },
-  sellCatch(catchId) {
-    const p = P();
-    if (p.held?.id === catchId) {
-      const price = sellHeld();
-      changed('cooler', 'coins', 'market');
-      return { ok: true, price };
-    }
-    const i = p.cooler.findIndex((c) => c.id === catchId);
-    if (i < 0) return fail('missing');
-    const c = p.cooler[i];
-    const price = priceOf(data(), p, S.test, c);
-    p.cooler.splice(i, 1);
-    saturate(c.fishId, 1);
-    p.stats.sold += 1;
-    addCoins(price);
-    E.emit('catch:sold', { catchId: c.id, fishId: c.fishId, price });
-    changed('cooler', 'coins', 'market');
-    return { ok: true, price };
-  },
-  sellAll() {
-    const p = P();
-    if (!p.cooler.length) return fail('empty');
-    const list = p.cooler.splice(0);
-    const prices = batchPrices(data(), p, S.test, list);
-    let total = 0;
-    list.forEach((c, i) => {
-      saturate(c.fishId, 1);
-      total += prices[i];
-      E.emit('catch:sold', { catchId: c.id, fishId: c.fishId, price: prices[i] });
-    });
-    p.stats.sold += list.length;
-    addCoins(total);
-    changed('cooler', 'coins', 'market');
-    return { ok: true, total, count: list.length };
-  },
-
   /** A fish won from a treasure chest: lands like a catch (reveal, logbook), no fight, no rod wear. */
-  grantFish(payload) { onCaught(payload); },
-  /** A treasure chest's winnings (treasure.js): coins and pearls straight into the purse. */
+  grantFish(payload) { hauls.onCaught({ ...payload, source: 'chest' }); },
+  /** Coins straight into the purse (chest winnings, consolation, doubled hauls). */
   grantTreasure({ coins = 0, pearls = 0 } = {}) {
     if (coins > 0) addCoins(Math.round(coins));
     if (pearls > 0) P().pearls += Math.round(pearls);
@@ -503,6 +435,7 @@ export const economy = {
     if (!spend(cost)) return fail('coins', { need: cost - p.coins });
     if (!p.owned[group].includes(id)) p.owned[group].push(id);
     if (stack) p.stacks[id] = (p.stacks[id] ?? 0) + (item.stack ?? 1) * n;
+    else if (slot === 'bait') p.stacks[id] = 1;   // the save clean-up drops a bait with no stack
     if (slot !== 'tool') p.gear[slot] = id;
     if (slot === 'rod') delete p.condition.rodBroken[id];
     if (slot === 'line') p.condition.lineWear = 0;
@@ -631,7 +564,6 @@ export const economy = {
       z: fin(where?.z, b.z ?? null),
       rot: fin(where?.rot, b.rot ?? 0),
     };
-    if (id === 'cooler') refillFromHeld();
     changed('island', 'coins');
     islandChanged({ upgraded: id, level: b.index + 1 });
     return { ok: true, level: b.index + 1, name: b.next.name };
@@ -744,15 +676,30 @@ export const economy = {
     return { ok: true };
   },
 
+  // --- what to buy next (hints, the glow on the Shop and Build buttons)
+  nextUpgrade: () => nextUpgrade(data(), P()),
+  nextBuild: () => nextBuild(data(), P(), { hire: crewSlots(data(), P()) > P().workers.length ? hireCost(data(), P()) : null }),
+
+  // --- reasons to come back (goals.js)
+  best: () => ({ chain: getCount(P(), 'best'), haul: getCount(P(), 'bestpay') }),
+  purseScale: () => purseScale(P()),
+  goal: () => goalState(P()),
+  streak: () => streakState(P()),
+  chest: () => chestState(P()),
+  claimGoal() { return paid(claimGoal(P())); },
+  claimStreak() { return paid(claimStreak(P())); },
+  openChest() { return paid(openChest(P())); },
+
   // --- offline
-  collectOffline() {
+  collectOffline({ double = false } = {}) {
     const p = P();
     const po = p.pendingOffline;
     if (!po) return fail('none');
     p.pendingOffline = null;
-    addCoins(po.total);
+    const total = po.total * (double ? 2 : 1);
+    addCoins(total);
     changed('coins', 'pendingOffline');
-    return { ok: true, total: po.total };
+    return { ok: true, total };
   },
 
   // --- settings / test
@@ -781,14 +728,6 @@ export const economy = {
   testMult: () => testMult(data(), S.test, 'coins'),
 };
 
-function refillFromHeld() {
-  const p = P();
-  if (p.held && p.cooler.length < coolerCapacity(data(), p)) {
-    p.cooler.push(p.held);
-    p.held = null;
-  }
-}
-
 export function startEconomy({ state, events }) {
   S = state;
   E = events;
@@ -796,7 +735,16 @@ export function startEconomy({ state, events }) {
   state.gear = deriveGear(state.data, p);
   state.economy = economy;   // handy for debugging via window.__game.state.economy
 
-  events.on('fish:caught', onCaught);
+  emptyOldCooler();
+  if (state.data.economy?.wear?.enabled === false) { mendOldGear(); state.gear = deriveGear(state.data, p); }
+  hauls = createHauls({ state, events, addCoins, record: recordFish, wear: (w) => wearAfterFight(w, false), changed });
+  events.on('haul:landed', (haul) => {
+    const had = powerOf(state.data, P()), trophies = trophyCount(P());
+    markHaul(state.data, P(), haul);
+    haul.trophies = trophyCount(P()) - trophies;
+    haul.powerBefore = had;
+    haul.powerAfter = powerOf(state.data, P());
+    if (goalHaul(P(), haul, data().fish)) events.emit('goal:ready', {}); });
   wireBuildEvents();
   wireWearEvents();
 
@@ -811,6 +759,7 @@ export function startEconomy({ state, events }) {
   // tell A the starting gear and island layout once everything is wired
   events.once('game:ready', () => {
     E.emit('gear:changed', state.gear);
+    if (tideLevel(P())) E.emit('tide:changed', { level: tideLevel(P()), initial: true });
     if (!visiting()) islandChanged({ initial: true });   // a visitor's island view comes from Agent H (source: 'net')
   });
   return economy;

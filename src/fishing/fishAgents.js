@@ -4,37 +4,28 @@
 import * as THREE from 'three';
 import { createSwimState, applySwimToModel } from './swim.js';
 import { cellIndex } from './silhouettes.js';
-import { fishInfo, rosterFor, TIER_POPULATION, TIER_RANK, timeAllows } from './fishData.js';
+import { fishInfo, rosterFor, TIER_POPULATION, timeAllows } from './fishData.js';
 import { loadModel, hasAsset, rawAssetEntry } from '../core/assets.js';
 import { rollVariant } from './variants.js';
-import { masteryConfig } from './mastery.js';
+import { createBites } from './bites.js';
+import { DISPLAY_SCALE, sizeLook } from './balance.js';
 
 // Which shadow a fish casts when it has no silhouette of its own (silhouettes.js): by species, else by body.
 const SHADOW_BY_BODY = { ray: 'ray', eel: 'eel', jelly: 'jelly', bulky: 'bulky', flat: 'compass', shelled: 'shellback' };
 const SHADOW_BY_ID = { rigging_shark: 'shark', keelback_sawfish: 'saw', spindrift_flyingfish: 'flyer', glasswing_sardine: 'glasswing', signalflag_tuna: 'shark', weathervane_gar: 'eel', hullback_sunfish: 'bulky', seaglass_puffer: 'puffer', old_mooring: 'mooring', kelp_wraith: 'kelpwraith', driftback: 'driftback' };
 const GIANT_CHANCE = 0.04;   // giants of their kind (fishAgents makeFish, fight.js rollCatch)
 
-const PERSONALITY = {
-  shy: { notice: 4.5, approach: 0.75, circles: [2.2, 3.8], spook: 1.8, loseInterest: 0.15 },
-  greedy: { notice: 7.5, approach: 1.6, circles: [0.3, 1.0], spook: 0.5, loseInterest: 0 },
-  cautious: { notice: 5.5, approach: 0.9, circles: [1.5, 3.0], spook: 1.2, loseInterest: 0.3 },
-  aggressive: { notice: 6.5, approach: 2.2, circles: [0, 0.25], spook: 0.2, loseInterest: 0 },
-};
-
 const rand = (a, b) => a + Math.random() * (b - a);
 const randInt = (a, b) => Math.floor(rand(a, b + 1));
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 let uidCounter = 0;
-// Fish read larger than life from the high camera (the key art does the same).
-const DISPLAY_SCALE = 1.5;
 
 export function createFishSystem({ state, island, water, splashes, events, under, shadows, lighting, audio }) {
   const fish = [];
   const habitats = island.layout.habitats;
   let lure = null;          // { x, z, perfect, t0 }
   let engaged = null;       // fish working the lure
-  let engageTimer = 0;
   let populationTimer = 0;
   let worldTime = 0;
   const listeners = { nibble: new Set() };
@@ -96,7 +87,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
     return Math.max(0.3, Math.min(d, water - 0.25));
   }
 
-  function makeFish(id, at = null, school = null, variant = null, forcedUid = null) {
+  function makeFish(id, at = null, school = null, variant = null, forcedUid = null, size = undefined) {
     const info = fishInfo(state, id);
     const behaviour = info.behaviour;
     if (!behaviour) return null;
@@ -111,13 +102,12 @@ export function createFishSystem({ state, island, water, splashes, events, under
     const farOut = THREE.MathUtils.smoothstep(Math.hypot(p.x, p.z), 20, 60);
     let sizeU = school?.leader?.sizeU != null ? Math.max(0, Math.min(1, school.leader.sizeU + rand(-0.1, 0.1))) : Math.pow(Math.random(), 1.5 - 0.8 * farOut);
     if (!school && Math.random() < GIANT_CHANCE * (state.world.season?.effects?.giant ?? 1) * (Math.hypot(p.x, p.z) > 35 ? 2 : 1)) sizeU = 1 + rand(0.15, 0.6);
-    const sizeLook = (0.72 + 0.56 * Math.min(1, sizeU)) * (sizeU > 1 ? 1 + (sizeU - 1) * 1.6 : 1);
+    if (size !== undefined) sizeU = size;
     const f = {
       uid: forcedUid || ++uidCounter,
       id,
       info,
       behaviour,
-      personality: PERSONALITY[behaviour.personality] || PERSONALITY.cautious,
       pos: new THREE.Vector3(p.x, 0, p.z),
       heading: Math.random() * Math.PI * 2,
       speed: 0,
@@ -130,7 +120,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
       stateTime: 0,
       timer: rand(1, 3),
       swim,
-      length: (behaviour.length || 0.8) * DISPLAY_SCALE * sizeLook,
+      length: (behaviour.length || 0.8) * DISPLAY_SCALE * sizeLook(sizeU),
       sizeU,
       fade: 0,
       highlight: 0,
@@ -302,7 +292,6 @@ export function createFishSystem({ state, island, water, splashes, events, under
   }
 
   function setState(f, s, timer = 0) {
-    if (s === 'approach') { f.approachBest = null; f.approachAt = 0; }
     f.state = s;
     f.stateTime = 0;
     f.timer = timer;
@@ -401,151 +390,24 @@ export function createFishSystem({ state, island, water, splashes, events, under
     }
   }
 
-  function updateEngaged(f, dt) {
-    const L = lure;
-    if (!L) { setState(f, 'wander', rand(2, 4)); engaged = null; return; }
-    const dx = L.x - f.pos.x, dz = L.z - f.pos.z;
-    const dist = Math.hypot(dx, dz);
-    const P = f.personality;
-    const cruise = f.behaviour.cruise || 0.8;
-    switch (f.state) {
-      case 'approach': {
-        // Stalled (blocked somehow)? Give up so another fish can come.
-        if (f.stateTime > 1 && f.approachBest != null && dist > f.approachBest - 0.3 && f.stateTime - (f.approachAt || 0) > 2.5) { f.approachBest = null; setState(f, 'wander', rand(2, 4)); f.cooldown = 4; engaged = null; engageTimer = 0.3; return; }
-        if (f.approachBest == null || dist < f.approachBest - 0.3) { f.approachBest = dist; f.approachAt = f.stateTime; }
-        const ang = Math.atan2(f.pos.x - L.x, f.pos.z - L.z);
-        steerTo(f, L.x + Math.sin(ang) * 0.9, L.z + Math.cos(ang) * 0.9, dt, 3.2);
-        f.speed += (cruise * 1.5 * P.approach + 0.4 - f.speed) * (1 - Math.exp(-3 * dt));
-        f.swim.set('inspect');
-        f.depthTarget = Math.max(0.25, Math.min(f.depthTarget, 0.55));
-        if (dist < 1.4) {
-          setState(f, 'inspect', rand(P.circles[0], P.circles[1]));
-          f.circleDir = Math.random() < 0.5 ? -1 : 1;
-        }
-        break;
-      }
-      case 'inspect': {
-        const ang = Math.atan2(f.pos.x - L.x, f.pos.z - L.z) + f.circleDir * 1.1 * dt * 3;
-        const r = 0.85 + Math.sin(f.stateTime * 1.7) * 0.15;
-        steerTo(f, L.x + Math.sin(ang) * r, L.z + Math.cos(ang) * r, dt, 4.5);
-        f.speed += (0.65 - f.speed) * (1 - Math.exp(-3 * dt));
-        f.swim.set('inspect');
-        if (f.timer <= 0) {
-          if (Math.random() < P.loseInterest) {
-            flee(f, L.x, L.z);
-            f.state = 'leave';
-            engageTimer = rand(1.5, 3);
-          } else {
-            const [a, b] = f.behaviour.nibbles || [1, 3];
-            f.nibblesLeft = randInt(a, b);
-            setState(f, 'nibble', 0);
-            f.nibblePhase = 'in';
-          }
-        }
-        break;
-      }
-      case 'nibble': {
-        if (f.nibblesLeft <= 0) { setState(f, 'strike', 0); break; }
-        if (f.nibblePhase === 'in') {
-          steerTo(f, L.x, L.z, dt, 7);
-          f.speed += (1.4 - f.speed) * (1 - Math.exp(-6 * dt));
-          f.swim.set('nibble');
-          if (dist < 0.22 + f.length * 0.35) {
-            f.nibblePhase = 'out';
-            f.timer = rand(0.5, 1.0);
-            f.nibblesLeft -= 1;
-            water.addRipple(L.x, L.z, 0.28);
-            for (const fn of listeners.nibble) fn(f);
-          }
-        } else {
-          const ang = Math.atan2(f.pos.x - L.x, f.pos.z - L.z);
-          steerTo(f, L.x + Math.sin(ang) * 0.8, L.z + Math.cos(ang) * 0.8, dt, 5);
-          f.speed += (0.5 - f.speed) * (1 - Math.exp(-4 * dt));
-          f.swim.set('inspect');
-          if (f.timer <= 0) f.nibblePhase = 'in';
-        }
-        break;
-      }
-      case 'strike': {
-        steerTo(f, L.x, L.z, dt, 9);
-        f.speed += (2.6 * Math.max(1, P.approach) - f.speed) * (1 - Math.exp(-8 * dt));
-        f.swim.set('bite');
-        if (dist < 0.2 + f.length * 0.35) {
-          setState(f, 'bite', f.behaviour.hookWindow || 0.8);
-          f.biteWindow = f.timer;
-          splashes.splash(L.x, L.z, 0.9);
-          water.addRipple(L.x, L.z, 1.2);
-          water.addRipple(L.x, L.z, 0.7, 0.18);
-          events.emit('bite', { fishId: f.id });
-        }
-        break;
-      }
-      case 'bite': {
-        // Holding the lure: thrash in place, tugging it under.
-        f.speed *= Math.exp(-6 * dt);
-        f.pos.x += (L.x - Math.sin(f.heading) * f.length * 0.35 - f.pos.x) * (1 - Math.exp(-10 * dt));
-        f.pos.z += (L.z - Math.cos(f.heading) * f.length * 0.35 - f.pos.z) * (1 - Math.exp(-10 * dt));
-        f.swim.set('thrash');
-        if (f.timer <= 0) {
-          events.emit('hook:result', { fishId: f.id, success: false });
-          events.emit('fish:lost', { fishId: f.id, variant: f.variant, reason: 'escape' });
-          flee(f, L.x, L.z);
-          engageTimer = rand(2, 4);
-        }
-        break;
-      }
-      default:
-        break;
-    }
+  const bites = createBites({
+    state, events, island, water, splashes, lighting, list: () => fish, makeFish, setState, steerTo, clearPath,
+    onNibble: (f) => { for (const fn of listeners.nibble) fn(f); },
+  });
+
+  function engage(f, s = 'approach') {
+    if (engaged && engaged !== f && !engaged.controlled) { setState(engaged, 'wander', 2); engaged = null; }
+    engaged = f;
+    if (!f) return;
+    f.wander = null;
+    f.air = null;
+    f.airY = 0;
+    setState(f, s);
   }
 
-  // The last few species landed (variety weighting in pickEngager).
-  const recentCatches = [];
-  events.on('fish:caught', ({ fishId } = {}) => { if (fishId) { recentCatches.push(fishId); if (recentCatches.length > 5) recentCatches.shift(); } });
-
-  function pickEngager() {
-    if (!lure) return null;
-    const bait = state.gear?.baitId;
-    const candidates = [];
-    for (const f of fish) {
-      if (f.controlled || f.cooldown > 0 || f.air || f.state === 'flee') continue;
-      if (f.school && f.school.leader !== f && Math.random() < 0.6) continue;
-      const d = Math.hypot(f.pos.x - lure.x, f.pos.z - lure.z);
-      const baitBonus = f.info.bait.length ? (f.info.bait.includes(bait) ? 1.5 : 0.7) : 1;
-      // A taunted lure (rhythmic twitches) is noticed from much further away.
-      const taunt = lure.taunt || 0;
-      if (d > f.personality.notice * baitBonus * (1 + taunt * 1.2)) continue;
-      // Only fish that can actually swim to the lure (no land in between).
-      if (!clearPath(f.pos.x, f.pos.z, lure.x, lure.z, 0.45)) continue;
-      const rank = TIER_RANK[f.info.tier] ?? 0;
-      // Rarer fish are less likely; a perfect cast tilts the odds towards them.
-      let w = (1 / (1 + rank * 1.2)) * baitBonus * (1.3 - d / (f.personality.notice * 1.6));
-      if (lure.perfect) w *= 1 + rank * 0.8;
-      if (taunt) w *= 1 + rank * taunt * 1.4;
-      // A long cast is rewarded (Casper 9 Nov): out past the island, rare fish bite far more and the
-      // commons thin out. 0 near shore, 1 at ~60 m from the island's heart.
-      const far = THREE.MathUtils.smoothstep(Math.hypot(lure.x, lure.z), 20, 60);
-      if (far) w *= rank === 0 ? 1 - 0.6 * far : 1 + rank * far * 1.6;
-      // A treasure chest's lucky charm (treasure.js): rare fish come to the lure for a few casts.
-      if (state.profile?.charm?.kind === 'rare' && state.profile.charm.casts > 0) w *= 1 + rank * 2;
-      // The season (world/seasons.js): the Autumn Run pulls rare fish in, Winter Storms the monsters.
-      const fx = state.world.season?.effects;
-      if (fx?.rare && rank >= 2 && rank < 6) w *= 1 + fx.rare;
-      if (fx?.monster && rank >= 6) w *= fx.monster;
-      // Variety: species you just caught bite less, ones missing from your Fishdex bite more.
-      const recent = recentCatches.filter((id) => id === f.id).length;
-      if (recent) w *= Math.pow(0.45, recent);
-      if (!state.profile?.fishdex?.[f.id]) w *= 1.6;
-      // Lucky streak from Great/Perfect fights: rarer species bite more often.
-      const luck = state.world.luck || 0;
-      if (luck) { const st = masteryConfig(state).streak; w *= 1 + rank * luck * (st.rareWeight + (lure.perfect ? st.perfectCastWeight : 0)); }
-      candidates.push({ f, w: Math.max(0.01, w) });
-    }
-    if (!candidates.length) return null;
-    let total = candidates.reduce((s, c) => s + c.w, 0);
-    let r = Math.random() * total;
-    for (const c of candidates) { r -= c.w; if (r <= 0) return c.f; }
-    return candidates[0].f;
+  function updateEngaged(f, dt) {
+    if (!lure) { setState(f, 'wander', rand(2, 4)); engaged = null; return; }
+    bites.swim(f, lure, dt);
   }
 
   function updateVisual(f, dt) {
@@ -591,18 +453,10 @@ export function createFishSystem({ state, island, water, splashes, events, under
     populationTimer -= dt;
     if (authority && populationTimer <= 0) { populationTimer = 0.7; maintainPopulation(); }
 
-    if (authority && lure && !engaged) {
-      engageTimer -= dt;
-      if (engageTimer <= 0) {
-        const f = pickEngager();
-        if (f) {
-          engaged = f;
-          f.wander = null;
-          setState(f, 'approach');
-          if (f.air) { f.air = null; f.airY = 0; }
-        }
-        engageTimer = rand(1.2, 2.4);
-      }
+    if (lure) {
+      lure.t += dt;
+      // Something scared or took the fish on its way: another comes at once.
+      if (authority && !engaged) { const f = bites.begin(lure); if (f) engage(f); }
     }
 
     for (let i = fish.length - 1; i >= 0; i--) {
@@ -627,7 +481,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
       } else if (!f.controlled) {
         f.stranded = 0;
         if (f.air) updateAir(f, dt);
-        else if (f === engaged) updateEngaged(f, dt);
+        else if (f === engaged) { updateEngaged(f, dt); }
         else if (f.state === 'flee' || f.state === 'leave') {
           f.speed += (3.4 - f.speed) * (1 - Math.exp(-5 * dt));
           f.swim.set('run');
@@ -635,7 +489,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
           if (f.timer <= 0) { setState(f, 'wander', rand(2, 4)); f.wander = null; }
         } else updateWander(f, dt);
         if (!f.air) f.airY = 0;
-        advance(f, dt);
+        if (f !== engaged || f.state !== 'bite') advance(f, dt);
         if (!f.air && f.state === 'wander' && Math.random() < dt * 0.02) f.depthTarget = depthFor(f, f.pos.x, f.pos.z);
       }
       updateVisual(f, dt);
@@ -715,10 +569,9 @@ export function createFishSystem({ state, island, water, splashes, events, under
         return true;
       }
       if (!lure) return false;
-      if (engaged && engaged !== f && !engaged.controlled) setState(engaged, 'wander', 2);
-      engaged = f;
+      engage(f, 'strike');
       f.fade = 1;
-      setState(f, 'strike', 0);
+      lure.strikeAt = lure.t + 0.4;
       return true;
     },
     setRemoteTarget(e) { if (e && typeof e.uid === 'number') netTargets.set(e.uid, e); },
@@ -732,40 +585,16 @@ export function createFishSystem({ state, island, water, splashes, events, under
         if (engaged && !engaged.controlled) { setState(engaged, 'wander', 2); engaged = null; }
         return;
       }
-      engageTimer = rand(0.8, 2.8) * (l.perfect ? 0.55 : 1) / Math.max(0.5, l.attraction || 1);
-      // A splash right on top of shy fish scares them off.
-      for (const f of fish) {
-        const d = Math.hypot(f.pos.x - l.x, f.pos.z - l.z);
-        if (!f.controlled && d < f.personality.spook) flee(f, l.x, l.z);
-      }
+      l.t = 0;
+      l.strikeAt = 3;
+      if (authority) { const f = bites.begin(l); if (f) engage(f); }
     },
     moveLure(x, z) { if (lure) { lure.x = x; lure.z = z; } },
-    // Tap during the wait: hook a biting fish, or spook one that is only inspecting.
-    /**
-     * The player twitched the lure (taunting). good = on the beat. A good twitch makes a curious fish
-     * commit sooner; a sloppy or frantic one can spook it. Returns 'spooked' | 'teased' | 'none'.
-     */
-    twitch(good, frantic = false) {
-      if (!lure) return 'none';
-      water.addRipple(lure.x, lure.z, good ? 0.45 : 0.3);
-      const f = engaged;
-      if (!f || f.controlled) return 'none';
-      if (['approach', 'inspect', 'nibble'].includes(f.state)) {
-        const spook = frantic ? 0.7 : good ? 0 : 0.3 * (f.personality.spook || 1);
-        if (Math.random() < spook) {
-          events.emit('fish:lost', { fishId: f.id, variant: f.variant, reason: 'spooked' });
-          flee(f, lure.x, lure.z);
-          engageTimer = rand(2, 3.5);
-          return 'spooked';
-        }
-        if (good) {
-          // Teased into it: fewer nibbles, it goes for the strike.
-          if (f.state === 'nibble') f.nibblesLeft = Math.max(0, (f.nibblesLeft || 0) - 1);
-          else f.timer = Math.min(f.timer, 0.3);
-          return 'teased';
-        }
-      }
-      return 'none';
+    /** A tap while you wait twitches the lure: the fish comes a little sooner. */
+    twitch() {
+      if (!lure) return;
+      water.addRipple(lure.x, lure.z, 0.4);
+      if (lure.strikeAt - lure.t > 0.7) lure.strikeAt -= 0.25;
     },
     /** Where the player is looking (camera target), for spawn placement near them. */
     setViewer(x, z) { viewer.x = x; viewer.z = z; viewer.set = true; },
@@ -789,47 +618,14 @@ export function createFishSystem({ state, island, water, splashes, events, under
       }
       return makeFish(id, { x, z, area }, null, variant);
     },
-    /** A full taunt can call something rare in from further out (once per cast). */
-    summonRare(minRank = 2) {
-      if (!lure) return null;
-      const hour = lighting.hour;
-      const ids = rosterFor(state, state.world.islandId).filter((id) => {
-        const info = fishInfo(state, id);
-        const r = TIER_RANK[info.tier] ?? 0;
-        return r >= minRank && info.tier !== 'boss' && info.behaviour && timeAllows(info.time, hour);
-      });
-      if (!ids.length) return null;
-      const id = ids[Math.floor(Math.random() * ids.length)];
-      for (let i = 0; i < 12; i++) {
-        const a = Math.random() * Math.PI * 2, r = rand(5, 8);
-        const x = lure.x + Math.sin(a) * r, z = lure.z + Math.cos(a) * r;
-        if (island.waterDepthAt(x, z) > 1.5) {
-          const f = makeFish(id, { x, z, area: { x, z, r: 4 } });
-          if (engaged && !engaged.controlled) { setState(engaged, 'wander', 2); }
-          engaged = f;
-          setState(f, 'approach');
-          return f;
-        }
-      }
-      return null;
-    },
     tryHook() {
       const f = engaged;
-      if (!f) return { result: 'none' };
-      if (f.state === 'bite') return { result: 'hooked', fish: f };
-      if (['approach', 'inspect', 'nibble', 'strike'].includes(f.state)) {
-        events.emit('hook:result', { fishId: f.id, success: false });
-        events.emit('fish:lost', { fishId: f.id, variant: f.variant, reason: 'spooked' });
-        if (lure) flee(f, lure.x, lure.z);
-        engageTimer = rand(2.5, 4);
-        return { result: 'spooked', fish: f };
-      }
-      return { result: 'none' };
+      return f && f.state === 'bite' ? { result: 'hooked', fish: f } : { result: 'none' };
     },
     biteProgress() {
       const f = engaged;
       if (!f || f.state !== 'bite') return null;
-      return { fish: f, remaining: f.timer, window: f.biteWindow };
+      return { fish: f, remaining: Math.max(0, f.timer), window: f.biteWindow };
     },
     take(f) {
       f.controlled = true;
@@ -869,27 +665,25 @@ export function createFishSystem({ state, island, water, splashes, events, under
       return fish.filter((f) => Math.hypot(f.pos.x - x, f.pos.z - z) < r + f.length * 0.3).length;
     },
     // Debug helpers
-    spawn(id, x, z, variant) {
+    spawn(id, x, z, variant, sizeU) {
       const info = fishInfo(state, id);
       if (!info.behaviour) return null;
       if (x === undefined || x === null) return makeFish(id, null, null, variant);
-      return makeFish(id, { x, z, area: { x, z, r: 4 } }, null, variant);
+      return makeFish(id, { x, z, area: { x, z, r: 4 } }, null, variant, null, sizeU);
     },
     remove: removeFish,
     forceBite(id, variant) {
       if (!lure) return null;
       let f = engaged;
       if (!f || (id && f.id !== id)) {
-        if (f && !f.controlled) setState(f, 'wander', 2);
         f = (!variant && fish.find((c) => (!id || c.id === id) && !c.controlled && !c.air))
           || makeFish(id || 'driftback', { x: lure.x + 1.5, z: lure.z + 1.0, area: { x: lure.x, z: lure.z, r: 4 } }, null, variant);
         if (!f) return null;
       }
-      engaged = f;
+      engage(f, 'strike');
       f.pos.set(lure.x + 0.6, 0, lure.z + 0.4);
-      f.heading = Math.atan2(lure.x - f.pos.x, lure.z - f.pos.z);
       f.fade = 1;
-      setState(f, 'strike', 0);
+      lure.strikeAt = lure.t + 0.15;
       return f;
     },
     clear() { for (const f of [...fish]) removeFish(f); },

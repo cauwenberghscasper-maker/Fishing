@@ -1,77 +1,109 @@
 {
-  "_about": "Agent A. Predators in the fight: a bigger fish strikes the fish on your line. If it gets hooked too you fight both (double catch); very rarely a third, bigger fish swallows the lot (triple catch). Haul the small fish in before the hunter arrives to save it. All tuning lives here. 'wading': wade past the shallows to cast further, but bigger fish stalk you there; get back to the shallows before one arrives or it knocks you back and snatches a fish from your basket.",
-  "chance": 0.05,
-  "perfectCastMult": 1.35,
-  "after": [2.5, 7.0],
-  "minStamina": 0.18,
-  "protectedTiers": ["big", "boss", "legendary"],
-  "stalk": {
-    "startDistance": [5.5, 8.5],
-    "searchRadius": 16,
-    "speed": 4.2,
-    "sprint": 7.5,
-    "maxTime": 3.2
-  },
-  "strike": {
-    "tensionSpike": 0.32,
-    "stealChance": 0.3,
-    "slowmo": 0.4,
-    "shake": 0.5
-  },
-  "load": {
-    "pullShare": 0.8,
-    "staminaShare": 1.0,
-    "learnMoves": true
-  },
-  "triple": {
-    "chance": 0.15,
-    "after": [2.0, 5.0]
-  },
-  "food": {
-    "knotted_needlefish": {
-      "eats": ["glasswing_sardine"],
-      "weight": 0.9
+  "_about": "The food chain (who eats whom), the chain's difficulty table, and the wading danger. 'wading': wade past the shallows to cast further, but bigger fish stalk you there; get back to the shallows before one arrives or it knocks you back and snatches a fish from your basket.",
+  "chain": {
+    "_about": "THE CHAIN (src/fishing/chain.js, balance.js). Everything that decides how a chain plays is here. links[n-1] = the fight with n fish on the line. Odds per link: node src/fishing/sim/chain-sim.mjs",
+    "links": [
+      {"mult": 1, "secs": 3.6, "calm": 0.28, "hot": 0.8, "snap": 2.0, "every": [2.4, 3.6], "tell": 0.75, "special": 0, "extras": 0},
+      {"mult": 2, "secs": 5.0, "calm": 0.36, "hot": 1.35, "snap": 0.95, "every": [2.0, 3.1], "tell": 0.6, "special": 0.3, "extras": 0},
+      {"mult": 4, "secs": 6.6, "calm": 0.5, "hot": 2.4, "snap": 0.55, "every": [1.7, 2.6], "tell": 0.45, "special": 0.5, "extras": 0.2},
+      {"mult": 8, "secs": 7.8, "calm": 0.65, "hot": 3.9, "snap": 0.36, "every": [1.5, 2.3], "tell": 0.36, "special": 0.65, "extras": 0.3},
+      {"mult": 16, "secs": 9.5, "calm": 0.8, "hot": 5.4, "snap": 0.28, "every": [1.3, 2.1], "tell": 0.31, "special": 0.8, "extras": 0.35}
+    ],
+    "_links": "mult = what the whole catch is multiplied by. secs = seconds of good reeling to beat it. calm / hot = tension per second while you reel through quiet water / through a run. snap = seconds of reeling in the red before the line goes (letting go always saves it). every = seconds between runs. tell = warning before a run. special = share of runs that are the species' own move. extras = chance of a pump/hold/snag minigame or a surge.",
+    "gear": {"rod": 0.45, "line": 0.35, "reel": 0.2, "rate": 0.85, "secs": 0.55, "snap": 0.6},
+    "_gear": "grip = weighted rodPower, lineStrength and reelSpeed (starter = 1). Tension rates are divided by grip^rate, secs by grip^secs, snap multiplied by grip^snap.",
+    "startLevel": {"common": 1, "uncommon": 1, "rare": 2, "epic": 3, "big": 3, "boss": 4, "legendary": 4, "monster": 5},
+    "_startLevel": "A big first fish already fights like a deeper link; the multiplier still counts the fish.",
+    "underRated": {"power": 0.3, "max": 2.0},
+    "_underRated": "A sea monster on a rod below its minRating: grip is divided by (minRating/rating)^power, at most max.",
+    "choice": {"seconds": 3.2, "introSeconds": 6},
+    "save": {"minCount": 2, "timeout": 12, "heldTimeout": 120, "tension": 0.5},
+    "consolation": {"share": 0.1, "min": 2},
+    "next": {
+      "grow": [1.22, 1.7, 3.2],
+      "tiers": [null, {"common": 2, "uncommon": 6, "rare": 1}, {"uncommon": 2, "rare": 6, "epic": 1}, {"rare": 2, "epic": 5, "big": 5, "legendary": 0.4}, {"epic": 1, "big": 2, "legendary": 1, "monster": 6}]
     },
-    "driftback": {
-      "eats": ["glasswing_sardine", "shellback_blenny", "knotted_needlefish"],
+    "_next": "The next fish is always at least grow[0] x the length of the one before (sized up, or a giant of its kind), ideally grow[1], and never more than grow[2] unless nothing else fits. tiers = weights per link.",
+    "bite": {
+      "seconds": [2.0, 3.4],
+      "first": 1.2,
+      "summon": [3.5, 5.5],
+      "hookWindow": 0.9,
+      "tiers": {"common": 100, "uncommon": 42, "rare": 14, "epic": 5, "big": 3, "legendary": 1, "monster": 0},
+      "monsterAtRating": 4
+    },
+    "_bite": "A bite always comes within seconds[1] of the splash. tiers = how often each tier is the first fish (far casts, perfect casts and luck lean to the rare ones). monsterAtRating = weight of a monster your rod is rated for.",
+    "intro": {
+      "firstFish": "glasswing_sardine",
+      "second": ["signalflag_tuna", "bellows_grouper"],
+      "tease": {"after": 30, "latest": 70, "fish": "mossneck", "seconds": 3.4}
+    },
+    "_intro": "First session only: the first cast bites at once and cannot fail, the first double cannot fail, then a monster takes the bait and lets go (costs nothing)."
+  },
+  "_food": "eats: species it may take off your line ('*' = anything smaller). Size decides the rest (chain.next.grow).",
+  "food": {
+    "spindrift_flyingfish": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse"],
       "weight": 1
     },
-    "compass_flounder": {
-      "eats": ["glasswing_sardine", "shellback_blenny"],
-      "weight": 0.8
+    "chartline_mackerel": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse", "seaglass_puffer", "lampfin_gurnard"],
+      "weight": 1
     },
-    "lampfin_gurnard": {
-      "eats": ["glasswing_sardine", "shellback_blenny", "knotted_needlefish"],
-      "weight": 0.9
+    "inkwell_cuttlefin": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "bottlepost_wrasse", "seaglass_puffer", "lampfin_gurnard", "knotted_needlefish"],
+      "weight": 1
     },
-    "kelp_wraith": {
-      "eats": ["glasswing_sardine", "shellback_blenny", "driftback", "knotted_needlefish", "sailcloth_ray", "saltcrust_sole"],
+    "bottlepost_wrasse": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "seaglass_puffer", "lampfin_gurnard", "knotted_needlefish", "compass_flounder", "sailcloth_ray", "weathervane_gar", "reefbeak_parrotfish", "driftback"],
       "weight": 1
     },
     "seaglass_puffer": {
-      "eats": ["shellback_blenny"],
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse", "lampfin_gurnard", "knotted_needlefish", "compass_flounder", "sailcloth_ray", "weathervane_gar", "reefbeak_parrotfish", "driftback", "oyster_hoarder", "signalflag_tuna", "bellows_grouper"],
       "weight": 0.6
     },
-    "oyster_hoarder": {
-      "eats": ["shellback_blenny", "compass_flounder", "sailcloth_ray", "saltcrust_sole"],
-      "weight": 0.5
+    "lampfin_gurnard": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse", "seaglass_puffer", "knotted_needlefish", "compass_flounder", "sailcloth_ray", "weathervane_gar", "reefbeak_parrotfish", "driftback", "oyster_hoarder", "signalflag_tuna", "bellows_grouper"],
+      "weight": 0.9
     },
-    "moonwake_ribbonfish": {
-      "eats": ["glasswing_sardine", "knotted_needlefish", "driftback", "bottlepost_wrasse"],
-      "weight": 0.2
+    "knotted_needlefish": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse", "seaglass_puffer", "lampfin_gurnard", "compass_flounder", "sailcloth_ray", "weathervane_gar", "reefbeak_parrotfish", "driftback", "oyster_hoarder", "signalflag_tuna", "bellows_grouper"],
+      "weight": 0.9
     },
-    "old_mooring": {
-      "eats": ["glasswing_sardine", "driftback", "compass_flounder", "shellback_blenny", "kelp_wraith", "seaglass_puffer", "sailcloth_ray", "knotted_needlefish", "lampfin_gurnard", "oyster_hoarder", "bottlepost_wrasse", "saltcrust_sole"],
-      "weight": 0.25
+    "compass_flounder": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse", "seaglass_puffer", "lampfin_gurnard", "knotted_needlefish", "sailcloth_ray", "weathervane_gar", "reefbeak_parrotfish", "driftback", "oyster_hoarder", "signalflag_tuna", "bellows_grouper"],
+      "weight": 0.8
     },
-    "signalflag_tuna": {
-      "eats": ["spindrift_flyingfish", "glasswing_sardine", "knotted_needlefish"],
-      "weight": 1.0
+    "sailcloth_ray": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse", "seaglass_puffer", "lampfin_gurnard", "knotted_needlefish", "compass_flounder", "weathervane_gar", "reefbeak_parrotfish", "driftback", "oyster_hoarder", "signalflag_tuna", "bellows_grouper"],
+      "weight": 1
     },
-    "rigging_shark": {
-      "eats": ["spindrift_flyingfish", "signalflag_tuna", "driftback", "kelp_wraith", "sailcloth_ray", "bottlepost_wrasse"],
-      "weight": 0.5
-    }
+    "weathervane_gar": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse", "seaglass_puffer", "lampfin_gurnard", "knotted_needlefish", "compass_flounder", "sailcloth_ray", "reefbeak_parrotfish", "driftback", "oyster_hoarder", "signalflag_tuna", "bellows_grouper"],
+      "weight": 1
+    },
+    "reefbeak_parrotfish": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse", "seaglass_puffer", "lampfin_gurnard", "knotted_needlefish", "compass_flounder", "sailcloth_ray", "weathervane_gar", "driftback", "oyster_hoarder", "signalflag_tuna", "bellows_grouper"],
+      "weight": 1
+    },
+    "driftback": {
+      "eats": ["shingle_skipper", "tallow_candlefish", "barnacle_rockling", "shellback_blenny", "spindrift_flyingfish", "glasswing_sardine", "chartline_mackerel", "glassfloat_jelly", "saltcrust_sole", "inkwell_cuttlefin", "bottlepost_wrasse", "seaglass_puffer", "lampfin_gurnard", "knotted_needlefish", "compass_flounder", "sailcloth_ray", "weathervane_gar", "reefbeak_parrotfish", "oyster_hoarder", "signalflag_tuna", "bellows_grouper"],
+      "weight": 1
+    },
+    "oyster_hoarder": {"eats": ["*"], "weight": 0.5},
+    "signalflag_tuna": {"eats": ["*"], "weight": 1.0},
+    "bellows_grouper": {"eats": ["*"], "weight": 1},
+    "keelback_sawfish": {"eats": ["*"], "weight": 1},
+    "kelp_wraith": {"eats": ["*"], "weight": 1},
+    "hullback_sunfish": {"eats": ["*"], "weight": 1},
+    "golden_eel": {"eats": ["*"], "weight": 1},
+    "diamond_coelacanth": {"eats": ["*"], "weight": 1},
+    "moonwake_ribbonfish": {"eats": ["*"], "weight": 0.6},
+    "rigging_shark": {"eats": ["*"], "weight": 0.5},
+    "old_mooring": {"eats": ["*"], "weight": 0.6},
+    "mossneck": {"eats": ["*"], "weight": 1},
+    "anchorjaw_leviathan": {"eats": ["*"], "weight": 1},
+    "drowned_lighthouse": {"eats": ["*"], "weight": 1}
   },
   "wading": {
     "safeDepth": 0.45,
@@ -79,12 +111,7 @@
     "chancePerSecond": 0.22,
     "maxDepth": 1.0,
     "cooldown": [10, 18],
-    "stalk": {
-      "startDistance": [6, 8],
-      "speed": 3.2,
-      "sprint": 7.5,
-      "time": 2.8
-    },
+    "stalk": {"startDistance": [6, 8], "speed": 3.2, "sprint": 7.5, "time": 2.8},
     "knockback": 2.4,
     "stealFish": true,
     "hunters": ["kelp_wraith", "lampfin_gurnard", "oyster_hoarder", "seaglass_puffer", "moonwake_ribbonfish", "old_mooring", "signalflag_tuna", "rigging_shark"]

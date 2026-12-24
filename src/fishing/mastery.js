@@ -43,7 +43,7 @@ export function createMastery({ state, fight, hooks }) {
   function update(dt, input) {
     const s = fight.state;
     t += dt;
-    if (!s.landing) {
+    if (s.status === 'fighting') {
       const reeling = input.reeling;
       const inBand = s.tension >= cfg.band[0] && s.tension <= cfg.band[1];
       if (reeling && inBand) value += cfg.gain.zone * dt + cfg.gain.steer * Math.max(0, s.good) * dt;

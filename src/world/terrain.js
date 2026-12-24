@@ -1,6 +1,7 @@
 // Island heightfield + painted terrain shader (sand, wet sand, grass, columnar basalt, seabed).
 import * as THREE from 'three';
 import { GLSL_NOISE } from './glslNoise.js';
+import { createChunks } from './terrainChunks.js';
 
 const SHORE = 0.16; // height of a shape's edge above the water line
 
@@ -66,13 +67,16 @@ export function createHeightFunction(layout, activePlots = null) {
     let h = -Infinity;
     let rough = 0;
     let rock = 0;
+    const coast = (valueNoise(x * 0.55 + 7.3, z * 0.55 + 2.1) - 0.5) * 1.5 + (valueNoise(x * 1.6, z * 1.6 + 9) - 0.5) * 0.35;
     for (const sh of shapes) {
       const dx = x - sh.x, dz = z - sh.z;
       const lx = dx * sh.c + dz * sh.s;
       const lz = -dx * sh.s + dz * sh.c;
       const dist = Math.hypot(lx, lz);
       const r = Math.hypot(lx / sh.rx, lz / sh.rz);
-      const d = r > 1e-5 ? dist - dist / r : -Math.min(sh.rx, sh.rz); // metres outside the edge
+      let d = r > 1e-5 ? dist - dist / r : -Math.min(sh.rx, sh.rz); // metres outside the edge
+      // A coast with little bays and points instead of a drawn oval (only near the edge, only on land).
+      if (sh.top > 0 && d > -2.5 && d < 3) d += coast * (1 - Math.abs(d - 0.25) / 2.75);
       let hs;
       let t = 0;
       const shore = Math.min(SHORE, sh.top); // underwater shelves stay underwater at their edge
@@ -193,27 +197,37 @@ export function createTerrain(layout, palette, activePlots = null) {
           float fine = vnoise(p.xz * 3.7);
 
           // Sand: warm gold, wind ripples, darker wet band that follows the wash.
-          vec3 sand = uSandDry * (0.9 + 0.16 * big + 0.04 * fine);
+          vec3 sand = uSandDry * (0.96 + 0.14 * big + 0.05 * fine);
+          // Paler crests, warmer hollows, a scatter of shell grit: a beach, not a disc.
+          sand = mix(sand, vec3(1.0, 0.9, 0.7), smoothstep(0.1, 0.6, mid) * 0.32);
+          sand = mix(sand, sand * vec3(0.93, 0.8, 0.66), smoothstep(-0.05, -0.55, mid) * 0.5);
+          float grit = hash12(floor(p.xz * 26.0));
+          sand *= 1.0 + (step(0.985, grit) * 0.3 - step(grit, 0.02) * 0.22) * smoothstep(0.3, 0.5, p.y);
           float rip = sin(dot(p.xz, vec2(0.62, 0.78)) * 5.5 + mid * 7.0);
           float ripMask = smoothstep(0.2, 0.9, p.y) * 0.9;
           sand = mix(sand, sand * vec3(1.12, 1.08, 0.98), smoothstep(0.55, 1.0, rip) * ripMask * 0.6);
           sand = mix(sand, sand * vec3(0.86, 0.84, 0.86), smoothstep(-0.55, -1.0, rip) * ripMask * 0.5);
           float wash = 0.26 + 0.1 * sin(uTime * 0.55 + mid * 2.5) + 0.05 * sin(uTime * 1.3 + p.x * 0.3);
           float wet = 1.0 - smoothstep(wash, wash + 0.32, p.y);
-          sand = mix(sand, uSandWet * (0.9 + 0.2 * fine), wet * 0.9);
+          sand = mix(sand, uSandWet * (0.92 + 0.16 * fine), wet * 0.8);
+          // A drying line of foam and tiny shells where the last wave stopped.
+          float tide = smoothstep(0.05, 0.0, abs(p.y - 0.47 - 0.05 * mid)) * smoothstep(0.45, 0.8, vnoise(p.xz * 7.0));
+          sand = mix(sand, vec3(1.0, 0.95, 0.84), tide * 0.55);
           float under = smoothstep(0.05, -1.2, p.y);
           sand = mix(sand, uSandUnder * (0.95 + 0.08 * mid), under);
 
           // Grass: tops of cliffs and headlands, a few tufts at the back of the beach.
           float grassH = smoothstep(1.15, 1.9, p.y + mid * 0.7) * (1.0 - smoothstep(0.32, 0.55, slope));
-          float grassMask = grassH;
+          // Dune grass on the higher sand, in soft-edged patches.
+          float dune = smoothstep(0.62, 0.8, p.y + mid * 0.16) * smoothstep(-0.06, 0.16, big + mid * 0.8 + fine * 0.12 + (p.y - 0.8) * 1.4) * (1.0 - smoothstep(0.3, 0.5, slope));
+          float grassMask = max(grassH, dune * 0.92);
           vec3 grass = mix(uGrassDark, uGrass, 0.55 + 0.45 * mid);
           grass = mix(grass, uGrassTip, smoothstep(0.2, 0.8, fine * 0.6 + big * 0.5 + 0.2));
 
           // Rock: steep faces and rocky shapes.
           float rockMask = smoothstep(0.42, 0.62, slope + (vRock - 0.5) * 0.35 + mid * 0.08);
           rockMask = max(rockMask, smoothstep(0.55, 0.9, vRock) * smoothstep(0.3, 0.5, slope + fine * 0.15));
-          float cols = basalt(p);
+          float cols = rockMask > 0.01 && p.y > -5.0 ? basalt(p) : 1.0;
           vec3 rock = mix(uRock, uRockLight, 0.25 + 0.35 * big + 0.2 * fine);
           rock *= 0.55 + 0.45 * cols;
           float ledge = smoothstep(0.55, 0.85, nrm.y) * smoothstep(0.2, 0.7, mid + 0.4);
@@ -230,9 +244,8 @@ export function createTerrain(layout, palette, activePlots = null) {
         roughnessFactor = terrainRough;`);
   };
 
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.receiveShadow = true;
-  mesh.castShadow = true;
+  const chunks = createChunks(geo, material, seg);
+  const mesh = chunks.group;
   mesh.name = 'terrain';
   // The open sea floor beyond the island's terrain (Casper 9 Nov: "map should be really big, up to
   // 6 km"; nothing may sit "outside the map"): a 6 km ring at the depth of the terrain's edge,
@@ -293,8 +306,10 @@ export function createTerrain(layout, palette, activePlots = null) {
     pos.needsUpdate = true;
     geo.attributes.aRock.needsUpdate = true;
     geo.attributes.aDelta.needsUpdate = true;
+    geo.setIndex(chunks.fullIndex);
     geo.computeVertexNormals();
-    geo.computeBoundingSphere();
+    geo.setIndex(null);
+    chunks.refresh();
     uniforms.uGrow.value = animate ? 0 : 1;
     return {
       // Only the newest plot set may land: two rises finishing in the same frame must not let the

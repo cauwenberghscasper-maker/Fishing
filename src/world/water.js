@@ -14,7 +14,7 @@ const vertexShader = /* glsl */`
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
     float sw = sin(wp.x * 0.31 + uTime * 0.8) * 0.55 + sin(wp.z * 0.24 - uTime * 0.62 + wp.x * 0.12) * 0.45;
-    wp.y += sw * uSwell;
+    wp.y += sw * uSwell * (1.0 - smoothstep(66.0, 78.0, max(abs(wp.x), abs(wp.z))));
     vWorldPos = wp.xyz;
     vec4 mvPosition = viewMatrix * wp;
     gl_Position = projectionMatrix * mvPosition;
@@ -33,8 +33,11 @@ const fragmentShader = /* glsl */`
   uniform vec3 uShallow, uMid, uDeep, uAbyss, uFoam, uSkyHorizon, uSkyZenith;
   uniform vec3 uSunDir, uSunColor;
   uniform float uLight;
+  uniform vec3 uTone;   // colour of the light in the water (white by day, moon blue at night)
   uniform float uRefract;
   uniform vec4 uRipples[${MAX_RIPPLES}];
+  uniform int uRippleCount;
+  uniform int uTintCount;
   // Fishing grounds (src/fishing/grounds.js): soft circles that tint the sea's colour (x, z, radius, strength).
   uniform vec4 uTintArea[8];
   uniform vec3 uTintColor[8];
@@ -63,8 +66,8 @@ const fragmentShader = /* glsl */`
     // Ripple rings (splashes, nibbles, wakes): x, z, start time, strength.
     float ringFoam = 0.0;
     for (int i = 0; i < ${MAX_RIPPLES}; i++) {
+      if (i >= uRippleCount) break;
       vec4 r = uRipples[i];
-      if (r.w <= 0.0) continue;
       float age = uTime - r.z;
       if (age < 0.0 || age > 3.0) continue;
       vec2 d = p - r.xy;
@@ -105,19 +108,31 @@ const fragmentShader = /* glsl */`
     float cBand = smoothstep(0.05, 0.6, rDepth) * (1.0 - smoothstep(1.2, 4.0, rDepth));
     refr += uSunColor * caustic * cBand * 0.11 * uLight;
 
+    // Seen from low over the sea, far shoals melt into open water; you find them when you get there.
+    rDepth = mix(rDepth, max(rDepth, 9.0), smoothstep(26.0, 52.0, camDist));
+
     // Absorption (red goes first: emerald-teal like the key art) and in-scatter colour by depth.
     vec3 trans = exp(-vec3(0.95, 0.3, 0.36) * rThick);
     vec3 scatter = mix(uShallow, uMid, smoothstep(0.25, 2.6, rDepth));
     scatter = mix(scatter, uDeep, smoothstep(2.2, 7.5, rDepth));
     scatter = mix(scatter, uAbyss, smoothstep(7.0, 18.0, rDepth));
     for (int i = 0; i < 8; i++) {
+      if (i >= uTintCount) break;
       vec4 a = uTintArea[i];
-      if (a.w <= 0.0) continue;
       float k = (1.0 - smoothstep(a.z * 0.55, a.z, distance(vWorldPos.xz, a.xy))) * a.w;
       scatter = mix(scatter, uTintColor[i] * (0.75 + 0.25 * smoothstep(0.0, 6.0, rDepth)), k);
     }
-    scatter *= uLight;
+    scatter *= uLight * uTone;
     vec3 col = refr * trans + scatter * (1.0 - trans);
+
+    // Painted light: a slow net of bright lines and broad soft swells, so open water never lies flat.
+    vec2 lace = p * 0.1 + vec2(uTime * 0.011, -uTime * 0.007) + nxy * 0.035;
+    float net = texture2D(uCaustic, lace).r * smoothstep(0.35, 0.75, texture2D(uNormalMap, p * 0.021 - uTime * 0.003).a);
+    float swell = texture2D(uNormalMap, p * 0.012 + vec2(uTime * 0.004, uTime * 0.0025)).a;
+    float nearSea = smoothstep(0.5, 2.4, rDepth) * (1.0 - smoothstep(18.0, 44.0, camDist));
+    col *= 1.0 + (swell - 0.5) * 0.34 * nearSea;
+    col += uShallow * uTone * uLight * smoothstep(0.25, 0.9, net) * 0.2 * nearSea;
+    col *= 1.0 + dot(N.xz, vec2(-0.55, -0.8)) * 0.5 * nearSea;
 
     // Sky reflection (fresnel) and a restrained, painterly sun glint.
     float NdotV = max(dot(N, V), 0.0);
@@ -127,7 +142,9 @@ const fragmentShader = /* glsl */`
     col = mix(col, sky, clamp(fres * 0.45, 0.0, 0.35));
     vec3 H = normalize(uSunDir + V);
     float spec = pow(max(dot(N, H), 0.0), 180.0);
-    col += uSunColor * (smoothstep(0.25, 0.85, spec) * 2.2 + spec * 0.4) * uLight;
+    // Close by, one glint would cover half a phone: keep the glitter for the distance.
+    float glint = (smoothstep(0.25, 0.85, spec) * 2.2 + spec * 0.4) * smoothstep(9.0, 24.0, camDist);
+    col += uSunColor * glint * uLight;
 
     // Shoreline: solid contact foam, then white wash lines rolling in over the shallows.
     float contact = 1.0 - smoothstep(0.01, 0.07 + foamNoise * 0.09, vDepth);
@@ -149,7 +166,7 @@ export function createWater({ palette, sceneTarget, camera }) {
   const normalMap = createWaterNormalTexture(256);
   const causticMap = createCausticTexture(256, 9);
   const ripples = Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(0, 0, -100, 0));
-  let rippleCursor = 0;
+  let live = 0;      // rings in use: ripples[0 .. live - 1]
   const w = palette.water;
 
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
@@ -172,8 +189,11 @@ export function createWater({ palette, sceneTarget, camera }) {
     uSunDir: { value: new THREE.Vector3(0, 1, 0) },
     uSunColor: { value: new THREE.Color(1, 1, 1) },
     uLight: { value: 1 },
+    uTone: { value: new THREE.Color(1, 1, 1) },
     uRefract: { value: 0.022 },
     uRipples: { value: ripples },
+    uRippleCount: { value: 0 },
+    uTintCount: { value: 0 },
     uTintArea: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 1, 0)) },
     uTintColor: { value: Array.from({ length: 8 }, () => new THREE.Color(0, 0, 0)) },
   }]);
@@ -195,7 +215,8 @@ export function createWater({ palette, sceneTarget, camera }) {
     depthWrite: false,
   });
 
-  const geo = new THREE.PlaneGeometry(420, 420, 210, 210);
+  const HALF = 80;   // the patch that swells; flat sea beyond it
+  const geo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, 64, 64);
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, material);
   mesh.name = 'water';
@@ -205,7 +226,7 @@ export function createWater({ palette, sceneTarget, camera }) {
   // with a square hole so the two never overlap. Fog hides its rim.
   {
     const s = new THREE.Shape([new THREE.Vector2(-3000, -3000), new THREE.Vector2(3000, -3000), new THREE.Vector2(3000, 3000), new THREE.Vector2(-3000, 3000)]);
-    s.holes.push(new THREE.Path([new THREE.Vector2(-210, -210), new THREE.Vector2(-210, 210), new THREE.Vector2(210, 210), new THREE.Vector2(210, -210)]));
+    s.holes.push(new THREE.Path([new THREE.Vector2(-HALF, -HALF), new THREE.Vector2(-HALF, HALF), new THREE.Vector2(HALF, HALF), new THREE.Vector2(HALF, -HALF)]));
     const skirtGeo = new THREE.ShapeGeometry(s);
     skirtGeo.rotateX(-Math.PI / 2);
     const skirt = new THREE.Mesh(skirtGeo, material);
@@ -220,26 +241,41 @@ export function createWater({ palette, sceneTarget, camera }) {
     uniforms,
     /** Tint the sea in up to 8 soft circles (fishing grounds). list: [{ x, z, r, color, strength }]. */
     setTints(list = []) {
+      uniforms.uTintCount.value = Math.min(8, list.length);
       for (let i = 0; i < 8; i++) {
         const t = list[i];
         if (t) { tintArea[i].set(t.x, t.z, t.r, t.strength ?? 0.6); tintColor[i].set(t.color); } else tintArea[i].w = 0;
       }
     },
     normalMap,
-    // strength ~0.3 (nibble) .. 1.5 (big splash)
+    // strength ~0.3 (nibble) .. 1.5 (big splash). Live rings sit at the front of the list, so the
+    // shader only looks at those.
     addRipple(x, z, strength = 1, delay = 0) {
-      const r = ripples[rippleCursor];
-      rippleCursor = (rippleCursor + 1) % MAX_RIPPLES;
-      r.set(x, z, uniforms.uTime.value + delay, strength);
+      if (strength <= 0) return;
+      let i = live;
+      if (live < MAX_RIPPLES) live++;
+      else { i = 0; for (let k = 1; k < live; k++) if (ripples[k].z < ripples[i].z) i = k; }
+      ripples[i].set(x, z, uniforms.uTime.value + delay, strength);
+      uniforms.uRippleCount.value = live;
     },
-    update(time, { sunDir, sunColor, light, pixelWidth, pixelHeight }) {
+    update(time, { sunDir, sunColor, light, pixelWidth, pixelHeight, horizon, zenith, tone }) {
       uniforms.uTime.value = time;
+      for (let i = live - 1; i >= 0; i--) {
+        if (time - ripples[i].z < 3) continue;
+        live--;
+        ripples[i].copy(ripples[live]);
+        ripples[live].w = 0;
+      }
+      uniforms.uRippleCount.value = live;
       uniforms.uResolution.value.set(pixelWidth, pixelHeight);
       uniforms.uProjInv.value.copy(camera.projectionMatrixInverse);
       uniforms.uCamWorld.value.copy(camera.matrixWorld);
       if (sunDir) uniforms.uSunDir.value.copy(sunDir);
       if (sunColor) uniforms.uSunColor.value.copy(sunColor);
       if (light !== undefined) uniforms.uLight.value = light;
+      if (tone) uniforms.uTone.value.copy(tone);
+      if (horizon) uniforms.uSkyHorizon.value.copy(horizon);
+      if (zenith) uniforms.uSkyZenith.value.copy(zenith);
     },
     // Height of the animated surface (the vertex swell), for floats and splashes.
     surfaceY(x, z, time = uniforms.uTime.value) {

@@ -1,17 +1,23 @@
 // Adaptive quality. Steps down bloom → shadows → resolution when frames are slow,
-// and climbs back carefully when there is headroom. `?quality=high|medium|low|lowest`
-// pins a level (screenshots, testing).
+// and climbs back carefully when there is headroom. Phones start on medium, PCs on high.
+// `?quality=high|medium|low|lowest` pins a level (screenshots, testing).
+// pixelRatio caps the pixels drawn: the water shader is the cost, and a phone screen hides the difference.
 export const QUALITY_LEVELS = [
-  { name: 'lowest', bloom: false, shadows: false, shadowMap: 1024, scale: 0.75 },
-  { name: 'low', bloom: false, shadows: false, shadowMap: 1024, scale: 1 },
-  { name: 'medium', bloom: false, shadows: true, shadowMap: 1536, scale: 1 },
-  { name: 'high', bloom: true, shadows: true, shadowMap: 2048, scale: 1 },
+  { name: 'lowest', bloom: false, shadows: false, shadowMap: 1024, pixelRatio: 0.7 },
+  { name: 'low', bloom: false, shadows: false, shadowMap: 1024, pixelRatio: 1 },
+  { name: 'medium', bloom: false, shadows: true, shadowMap: 1024, pixelRatio: 1.3 },
+  { name: 'high', bloom: true, shadows: true, shadowMap: 2048, pixelRatio: 1.6 },
 ];
+
+const MAX_FRAME_MS = 27;  // slower than ~37 fps on average: step down (the goal is a steady 30)
+const FAST_FRAME_MS = 15; // this quick for a while: try one step up
+
+const isPhone = () => matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600;
 
 export function createQuality({ pipeline, onChange }) {
   const pinnedName = new URLSearchParams(location.search).get('quality');
   const pinnedIndex = QUALITY_LEVELS.findIndex((q) => q.name === pinnedName);
-  let level = pinnedIndex >= 0 ? pinnedIndex : QUALITY_LEVELS.length - 1;
+  let level = pinnedIndex >= 0 ? pinnedIndex : isPhone() ? 2 : QUALITY_LEVELS.length - 1;
   let pinned = pinnedIndex >= 0;
 
   let windowTime = 0;
@@ -24,7 +30,7 @@ export function createQuality({ pipeline, onChange }) {
     const q = QUALITY_LEVELS[level];
     pipeline.setBloom(q.bloom);
     pipeline.setShadows(q.shadows, q.shadowMap);
-    pipeline.setResolutionScale(q.scale);
+    pipeline.setMaxPixelRatio(q.pixelRatio);
     onChange?.(q);
   }
 
@@ -47,6 +53,8 @@ export function createQuality({ pipeline, onChange }) {
       pinned = true;
       setLevel(i);
     },
+    /** Frames during loading or a cut scene say nothing about the phone: do not count them. */
+    hold(seconds) { warmup = Math.max(warmup, seconds); },
     update(realDt) {
       if (pinned || document.hidden) return;
       if (warmup > 0) { warmup -= realDt; return; }
@@ -55,10 +63,10 @@ export function createQuality({ pipeline, onChange }) {
       if (windowTime < 2) return;
       const avgMs = (windowTime / windowFrames) * 1000;
       windowTime = windowFrames = 0;
-      if (avgMs > 22 && level > 0) {
+      if (avgMs > MAX_FRAME_MS && level > 0) {
         setLevel(level - 1);
         goodStreak = 0;
-      } else if (avgMs < 13) {
+      } else if (avgMs < FAST_FRAME_MS) {
         goodStreak++;
         // Climbing back is slower each time so a borderline device does not oscillate.
         if (goodStreak >= 4 + climbs * 4 && level < QUALITY_LEVELS.length - 1) {

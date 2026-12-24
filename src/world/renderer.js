@@ -10,7 +10,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
-const MAX_PIXEL_RATIO = 1.6;
+const MAX_PIXEL_RATIO = 1.6; // the quality level lowers this (core/quality.js)
 
 class SplitScenePass extends Pass {
   constructor({ scene, camera, under, surface, sceneTarget }) {
@@ -176,11 +176,13 @@ export function createRenderPipeline({ canvas, scene, camera, under, surface }) 
 
   let width = 1;
   let height = 1;
-  let resolutionScale = 1;
+  let maxPixelRatio = MAX_PIXEL_RATIO;
   const listeners = new Set();
 
   function pixelRatio() {
-    return Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1) * resolutionScale;
+    // Below 1 it is a scale (a weak phone with a plain screen still draws fewer pixels).
+    const screenRatio = window.devicePixelRatio || 1;
+    return maxPixelRatio < 1 ? maxPixelRatio : Math.min(maxPixelRatio, screenRatio);
   }
 
   function resize() {
@@ -225,9 +227,9 @@ export function createRenderPipeline({ canvas, scene, camera, under, surface }) 
         }
       });
     },
-    setResolutionScale(s) {
-      if (s === resolutionScale) return;
-      resolutionScale = s;
+    setMaxPixelRatio(r) {
+      if (r === maxPixelRatio) return;
+      maxPixelRatio = r;
       resize();
     },
     render(dt) { composer.render(dt); },

@@ -1,21 +1,24 @@
 // Sun, sky fill and fog, with a time-of-day blend. Default: golden afternoon like the key art.
 import * as THREE from 'three';
 
-// hour, sun azimuth (rad, 0 = north, clockwise), elevation (rad), sun colour, sun intensity,
-// hemisphere sky/ground, water light level, fog colour.
-// Every hour stays readable on a phone (9b.8): moody at night, never muddy. Night is moonlit
-// teal-blue with a strong sky fill; dusk keeps warm sand. `exp` lifts the tone curve.
+// hour, sun azimuth (rad, 0 = north = away from the camera, clockwise), elevation (rad), sun colour and
+// intensity, sky/ground fill, water light level, haze (fog and horizon), sky colours, glow round the sun.
+// Every hour stays bright enough to play on a phone outdoors, and each has its own mood: fresh morning,
+// clear turquoise noon, long golden afternoon, a sun that sets over the sea in view, moonlit blue night.
 const KEYS = [
-  { h: 0, az: 3.6, el: 0.85, sun: '#a4bcff', si: 1.5, sky: '#6c9ae6', ground: '#4a5a7c', hi: 3.0, light: 0.6, fog: '#173c46', exp: 1.25 },
-  { h: 5.5, az: 1.4, el: 0.1, sun: '#ffb08a', si: 1.6, sky: '#b4bcd8', ground: '#7a6660', hi: 2.6, light: 0.78, fog: '#3a5a62', exp: 1.12 },
-  { h: 8, az: 1.75, el: 0.5, sun: '#ffdcb0', si: 2.6, sky: '#b0dce2', ground: '#8a6a48', hi: 1.9, light: 0.95, fog: '#2a6a62', exp: 1.0 },
-  { h: 12.5, az: 3.3, el: 1.0, sun: '#fff0d6', si: 2.9, sky: '#acdce2', ground: '#8a6a44', hi: 1.85, light: 1.05, fog: '#246a62', exp: 1.0 },
-  { h: 16.5, az: 4.05, el: 0.62, sun: '#ffcf8a', si: 3.0, sky: '#a8d6d8', ground: '#8a6038', hi: 1.85, light: 1.0, fog: '#1c5a52', exp: 1.0 },
-  { h: 18.8, az: 4.45, el: 0.2, sun: '#ffa060', si: 2.7, sky: '#e2b4a0', ground: '#8a6248', hi: 2.3, light: 0.88, fog: '#3a4c52', exp: 1.05 },
-  { h: 20.3, az: 4.7, el: 0.05, sun: '#ff9a84', si: 1.6, sky: '#a898d0', ground: '#6a5a78', hi: 2.8, light: 0.72, fog: '#26404e', exp: 1.15 },
-  { h: 24, az: 3.6, el: 0.85, sun: '#a4bcff', si: 1.5, sky: '#6c9ae6', ground: '#4a5a7c', hi: 3.0, light: 0.6, fog: '#173c46', exp: 1.25 },
+  { h: 0, az: 0.45, el: 0.42, sun: '#b9ccff', si: 1.9, sky: '#7fa8f0', ground: '#4d5f86', hi: 2.9, light: 0.74, fog: '#2c5a86', zen: '#12306a', hor: '#3f7cae', glow: '#dce8ff', exp: 1.3 },
+  { h: 5, az: 0.9, el: 0.12, sun: '#ffc09a', si: 2.0, sky: '#c4bfe6', ground: '#8a7470', hi: 2.6, light: 0.86, fog: '#8f9fc4', zen: '#5a78b8', hor: '#ffc4a0', glow: '#ffb48a', exp: 1.18 },
+  { h: 7.5, az: 1.35, el: 0.5, sun: '#ffe2b4', si: 3.2, sky: '#bfe6ee', ground: '#b08a5c', hi: 2.2, light: 1.02, fog: '#a4dcdc', zen: '#58b4e0', hor: '#ffeecb', glow: '#ffe2a6', exp: 1.12 },
+  { h: 12, az: 2.6, el: 1.0, sun: '#fff3dc', si: 3.5, sky: '#c4ecf4', ground: '#b8925e', hi: 2.2, light: 1.1, fog: '#97dcdc', zen: '#3fa8e2', hor: '#d8f4ee', glow: '#fff0cc', exp: 1.1 },
+  { h: 15, az: 4.35, el: 0.66, sun: '#ffdf9e', si: 3.7, sky: '#bce4ea', ground: '#bc8e54', hi: 2.15, light: 1.08, fog: '#a6dccc', zen: '#4db0da', hor: '#ffedc2', glow: '#ffdf98', exp: 1.12 },
+  { h: 17.6, az: 4.75, el: 0.42, sun: '#ffc873', si: 3.7, sky: '#c6d8d8', ground: '#b88250', hi: 2.15, light: 1.02, fog: '#c4cdb0', zen: '#58a6c8', hor: '#ffdb9a', glow: '#ffc468', exp: 1.12 },
+  { h: 19, az: 5.55, el: 0.16, sun: '#ffae78', si: 2.9, sky: '#eab8ac', ground: '#a46c58', hi: 2.4, light: 0.94, fog: '#d99a80', zen: '#6a78b4', hor: '#ffae6c', glow: '#ff8c48', exp: 1.14 },
+  { h: 20.4, az: 5.75, el: 0.05, sun: '#ff9690', si: 1.9, sky: '#b4a0de', ground: '#7a6890', hi: 2.8, light: 0.82, fog: '#7a78ae', zen: '#34468e', hor: '#e08a94', glow: '#ff9a78', exp: 1.22 },
+  { h: 24, az: 0.45, el: 0.42, sun: '#b9ccff', si: 1.9, sky: '#7fa8f0', ground: '#4d5f86', hi: 2.9, light: 0.74, fog: '#2c5a86', zen: '#12306a', hor: '#3f7cae', glow: '#dce8ff', exp: 1.3 },
 ];
 
+const MOON_WATER = new THREE.Color(0.34, 0.55, 0.95);
+const tone = new THREE.Color();
 const tmpA = new THREE.Color();
 const tmpB = new THREE.Color();
 
@@ -51,7 +54,7 @@ export function createLighting({ scene, palette }) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
   const sc = sun.shadow.camera;
-  sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 120;
+  sc.left = -17; sc.right = 17; sc.top = 17; sc.bottom = -17; sc.near = 1; sc.far = 120;
   scene.add(sun);
   scene.add(sun.target);
 
@@ -61,6 +64,7 @@ export function createLighting({ scene, palette }) {
   const sunDir = new THREE.Vector3();
   const sunColor = new THREE.Color();
   const fogColor = new THREE.Color();
+  const skyZenith = new THREE.Color(), skyHorizon = new THREE.Color(), glow = new THREE.Color();
   let light = 1;
   let hour = 16.5;
   let exposure = 1;
@@ -75,7 +79,10 @@ export function createLighting({ scene, palette }) {
     hemi.intensity = k.hi;
     k.mixC(k.a.fog, k.b.fog, fogColor);
     scene.fog.color.copy(fogColor);
-    scene.background.copy(fogColor).multiplyScalar(0.55);
+    k.mixC(k.a.zen, k.b.zen, skyZenith);
+    k.mixC(k.a.hor, k.b.hor, skyHorizon);
+    k.mixC(k.a.glow, k.b.glow, glow);
+    scene.background.copy(fogColor);
     light = k.light;
     exposure = k.exp;
     sunColor.copy(sun.color).multiplyScalar(Math.max(0.2, k.si / 3));
@@ -88,10 +95,25 @@ export function createLighting({ scene, palette }) {
     hemi,
     sunDir,
     sunColor,
+    skyZenith,
+    skyHorizon,
+    glow,
+    haze: fogColor,
     get light() { return light; },
     get exposure() { return exposure; },
     get hour() { return hour; },
     setHour(h) { hour = ((h % 24) + 24) % 24; apply(); },
+    // Night turns the sea moonlit blue instead of only dimming it.
+    get waterTone() { return tone.setRGB(1, 1, 1).lerp(MOON_WATER, this.night * 0.85); },
+    // How dark the sky is, 0..1 (stars, moon, lanterns).
+    get night() {
+      if (hour >= 21 || hour < 4.2) return 1;
+      if (hour > 19.6) return (hour - 19.6) / 1.4;
+      if (hour < 5.6) return 1 - (hour - 4.2) / 1.4;
+      return 0;
+    },
+    /** How fast the clock runs now: long golden days, a short pretty night. */
+    get pace() { return hour >= 20.6 || hour < 4.8 ? 2.4 : hour >= 18 || hour < 7 ? 1 : 0.72; },
     // Night factor 0..1 (fish glow, dusk-only accents).
     get dusk() {
       const h = hour;

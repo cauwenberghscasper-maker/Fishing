@@ -21,13 +21,27 @@ export function preloadCard(fishId) {
   return p;
 }
 
-/** Drawn lengths: real proportions, but every fish readable and clearly bigger than the last. */
-export function lineLengths(real, { unit = 1.2, longest = 8 } = {}) {
+/**
+ * Drawn lengths: real proportions, but every fish readable and clearly bigger than the last, and a
+ * GIANT or COLOSSAL one visibly out of scale. fish: [{ length, scale }] (natural length, size scale).
+ */
+export function lineLengths(fish, { unit = 1.2, longest = 8 } = {}) {
   let prev = 0;
-  const lens = real.map((r, i) => (prev = i === 0 ? 1 : clamp(Math.pow(r / real[0], 0.75), prev * 1.24, prev * 1.7)));
+  const lens = fish.map(({ length, scale = 1 }, i) => {
+    const huge = Math.pow(scale, 0.7);
+    if (i === 0) return (prev = huge);
+    return (prev = clamp(Math.pow(length / fish[0].length, 0.75) * huge, prev * 1.24, prev * 1.7 * huge));
+  });
   const total = lens.reduce((s, l, i) => s + l * (i < lens.length - 1 ? BITE : 1), 0);
   const k = Math.min(unit, longest / total);
   return lens.map((l) => l * k);
+}
+
+const WHITE = new THREE.Color(1, 1, 1);
+function washOf(look) {
+  const c = look?.color || look?.overlay?.albedoTint || null;
+  // Bright enough to glow a little (tone mapping keeps it from burning out).
+  return c ? new THREE.Color(c).lerp(WHITE, 0.25).multiplyScalar(look.kind === 'element' ? 1.7 : 1.25) : WHITE.clone();
 }
 
 export function createLineup({ parent, cameraRig, renderOrder = 40 }) {
@@ -37,12 +51,13 @@ export function createLineup({ parent, cameraRig, renderOrder = 40 }) {
   const cards = [];
   const right = new THREE.Vector3(), up = new THREE.Vector3(), d = new THREE.Vector3();
 
-  function add(fishId) {
+  /** look: the mutation's entry of variants-look.json, for its colour. */
+  function add(fishId, look = null) {
     const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, opacity: 0 });
     const card = new THREE.Sprite(mat);
     card.renderOrder = renderOrder + cards.length;   // the bigger jaws close over the smaller tail
     card.visible = false;
-    card.userData = { fishId, ready: false };
+    card.userData = { fishId, ready: false, wash: washOf(look) };
     group.add(card);
     cards.push(card);
     preloadCard(fishId).then((tex) => { if (tex) { mat.map = tex; mat.needsUpdate = true; card.userData.ready = true; } });
@@ -58,7 +73,7 @@ export function createLineup({ parent, cameraRig, renderOrder = 40 }) {
       up.setFromMatrixColumn(cameraRig.camera.matrixWorld, 1);
     },
     /** Put card i with its mouth and tail at two world points. */
-    place(i, mouth, tail, { opacity = 1, spin = 0, tint = 1 } = {}) {
+    place(i, mouth, tail, { opacity = 1, spin = 0, tint = 1, dark = 0 } = {}) {
       const card = cards[i];
       if (!card) return;
       d.subVectors(tail, mouth);
@@ -72,7 +87,8 @@ export function createLineup({ parent, cameraRig, renderOrder = 40 }) {
       card.scale.set(w, w / aspect, 1);
       card.material.rotation = Math.atan2(sy, sx) - Math.atan2(ty, tx) + spin;
       card.material.opacity = opacity;
-      card.material.color.setRGB(0.55 + 0.45 * tint, 0.78 + 0.22 * tint, 0.82 + 0.18 * tint);
+      // Water takes the warmth out, a mutation washes it in its colour, dark = only the silhouette.
+      card.material.color.setRGB(0.55 + 0.45 * tint, 0.78 + 0.22 * tint, 0.82 + 0.18 * tint).multiply(card.userData.wash).multiplyScalar(1 - 0.97 * dark);
       card.visible = card.userData.ready && opacity > 0.01;
     },
     clear() { for (const c of cards.splice(0)) { c.material.dispose(); c.removeFromParent(); } },

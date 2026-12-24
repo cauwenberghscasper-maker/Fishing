@@ -17,13 +17,16 @@ import { preloadCard } from './lineup.js';
 import { createFeel } from './feel.js';
 import { createIntro } from './intro.js';
 import { createTreasure } from './treasure.js';
+import { createGlow } from './glow.js';
+import { glowLevel, sizeScale } from './rarity.js';
+import { chainConfig } from './balance.js';
 import { frameFor } from './hudFrame.js';
 import { installDebug } from './debug.js';
 import { audio } from '../core/audio.js';
 import { loadModel, pickAsset } from '../core/assets.js';
 import { onPlatformState } from '../portal/index.js';
 
-const CAMERA = { explore: 'explore', aim: 'aim', wait: 'wait', fight: 'explore', catch: 'catch' };
+const CAMERA = { explore: 'explore', aim: 'aim', wait: 'wait', fight: 'catch', catch: 'catch' };   // fights use the close camera: frame() opens it as far as needed
 
 export function createFishing({ state, events, loop, input, cameraRig, player, island, water, splashes, fishSystem, under, surface, hudRoot }) {
   const hud = createHud({ root: hudRoot, onChoose: (leave) => session.choose(leave) });
@@ -41,6 +44,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
   let modal = false;
   let paused = false;
   let after = null;        // the haul is out: { t, opened, closed } waiting for the UI's reveal
+  let stage = null;        // the rarity show before the haul is told: { t, seconds, payloads, haul }
   let ambient = false;     // the first session's monster swam by
 
   const ctx = {
@@ -55,7 +59,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     setMode, home, refresh, screenOf,
     fisherOnScreen: () => screenOf(V.set(player.position.x, player.position.y + 0.9, player.position.z)),
     hooked: (fish, how) => session.start(fish, how),
-    showCatch,
+    showCatch, skipShow,
   };
   const { feel, intro, sfx } = ctx;
   const cast = createCast(ctx);
@@ -63,7 +67,9 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
   const session = createSession(ctx);
   const controls = createControls(ctx, { cast, session });
   ctx.controls = controls;
-  const show = createCatchShow({ surface, water, splashes, cameraRig, rod, hooks: { landed } });
+  const show = createCatchShow({ surface, water, splashes, cameraRig, rod, hooks: { landed, scale: (size) => sizeScale(state, size), look: (v) => state.data?.variantsLook?.[v] } });
+  const glow = createGlow({ surface, water, events });
+  const seen = [0, 0, 0, 0, 0];   // how often each level of the rarity show has played
   ctx.session = session;
 
   async function loadGear(itemId) {
@@ -125,12 +131,27 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
   }
 
   /** The whole line hangs in the air: tell everyone what was caught. */
-  function landed(fish, { payloads, haul }) {
-    after = { t: 0, opened: modal, closed: false };
+  function landed(fish, { payloads, haul, star }) {
+    const c = chainConfig(state).show, level = haul.show;
+    const seconds = c.seconds[level] * (seen[level]++ ? c.again : 1);
+    stage = { t: 0, seconds, payloads, haul };
     fish.forEach((f, i) => events.emit('fish:landed-show', { uid: f.uid, fishId: f.id, variant: payloads[i].variant, object: f.object }));
+    const at = fish.find((f) => f.id === star.fishId)?.object;
+    events.emit('rarity:show', { level, fishId: star.fishId, variant: star.variant, size: star.size, odds: star.odds, seconds, object: at });
+  }
+  // The show plays (world and sound), then the catch is told. A tap skips it.
+  function updateStage(realDt) {
+    stage.t += realDt;
+    if (stage.t >= stage.seconds * 0.5) show.light();
+    if (stage.t < stage.seconds) return;
+    const { payloads, haul } = stage;
+    stage = null;
+    show.light();
+    after = { t: 0, opened: modal, closed: false };
     for (const p of payloads) events.emit('fish:caught', p);
     events.emit('chain:haul', haul);
   }
+  function skipShow() { if (stage && stage.t > 0.25) { stage.seconds = 0; events.emit('rarity:skip', {}); } }
 
   function updateCatch(dt, realDt) {
     const head = show.update(dt);
@@ -140,6 +161,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
       const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz) || 1, r = show.reach + 1.2;
       cameraRig.frame(p.x, p.z, p.x + (dx / d) * r, p.z + (dz / d) * r, { bias: 0.55, margin: 2.6 });
     }
+    if (stage) updateStage(realDt);
     if (!after) return;
     if (modal) after.opened = true;
     after.t += modal ? 0 : realDt;
@@ -220,6 +242,13 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     rod.tipWorld(tip);
   }
 
+  /** Something rare on its way: it glows before you know what it is. */
+  function updateGlow(realDt) {
+    const h = session.chain?.hunter, f = h || (mode === 'wait' && !cast.busy ? fishSystem.engaged : session.teasing ? session.hookedFish : null);
+    glow.follow(f, f ? glowLevel(state, { fishId: f.id, variant: f.variant, size: f.size }) : 0);
+    glow.update(realDt);
+  }
+
   function update(dt, realDt) {
     if (ctx.sea) treasure.sync(ctx.sea.spots);
     treasure.update(dt, performance.now() / 1000);
@@ -244,6 +273,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
       const s = cast.goodSpot();
       if (s) { const p = screenOf(new THREE.Vector3(s.x, 0, s.z)); hud.fight.setHand({ x: p.x, y: Math.max(hudRoot.clientHeight * 0.2, p.y) }); }
     } else if (mode !== 'fight') hud.fight.setHand(null);
+    updateGlow(realDt);
     hud.draw(frameFor(ctx), realDt);
     line.setLight(1);
   }

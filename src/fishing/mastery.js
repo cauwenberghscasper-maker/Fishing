@@ -1,10 +1,7 @@
-import { stepUp } from './variants.js';
-// The mastery gauge (perfect fishing during a fight). Fill it by reeling with the tension in the sweet
-// band, steering against the fish, bowing at leaps and countering superpowers; red-lining drains it.
-// A fuller gauge tires the fish faster, so a well-played fight is a short one. Grades (Good / Great /
-// Perfect) lock in once reached and raise the catch's value; a Perfect fight can turn the fish gilded.
-// Great and Perfect fights build a lucky streak (state.world.luck) that tilts the next bites towards
-// rarer species. Losing a fish ends the streak. Tuning in public/data/mastery.json.
+// How well you fight: reel with the tension in the sweet band, steer against the fish, bow at its leaps
+// and counter its powers. The better, the faster the fish tires. Skill makes the fight shorter; money
+// comes from the chain alone (rarity.js). Chains of three and up build a lucky streak (state.world.luck)
+// that brings rarer first fish; a snap ends it. Tuning in public/data/mastery.json.
 
 const DEFAULTS = {
   band: [0.4, 0.86],
@@ -63,24 +60,8 @@ export function createMastery({ state, fight, hooks }) {
     s.damageMult = 1 + value * cfg.damageBonus;
   }
 
-  /** Rewards for the landed fish (called once per fish on the line). */
-  function rewardFor(variant) {
-    if (!grade) return { grade: null, valueMult: 1, variant };
-    let v = variant;
-    const up = grade.upgrade;
-    if (up && up.to === 'next') {
-      // A Perfect fight steps the catch up the rank ladder (Casper 9 Nov: Common → … → Legendary).
-      if (Math.random() < up.chance) v = stepUp(state, variant || 'basic', up.steps ? up.steps[0] + Math.floor(Math.random() * (up.steps[1] - up.steps[0] + 1)) : 1);
-    } else {
-      const exists = !up || state.data?.variants?.[up.to];
-      if (up && exists && (up.from || ['basic']).includes(variant || 'basic') && Math.random() < up.chance) v = up.to;
-    }
-    return { grade: grade.id, valueMult: grade.valueMult ?? 1, variant: v, upgraded: v !== variant };
-  }
-
   return {
     update,
-    rewardFor,
     bow() { bump(cfg.gain.bow); },
     countered() { bump(cfg.gain.counter); },
     strike() { bump(cfg.gain.strike); },

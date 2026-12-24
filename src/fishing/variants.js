@@ -39,26 +39,29 @@ export function stepUp(state, id, n = 1) {
   return ladder[Math.min(ladder.length - 1, i + n)]?.[0] ?? id;
 }
 
+/** The elemental variant that belongs to this island (highest island boost), e.g. tide on Driftwood Cove. */
+export function islandElement(state, islandId) {
+  let best = null;
+  for (const [id, v] of Object.entries(variantTable(state))) {
+    const b = v?.kind === 'element' ? v.islandBoost?.[islandId] || 0 : 0;
+    if (b > 1 && (!best || b > best.b)) best = { id, b };
+  }
+  return best?.id || 'tide';
+}
+
 export function isElemental(state, id) {
   return variantInfo(state, id).kind === 'element';
 }
 
-/** elementBoost: extra weight on elemental variants (open sea, glimmer hot spots: sea.js). */
-export function rollVariant(state, islandId, weather = 'clear', elementBoost = 1) {
-  const table = variantTable(state);
-  // Test mode (?test=100) makes elemental variants common so powers can be played.
-  const testBoost = state.test ? 30 : 1;
-  const entries = Object.entries(table).filter(([, v]) => v && Number.isFinite(v.chance));
-  let total = 0;
-  const weights = entries.map(([id, v]) => {
-    let w = v.chance;
-    w *= v.islandBoost?.[islandId] || 1;
-    w *= v.weatherBoost?.[weather] || 1;
-    if (v.kind === 'element') w *= testBoost * elementBoost;
-    total += w;
-    return [id, w];
-  });
-  let r = Math.random() * total;
-  for (const [id, w] of weights) { r -= w; if (r <= 0) return id; }
-  return 'basic';
+/** Like rollVariant, with the true chance it was rolled with: { id, chance }. luck lifts everything that
+ *  is not plain, the rare ones the most. */
+export function rollVariantOdds(state, islandId, weather = 'clear', elementBoost = 1, luck = 1, rng = Math.random) {
+  const entries = Object.entries(variantTable(state)).filter(([k, v]) => !k.startsWith('_') && v && Number.isFinite(v.chance));
+  const raw = entries.map(([, v]) => v.chance * (v.islandBoost?.[islandId] || 1) * (v.weatherBoost?.[weather] || 1) * (v.kind === 'element' ? (state.test ? 30 : 1) * elementBoost : 1));
+  const all = raw.reduce((a, b) => a + b, 0) || 1;
+  const weights = raw.map((w, i) => (entries[i][0] === 'basic' ? w : w * Math.pow(luck, w / all > 0.02 ? 0.5 : 1)));
+  const total = weights.reduce((a, b) => a + b, 0) || 1;
+  let r = rng() * total;
+  for (let i = 0; i < entries.length; i++) { r -= weights[i]; if (r <= 0) return { id: entries[i][0], chance: weights[i] / total }; }
+  return { id: 'basic', chance: 1 };
 }

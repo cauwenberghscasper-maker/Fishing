@@ -21,9 +21,9 @@ export function createFightHud({ root, onChoose }) {
       <div class="fh__dial" role="meter" aria-label="Line tension" aria-valuemin="0" aria-valuemax="100"><div class="fh__needle"></div><div class="fh__crack"></div></div>
       <div class="fh__side">
         <div class="meter meter--stamina" role="meter" aria-label="Fish strength" aria-valuemin="0" aria-valuemax="100"><div class="meter__fill"></div></div>
-        <div class="meter meter--mastery" aria-hidden="true"><div class="meter__fill"></div></div>
       </div>
     </div>
+    <div class="fh__slam" aria-live="polite"></div>
     <div class="fh__cue" hidden></div>
     <div class="fh__choice" hidden>
       <button type="button" class="fh__opt fh__opt--haul" data-choice="haul"><span class="fh__face"><span class="fh__name">Haul in</span><span class="fh__big"><i class="fh__coin"></i><b></b></span></span><span class="fh__key">Space</span></button>
@@ -33,8 +33,8 @@ export function createFightHud({ root, onChoose }) {
   root.append(el);
   const $ = (s) => el.querySelector(s);
   const edge = $('.fh__edge'), snap = $('.fh__snap'), chain = $('.fh__chain'), row = $('.fh__row'), mult = $('.fh__mult'), gauges = $('.fh__gauges');
-  const dial = $('.fh__dial'), needle = $('.fh__needle'), crack = $('.fh__crack'), stamina = $('.meter--stamina'), mastery = $('.meter--mastery');
-  const choice = $('.fh__choice'), haul = $('.fh__opt--haul'), leave = $('.fh__opt--leave'), hand = $('.fh__hand'), cueEl = $('.fh__cue');
+  const dial = $('.fh__dial'), needle = $('.fh__needle'), crack = $('.fh__crack'), stamina = $('.meter--stamina');
+  const choice = $('.fh__choice'), haul = $('.fh__opt--haul'), leave = $('.fh__opt--leave'), hand = $('.fh__hand'), cueEl = $('.fh__cue'), slamEl = $('.fh__slam');
   dial.style.backgroundImage = url(ART.dial);
   needle.style.backgroundImage = url(ART.needle);
   crack.style.backgroundImage = snap.style.backgroundImage = url(ART.crack);
@@ -51,8 +51,8 @@ export function createFightHud({ root, onChoose }) {
   return {
     el,
     showFight(on) { gauges.hidden = !on; if (!on) { edge.style.opacity = '0'; dial.classList.remove('is-red'); crack.style.opacity = '0'; } },
-    /** tension 0..1, stamina 0..1, danger 0..1 (how close the line is to going), mastery 0..1. */
-    setFight({ tension, stamina: st, danger, mastery: m }) {
+    /** tension 0..1, stamina 0..1, danger 0..1 (how close the line is to going). */
+    setFight({ tension, stamina: st, danger }) {
       // Teal and gold are the left half of the painted dial, red the right half.
       const deg = tension < 0.8 ? -90 + (tension / 0.8) * 90 : ((tension - 0.8) / 0.2) * 86;
       needle.style.transform = `rotate(${deg.toFixed(1)}deg)`;
@@ -61,7 +61,6 @@ export function createFightHud({ root, onChoose }) {
       crack.style.opacity = String(Math.min(1, danger * 1.2));
       edge.style.opacity = String(Math.min(0.85, Math.max(0, (tension - 0.82) * 2.2) + danger * 0.5));
       setWidth(stamina, st);
-      setWidth(mastery, m);
     },
     /** 'letgo' | 'reel' (only until the player has the hang of it) | null */
     setCue(c) {
@@ -90,7 +89,21 @@ export function createFightHud({ root, onChoose }) {
       mult.classList.remove('is-new');
       if (grew) { void mult.offsetWidth; mult.classList.add('is-new'); }
     },
-    /** null hides it. { left, seconds, value, step, nudge, nextId, monster } */
+    /** Slam multipliers on the screen, one after the other: [{ big, small, kind, color }]. */
+    slam(list) {
+      list.forEach((m, i) => {
+        const s = document.createElement('div');
+        s.className = `fh__hit fh__hit--${m.kind}`;
+        s.style.animationDelay = `${i * 800}ms`;
+        if (m.color) s.style.setProperty('--hit', m.color);
+        const b = document.createElement('b'), t = document.createElement('span');
+        b.textContent = m.big; t.textContent = m.small;
+        s.append(b, t);
+        slamEl.append(s);
+        setTimeout(() => s.remove(), 1100 + i * 800);
+      });
+    },
+    /** null hides it. { left, seconds, value, text, nextMult, nudge, nextId, monster } */
     setChoice(c) {
       if (!c) { if (choiceOn) { choiceOn = false; choice.hidden = true; } return; }
       if (!choiceOn) {
@@ -99,12 +112,12 @@ export function createFightHud({ root, onChoose }) {
         choice.hidden = false;
         choice.classList.toggle('is-nudge', Boolean(c.nudge));
         leave.classList.toggle('is-monster', Boolean(c.monster));
-        const v = `+${short(c.value)}`;
+        const v = `+${c.text ?? short(c.value)}`;
         haul.querySelector('b').textContent = v;
         haul.querySelector('.fh__big').classList.toggle('is-long', v.length > 5);
         haul.setAttribute('aria-label', `Haul in for ${Math.round(c.value)} coins`);
-        leave.querySelector('b').textContent = `x${c.step}`;
-        leave.setAttribute('aria-label', `Leave it out for something bigger, times ${c.step}`);
+        leave.querySelector('b').textContent = `x${c.nextMult}`;
+        leave.setAttribute('aria-label', `Leave it out for something bigger, times ${c.nextMult}`);
         leave.querySelector('.fh__lurker').style.backgroundImage = url(fishArt(c.nextId));
       }
       const k = Math.max(0, c.left / c.seconds);

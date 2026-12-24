@@ -33,8 +33,6 @@ export function frameFor(ctx) {
   const fp = fight.fishPoint();
   const fish = screenOf(V.set(fp.x, 0, fp.z));
   frame.fight = { fish, lateral: fight.lateral, bowWindow: fight.state.bowWindow, good: fight.state.good, arrow: fight.state.count > 1 };
-  const sv = session.surge?.view;
-  if (sv) frame.surge = { ...sv, fish };
   const mv = session.minigames?.view;
   if (mv) frame.minigame = { ...mv, fish };
   const pw = fight.power;

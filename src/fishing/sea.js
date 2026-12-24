@@ -7,8 +7,7 @@
 // Every hot spot is real fish in real water (fishAgents spawnAt); the HUD points to it from the
 // screen edge. Tuning in public/data/sea.json. Host/solo only (fish authority).
 import { fishInfo, rosterFor, TIER_RANK, timeAllows } from './fishData.js';
-import { variantTable } from './variants.js';
-import { islandElement } from './surge.js';
+import { islandElement, variantTable } from './variants.js';
 
 const DEFAULTS = {
   maxActive: 3, firstAfter: [4, 8], every: [14, 26],
@@ -93,7 +92,7 @@ export function createSea({ state, events, fishSystem, island, water, splashes, 
       }
     } else if (kindId === 'giant') {
       const pool = species((info) => (TIER_RANK[info.tier] ?? 0) >= (k.minRank ?? 2) && info.tier !== 'boss');
-      if (pool.length) tag(fishSystem.spawnAt(pick(pool), s.x, s.z, { r: 6 }));
+      if (pool.length) tag(fishSystem.spawnAt(pick(pool), s.x, s.z, { r: 6, size: Math.random() < 0.8 ? 'big' : 'giant' }));
     } else if (kindId === 'chest') {
       // A sunken chest (treasure.js): no fish, a glint and a column of bubbles. Cast onto it to haul it up.
       const t = k.tiers || { wood: 70, silver: 24, gold: 6 };

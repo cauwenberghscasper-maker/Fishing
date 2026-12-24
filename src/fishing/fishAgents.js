@@ -6,14 +6,14 @@ import { createSwimState, applySwimToModel } from './swim.js';
 import { cellIndex } from './silhouettes.js';
 import { fishInfo, rosterFor, TIER_POPULATION, timeAllows } from './fishData.js';
 import { loadModel, hasAsset, rawAssetEntry } from '../core/assets.js';
-import { rollVariant } from './variants.js';
+import { rollVariantOdds } from './variants.js';
+import { luckOf, rollSize, sizeScale } from './rarity.js';
 import { createBites } from './bites.js';
 import { DISPLAY_SCALE, sizeLook } from './balance.js';
 
 // Which shadow a fish casts when it has no silhouette of its own (silhouettes.js): by species, else by body.
 const SHADOW_BY_BODY = { ray: 'ray', eel: 'eel', jelly: 'jelly', bulky: 'bulky', flat: 'compass', shelled: 'shellback' };
 const SHADOW_BY_ID = { rigging_shark: 'shark', keelback_sawfish: 'saw', spindrift_flyingfish: 'flyer', glasswing_sardine: 'glasswing', signalflag_tuna: 'shark', weathervane_gar: 'eel', hullback_sunfish: 'bulky', seaglass_puffer: 'puffer', old_mooring: 'mooring', kelp_wraith: 'kelpwraith', driftback: 'driftback' };
-const GIANT_CHANCE = 0.04;   // giants of their kind (fishAgents makeFish, fight.js rollCatch)
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const randInt = (a, b) => Math.floor(rand(a, b + 1));
@@ -87,7 +87,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
     return Math.max(0.3, Math.min(d, water - 0.25));
   }
 
-  function makeFish(id, at = null, school = null, variant = null, forcedUid = null, size = undefined) {
+  function makeFish(id, at = null, school = null, variant = null, forcedUid = null, opts = {}) {
     const info = fishInfo(state, id);
     const behaviour = info.behaviour;
     if (!behaviour) return null;
@@ -96,13 +96,17 @@ export function createFishSystem({ state, island, water, splashes, events, under
     const swim = createSwimState(behaviour);
     const glow = behaviour.glow ? new THREE.Color(behaviour.glow.color) : null;
     if (forcedUid && forcedUid > uidCounter) uidCounter = forcedUid;
-    // Every fish has its own size, and you can see it: a bigger shadow is a heavier catch. One in
-    // ~25 is a giant of its kind (well past the normal range). Schools share their leader's size.
-    // Further out, the fish run bigger (a long cast is a bigger catch).
+    // Every fish has its own size, and you can see it: a bigger shadow is a heavier catch. Schools
+    // share their leader's size. Further out the fish run bigger (a long cast is a bigger catch).
     const farOut = THREE.MathUtils.smoothstep(Math.hypot(p.x, p.z), 20, 60);
     let sizeU = school?.leader?.sizeU != null ? Math.max(0, Math.min(1, school.leader.sizeU + rand(-0.1, 0.1))) : Math.pow(Math.random(), 1.5 - 0.8 * farOut);
-    if (!school && Math.random() < GIANT_CHANCE * (state.world.season?.effects?.giant ?? 1) * (Math.hypot(p.x, p.z) > 35 ? 2 : 1)) sizeU = 1 + rand(0.15, 0.6);
-    if (size !== undefined) sizeU = size;
+    if (opts.sizeU !== undefined) sizeU = opts.sizeU;
+    // BIG, GIANT, COLOSSAL and the mutations are rolled here, so a rare one can be seen and chased. The
+    // chance it was rolled with travels along: the "1 in N" the player reads is never invented.
+    const sized = opts.size ? { size: opts.size, chance: 1 } : rollSize(state, (state.world.season?.effects?.giant ?? 1) * (1 + farOut));
+    const charm = state.profile?.charm?.kind === 'element' && state.profile.charm.casts > 0 ? 4 : 1;
+    const mutated = variant ? { id: variant, chance: 1 } : rollVariantOdds(state, state.world.islandId, state.world.weather, (1 + 2 * farOut) * charm * (state.world.season?.effects?.elemental ?? 1), luckOf(state));
+    const natural = (behaviour.length || 0.8) * DISPLAY_SCALE * sizeLook(sizeU);
     const f = {
       uid: forcedUid || ++uidCounter,
       id,
@@ -120,8 +124,12 @@ export function createFishSystem({ state, island, water, splashes, events, under
       stateTime: 0,
       timer: rand(1, 3),
       swim,
-      length: (behaviour.length || 0.8) * DISPLAY_SCALE * sizeLook(sizeU),
+      length: natural * sizeScale(state, sized.size),
+      natural,              // length without its size class: the food chain goes by this
       sizeU,
+      size: sized.size,     // normal | big | giant | colossal
+      chance: sized.chance * mutated.chance,
+      speciesChance: 1,     // set by whoever picked the species (bites.js, chain.js)
       fade: 0,
       highlight: 0,
       retract: 0,
@@ -132,8 +140,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
       school,
       slot: null,
       shadow: null,
-      // Elemental fish: 3x as common as the base tables near shore, up to 10x far out at sea (Casper 9 Nov: "way too rare").
-      variant: variant || rollVariant(state, state.world.islandId, state.world.weather, (3 + 7 * THREE.MathUtils.smoothstep(Math.hypot(p.x, p.z), 22, 60)) * (state.profile?.charm?.kind === 'element' && state.profile.charm.casts > 0 ? 4 : 1) * (state.world.season?.effects?.elemental ?? 1)),
+      variant: mutated.id,
       object: null,          // anchor Object3D (Agent E attaches variant looks here)
       model: null,
       swimUniforms: null,
@@ -551,6 +558,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
   return {
     get list() { return fish; },
     get authority() { return authority; },
+    get hour() { return lighting.hour; },
     setAuthority(on) {
       authority = Boolean(on);
       if (!authority) { for (const f of [...fish]) if (!f.controlled) removeFish(f); }
@@ -599,7 +607,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
     /** Where the player is looking (camera target), for spawn placement near them. */
     setViewer(x, z) { viewer.x = x; viewer.z = z; viewer.set = true; },
     /** Spawn a fish right here (hot spots: sea.js). Returns the fish or null. */
-    spawnAt(id, x, z, { variant = null, school = false, r = 5 } = {}) {
+    spawnAt(id, x, z, { variant = null, school = false, r = 5, size } = {}) {
       const area = { x, z, r };
       if (school && fishInfo(state, id).behaviour?.school) {
         const leader = makeFish(id, { x, z, area }, null, variant);
@@ -616,7 +624,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
         }
         return leader;
       }
-      return makeFish(id, { x, z, area }, null, variant);
+      return makeFish(id, { x, z, area }, null, variant, null, { size });
     },
     tryHook() {
       const f = engaged;
@@ -665,11 +673,11 @@ export function createFishSystem({ state, island, water, splashes, events, under
       return fish.filter((f) => Math.hypot(f.pos.x - x, f.pos.z - z) < r + f.length * 0.3).length;
     },
     // Debug helpers
-    spawn(id, x, z, variant, sizeU) {
+    spawn(id, x, z, variant, opts) {
       const info = fishInfo(state, id);
       if (!info.behaviour) return null;
       if (x === undefined || x === null) return makeFish(id, null, null, variant);
-      return makeFish(id, { x, z, area: { x, z, r: 4 } }, null, variant, null, sizeU);
+      return makeFish(id, { x, z, area: { x, z, r: 4 } }, null, variant, null, opts);
     },
     remove: removeFish,
     forceBite(id, variant) {

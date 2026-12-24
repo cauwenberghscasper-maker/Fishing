@@ -255,16 +255,10 @@ export function createFight({ fish, tune: firstTune, island, water, splashes, pl
 
 // Weight roll and size class. A perfect cast nudges the roll up.
 /** sizeU: the size you could see in the water (fishAgents); the catch matches it, give or take. */
-export function rollCatch(info, perfect, tauntBonus = 0, sizeU = null) {
+export function rollCatch(info, perfect, sizeU = null) {
   const [lo, hi] = info.weight;
-  if (sizeU > 1) {
-    // A giant of its kind: past the normal range, its own size class.
-    const weight = Math.round(hi * (1 + (sizeU - 1) * 1.5) * 100) / 100;
-    return { weight, sizeClass: 'giant', strength: 1.2 + (sizeU - 1) * 0.6 };
-  }
   let u = sizeU != null ? clamp(sizeU + (Math.random() - 0.5) * 0.12, 0, 1) : Math.pow(Math.random(), 1.7);
   if (perfect) u = Math.max(u, Math.pow(Math.random(), 1.2));
-  if (tauntBonus > 0) u = Math.max(u, Math.pow(Math.random(), 1.7 * (1 - tauntBonus)));
   const weight = Math.round((lo + (hi - lo) * u) * 100) / 100;
   const sizeClass = u < 0.3 ? 'small' : u < 0.75 ? 'normal' : u < 0.95 ? 'large' : 'trophy';
   return { weight, sizeClass, strength: 0.85 + 0.35 * u };

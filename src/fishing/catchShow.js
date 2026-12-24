@@ -13,11 +13,11 @@ export function createCatchShow({ surface, water, splashes, cameraRig, rod, hook
   const right = new THREE.Vector3(), up = new THREE.Vector3(), tip = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
 
   function start(list, result) {
-    const lens = lineLengths(list.map((f) => f.realLength ?? f.length), { unit: 2, longest: 7.6 });
+    const lens = lineLengths(list.map((f) => ({ length: f.natural ?? f.length, scale: hooks.scale(f.size) })), { unit: 2, longest: 7.6 });
     const lineup = createLineup({ parent: surface, cameraRig, renderOrder: 60 });
-    show = { t: 0, list, result, lens, lineup, trail: 0, sent: false, total: lens.reduce((s, l) => s + l * BITE, 0), from: list.map((f) => f.pos.clone().setY(-0.3)) };
+    show = { t: 0, list, result, lens, lineup, trail: 0, sent: false, dark: result.haul.show >= 3 ? 1 : 0, total: lens.reduce((s, l) => s + l * BITE, 0), from: list.map((f) => f.pos.clone().setY(-0.3)) };
     list.forEach((f, i) => {
-      lineup.add(f.info.model || f.id);
+      lineup.add(f.info.model || f.id, hooks.look(f.variant));
       splashes.splash(f.pos.x, f.pos.z, 1.8 + i * 0.6);
       water.addRipple(f.pos.x, f.pos.z, 1.6);
       water.addRipple(f.pos.x, f.pos.z, 0.9, 0.2);
@@ -55,9 +55,11 @@ export function createCatchShow({ surface, water, splashes, cameraRig, rod, hook
       a.lerpVectors(S.from[i], a, e).addScaledVector(up, lift);
       b.lerpVectors(S.from[i], b, e).addScaledVector(up, lift * 0.6);
       if (i === 0) head = a.clone();
-      S.lineup.place(i, a, b, { opacity: clamp(k * 6, 0, 1), spin: Math.pow(1 - e, 2) * 1.6 * (i % 2 ? 1 : -1) });
+      S.lineup.place(i, a, b, { opacity: clamp(k * 6, 0, 1), spin: Math.pow(1 - e, 2) * 1.6 * (i % 2 ? 1 : -1), dark: S.dark });
       f.object?.position.copy(a).lerp(b, 0.5);
     });
+    // Legendary and up: the silhouette first, the fish itself halfway through the show.
+    if (S.lit) S.dark = Math.max(0, S.dark - dt * 5);
     S.trail -= dt;
     if (S.trail <= 0 && S.t < RISE) {
       S.trail = 0.06;
@@ -73,6 +75,8 @@ export function createCatchShow({ surface, water, splashes, cameraRig, rod, hook
     /** How far the line reaches, for the camera. */
     get reach() { return show ? show.total : 0; },
     get anchor() { return show?.from[0] ?? null; },
+    /** Let the silhouettes turn into fish. */
+    light() { if (show) show.lit = true; },
     stop() { show?.lineup.dispose(); show = null; },
   };
 }

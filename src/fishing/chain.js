@@ -6,15 +6,19 @@
 import { rollCatch } from './fight.js';
 import { fishInfo } from './fishData.js';
 import { BITE, lineLengths } from './lineup.js';
+import { formatNumber, glowLevel, oddsOf, plainValue, showLevel, sizeScale, star, worth } from './rarity.js';
 import { chainConfig, consolationFor, levelFor, lengthOf, maxLinks, multFor, pickHunter, tuneFight } from './balance.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const SHOWN = { unit: 1.35, longest: 8.5 };
+const SHOWN = { unit: 1.7, longest: 10 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/** A bigger body weighs more than its species can: by its real scale. */
+export function heavierBy(weight, scale) { return Math.round(weight * Math.pow(scale, 1.6) * 100) / 100; }
 
 export function createChain({ state, events, fishSystem, island, playerPos, fight, hooked, roll, intro = null, hooks }) {
   const cfg = chainConfig(state);
-  const line = [{ fish: hooked, roll, entry: null }];   // the smallest first; each has the one before it in its jaws
+  const line = [{ fish: hooked, roll }];   // the smallest first; each has the one before it in its jaws
   let level = levelFor(cfg, hooked.info.tier, 1);
   let phase = 'fight';
   let hunter = null;        // { fish, angle, dir, t } circling, then striking
@@ -23,39 +27,47 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
   let lost = null;          // { t, held, canSave, saving }
   let saved = false;
   let t = 0;
-  hooked.realLength = hooked.length;         // the rules use real sizes; on screen the line is laid out to be read
 
   const top = () => line[line.length - 1];
   const count = () => line.length;
   const mult = (n = count()) => multFor(cfg, n);
-  const sum = () => line.reduce((s, l) => s + (l.entry || hooks.settle(l.fish, l.roll, false)).value, 0);
-  const total = () => Math.round(sum() * mult());
-  const list = () => line.map((l) => {
-    const e = l.entry || hooks.settle(l.fish, l.roll, false);
-    return { fishId: e.fishId, variant: e.variant, weight: e.weight, sizeClass: e.sizeClass, value: e.value };
-  });
+  /** One fish as everyone else reads it. value = plain, without any multiplier. */
+  function entryOf({ fish: f, roll: r }) {
+    const e = { fishId: f.id, variant: f.variant || 'basic', size: f.size || 'normal', weight: r.weight, sizeClass: r.sizeClass };
+    e.value = plainValue(state, e);
+    e.odds = oddsOf([f.speciesChance, f.chance]);
+    return e;
+  }
+  const list = () => line.map(entryOf);
+  const sum = () => worth(state, list(), mult());
+  const total = () => sum().total;
+  /** The least the next link pays: its plain fish and the next multiplier, no luck counted. */
+  function nextValue() {
+    if (!next) return total();
+    const extra = entryOf({ fish: { id: next.id, variant: 'basic', size: 'normal' }, roll: next.roll });
+    return worth(state, [...list(), extra], mult(count() + 1)).total;
+  }
+  const shape = (f) => ({ length: f.natural ?? f.length, scale: sizeScale(state, f.size) });
 
   /** The fish on the line is spent. */
   function beaten() {
     if (phase !== 'fight') return;
-    top().entry = hooks.settle(top().fish, top().roll, true);
     if (fishSystem.authority === false || count() >= maxLinks(cfg) || !callHunter()) { phase = 'haul'; return; }
     const seconds = intro?.nudge && count() === 1 ? cfg.choice.introSeconds : cfg.choice.seconds;
     choice = { left: seconds, seconds };
     phase = 'choice';
     hooks.choice();
-    events.emit('chain:choice', { count: count(), fishId: top().fish.id, value: total(), nextMult: mult(count() + 1), nextTier: next.tier, seconds });
+    events.emit('chain:choice', { count: count(), fishId: top().fish.id, value: total(), nextValue: nextValue(), nextMult: mult(count() + 1), nextTier: next.tier, nextGlow: next.glow, seconds });
   }
 
   // The bigger fish swims in and circles, so the temptation is something you can see.
   function callHunter() {
     const prey = top().fish;
     next = intro?.second && count() === 1 ? introHunter(prey) : null;
-    next ||= pickHunter(state, { prey: { id: prey.id, length: prey.realLength }, link: count() + 1, used: line.map((l) => l.fish.id), hour: state.world.hour ?? hooks.hour() });
+    next ||= pickHunter(state, { prey: { id: prey.id, length: prey.natural }, link: count() + 1, used: line.map((l) => l.fish.id), hour: fishSystem.hour ?? 16 });
     if (!next) return false;
     const out = Math.atan2(prey.pos.x - playerPos.x, prey.pos.z - playerPos.z);
-    const look = lineLengths([...line.map((l) => l.fish.realLength), next.length], SHOWN).pop();
-    const r = radius(prey, look) + 1.5;
+    const r = radius(prey, Math.min(6, next.length)) + 1.5;
     let spot = null;
     for (const da of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2]) {
       const x = prey.pos.x + Math.sin(out + da) * r, z = prey.pos.z + Math.cos(out + da) * r;
@@ -63,12 +75,15 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
       if (!spot || d > spot.d) spot = { x, z, d, a: out + da };
       if (d > 1.6) break;
     }
-    const f = fishSystem.spawn(next.id, spot.x, spot.z, undefined, next.sizeU);
+    const f = fishSystem.spawn(next.id, spot.x, spot.z, next.variant, { sizeU: next.sizeU, size: next.size });
     if (!f) return false;
+    f.speciesChance = next.chance ?? 1;
+    next.roll = rollCatch(f.info, false, next.sizeU);
+    next.roll.weight = heavier(next.roll.weight, f);
+    next.glow = glowLevel(state, { fishId: f.id, variant: f.variant, size: f.size });
     fishSystem.take(f);
     f.fade = 0.2;
-    f.realLength = next.length;
-    f.length = look;
+    f.length = lineLengths([...line.map((l) => shape(l.fish)), shape(f)], SHOWN).pop();
     hunter = { fish: f, angle: spot.a, dir: Math.random() < 0.5 ? -1 : 1, t: 0 };
     f.heading = spot.a + (hunter.dir * Math.PI) / 2;
     return true;
@@ -77,11 +92,12 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
   function introHunter(prey) {
     for (const id of cfg.intro.second) {
       const info = fishInfo(state, id);
-      if (info.behaviour && id !== prey.id) return { id, tier: info.tier, sizeU: 0.5, length: lengthOf(info.behaviour, 0.5) };
+      if (info.behaviour && id !== prey.id) return { id, tier: info.tier, sizeU: 0.5, size: 'big', variant: 'basic', chance: 1, length: lengthOf(info.behaviour, 0.5) };
     }
     return null;
   }
 
+  const heavier = (w, f) => heavierBy(w, sizeScale(state, f.size));
   const radius = (prey, len) => clamp(prey.length * 0.4 + len * 0.55 + 0.6, 2, 7.5);
 
   function circle(dt) {
@@ -92,8 +108,8 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
     if (island.waterDepthAt(x, z) < 0.8) { hunter.dir *= -1; hunter.angle += hunter.dir * 0.1; }
     moveTo(f, x, z, dt, 3);
     f.heading += wrap(hunter.angle + (hunter.dir * Math.PI) / 2 - f.heading) * (1 - Math.exp(-6 * dt));
-    f.highlightTarget = 0.6;
-    f.depthTarget = 0.7;
+    f.highlightTarget = 0.4;
+    f.depthTarget = 0.4;
     f.swim.set('run');
     if (Math.random() < dt * 2.5) hooks.ripple(f.pos.x, f.pos.z, 0.35);
   }
@@ -143,9 +159,7 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
     const f = hunter.fish;
     hunter = null;
     f.highlightTarget = 0;
-    const r = rollCatch(f.info, false, 0, next.sizeU);
-    f.catchRoll = r;
-    line.push({ fish: f, roll: r, entry: null });
+    line.push({ fish: f, roll: next.roll });
     const n = count(), monster = f.info.tier === 'monster';
     level = levelFor(cfg, monster ? 'monster' : 'common', n, level);
     phase = 'fight';
@@ -159,7 +173,7 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
   // Everything on the line in one row: each fish has the tail of the one before it in its jaws.
   function follow(dt) {
     // Everyone eases to the size they have in a line this long.
-    const lens = lineLengths(line.map((l) => l.fish.realLength), SHOWN);
+    const lens = lineLengths(line.map((l) => shape(l.fish)), SHOWN);
     line.forEach((l, i) => { l.fish.length += (lens[i] - l.fish.length) * (1 - Math.exp(-6 * dt)); });
     for (let i = 1; i < line.length; i++) {
       const prey = line[i - 1].fish, f = line[i].fish;
@@ -188,7 +202,7 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
     hooks.lost(canSave);
     events.emit('chain:lost', { count: count(), value: total(), fish: list(), canSave, consolation: consolation(), seconds: canSave ? cfg.save.timeout : 0 });
   }
-  const consolation = () => consolationFor(cfg, (line[0].entry || hooks.settle(line[0].fish, line[0].roll, false)).value);
+  const consolation = () => consolationFor(cfg, entryOf(line[0]).value);
 
   const offs = [
     events.on('chain:save', () => {
@@ -232,16 +246,21 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
     },
     dispose() { for (const off of offs) off(); },
     total, list, mult,
+    /** Everything chain:haul carries, and the star of the rarity show. */
+    result() {
+      const fish = list(), w = worth(state, fish, mult());
+      return { count: count(), mult: mult(), base: w.base, factors: w.factors, total: w.total, show: showLevel(state, fish, w.thrill), fish, star: star(state, fish) };
+    },
     get phase() { return phase; },
     get line() { return line; },
     get count() { return count(); },
     get level() { return level; },
     get hunter() { return hunter?.fish ?? null; },
     get next() { return next; },
-    get choice() { return choice ? { ...choice, value: total(), nextMult: mult(count() + 1), step: mult(count() + 1) / mult(), nudge: Boolean(intro?.nudge && count() === 1) } : null; },
+    get choice() { return choice ? { ...choice, value: total(), nextMult: mult(count() + 1), text: formatNumber(state, total()), nudge: Boolean(intro?.nudge && count() === 1) } : null; },
     /** For the tests (window.__debug.chain.state()). */
     get view() {
-      return { phase, count: count(), level, mult: mult(), value: total(), fish: line.map((l) => l.fish.id), lengths: line.map((l) => +l.fish.realLength.toFixed(2)), next: next?.id ?? null, choiceLeft: choice?.left ?? 0, canSave: lost?.canSave ?? false, saved };
+      return { phase, count: count(), level, mult: mult(), value: total(), fish: line.map((l) => l.fish.id), sizes: line.map((l) => l.fish.size), variants: line.map((l) => l.fish.variant), lengths: line.map((l) => +l.fish.natural.toFixed(2)), next: next?.id ?? null, choiceLeft: choice?.left ?? 0, canSave: lost?.canSave ?? false, saved };
     },
   };
 }

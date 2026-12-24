@@ -63,7 +63,10 @@ export function createBites({ state, events, island, water, splashes, lighting, 
     }
     const weights = tierWeights(lure);
     const tier = pick(Object.keys(byTier).map((t) => ({ t, w: weights[t] || 0 })).filter((o) => o.w > 0))?.t;
-    return pick(byTier[tier] || [])?.id || cfgFirst();
+    const got = pick(byTier[tier] || []);
+    if (!got) return { id: cfgFirst(), chance: 1 };
+    const open = Object.keys(byTier).reduce((s, t) => s + (weights[t] || 0), 0);
+    return { id: got.id, chance: (weights[tier] / open) * (got.w / byTier[tier].reduce((s, o) => s + o.w, 0)) };
   }
   const cfgFirst = () => chainConfig(state).intro.firstFish;
 
@@ -79,7 +82,7 @@ export function createBites({ state, events, island, water, splashes, lighting, 
       if (d > 1 && clearPath(x, z, lure.x, lure.z, 0.3)) { best = { x, z }; break; }
       if (!best || d > best.d) best = { x, z, d };
     }
-    const f = makeFish(id, { x: best.x, z: best.z, area: { x: best.x, z: best.z, r: 5 } }, null, lure.first ? 'basic' : null, null, lure.first ? 0.5 : undefined);
+    const f = makeFish(id, { x: best.x, z: best.z, area: { x: best.x, z: best.z, r: 5 } }, null, lure.first ? 'basic' : null, null, lure.first ? { sizeU: 0.5, size: 'normal' } : {});
     if (f) { f.fade = 0.25; f.heading = Math.atan2(lure.x - f.pos.x, lure.z - f.pos.z); }
     return f;
   }
@@ -96,12 +99,14 @@ export function createBites({ state, events, island, water, splashes, lighting, 
       .filter((o) => o.d < 3.2 + (f_hot(o.f) ? 3 : 0) && clearPath(o.f.pos.x, o.f.pos.z, lure.x, lure.z, 0.4))
       .sort((a, b) => a.d - b.d);
     if (near.length && !lure.first && Math.random() < 0.85) return near[0].f;
-    const id = lure.first ? cfgFirst() : pickSpecies(lure);
+    const { id, chance } = lure.first ? { id: cfgFirst(), chance: 1 } : pickSpecies(lure);
     const same = list().filter((f) => f.id === id && free(f))
       .map((f) => ({ f, d: Math.hypot(f.pos.x - lure.x, f.pos.z - lure.z) }))
       .filter((o) => o.d < 8 && clearPath(o.f.pos.x, o.f.pos.z, lure.x, lure.z, 0.4))
       .sort((a, b) => a.d - b.d)[0];
-    return same ? same.f : summon(lure, id);
+    const f = same ? same.f : summon(lure, id);
+    if (f) f.speciesChance = chance;
+    return f;
   }
   const f_hot = (f) => Boolean(f.hotspot);
 

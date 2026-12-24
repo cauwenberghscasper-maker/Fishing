@@ -18,15 +18,16 @@ export function installDebug(api, ctx) {
     debugChest(tier = 'gold') { const p = player.position; cast.startHaul({ id: -Math.random(), chest: tier, x: p.x + 6, z: p.z + 6 }); ctx.setMode('wait'); line.show(tip, lure.pos, 0.3); return true; },
     /** The old "send a hunter": beats the fish and leaves it out. */
     debugPredator() { session.beat(); return session.choose(true); },
-    debugSurge() { return session.surge?.force() ?? false; },
+    debugSurge() { return false; },
     debugSnag(kind) { return session.minigames?.force(kind) ?? false; },
     get minigameView() { return session.minigames?.view ?? null; },
-    get surgeView() { return session.surge?.view ?? null; },
+    get surgeView() { return null; },
     get tauntView() { return null; },
     get fightVariant() { return session.hookedFish?.variant ?? null; },
     debugMastery(v = 1) { session.mastery?.fill(v); return session.mastery?.value ?? null; },
     get onLine() { return session.chain?.line.map((l) => l.fish.id) ?? []; },
     debugReel(on, steer = 0) { controls.debug.set(on, steer); },
+    /** 'caught' hauls in now; anything else snaps. */
     debugFinishFight(status = 'caught') { return session.force(status); },
     debugAimFrame(x, y) { const c = hud.buttonCentre(); if (ctx.mode === 'explore') cast.beginAim(c.x, c.y); aim.pointer(x, y); },
     debugReleaseAim() { if (ctx.mode === 'aim') cast.endAim(); },

@@ -71,7 +71,7 @@ function playChain(gear, player, always = true) {
     if (n >= maxLinks(cfg) || !always) return { landed: n, reached: n, times, line };
     const h = pickHunter(state, { prey: { id: info.id, length }, link: n + 1, used });
     if (!h) return { landed: n, reached: n, times, line };
-    if (h.length < length * 1.2) throw new Error(`${h.id} is not bigger than ${info.id}`);
+    if (h.length < length * 1.02) throw new Error(`${h.id} is not bigger than ${info.id}`);
     info = fishInfo(state, h.id); length = h.length; used.push(h.id); line.push(info);
     level = levelFor(cfg, info.tier === 'monster' ? 'monster' : 'common', n + 1, level);
     fight.next({ tune: tuneFight(cfg, { level, info, gear }), behaviour: info.behaviour, count: n + 1 });

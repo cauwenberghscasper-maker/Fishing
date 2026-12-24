@@ -5,11 +5,21 @@
     "links": [
       {"mult": 1, "secs": 3.6, "calm": 0.28, "hot": 0.8, "snap": 2.0, "every": [2.4, 3.6], "tell": 0.75, "special": 0, "extras": 0},
       {"mult": 2, "secs": 5.0, "calm": 0.36, "hot": 1.35, "snap": 0.95, "every": [2.0, 3.1], "tell": 0.6, "special": 0.3, "extras": 0},
-      {"mult": 4, "secs": 6.6, "calm": 0.5, "hot": 2.4, "snap": 0.55, "every": [1.7, 2.6], "tell": 0.45, "special": 0.5, "extras": 0.2},
-      {"mult": 8, "secs": 7.8, "calm": 0.65, "hot": 3.9, "snap": 0.36, "every": [1.5, 2.3], "tell": 0.36, "special": 0.65, "extras": 0.3},
-      {"mult": 16, "secs": 9.5, "calm": 0.8, "hot": 5.4, "snap": 0.28, "every": [1.3, 2.1], "tell": 0.31, "special": 0.8, "extras": 0.35}
+      {"mult": 5, "secs": 6.6, "calm": 0.5, "hot": 2.4, "snap": 0.55, "every": [1.7, 2.6], "tell": 0.45, "special": 0.5, "extras": 0.2},
+      {"mult": 20, "secs": 7.8, "calm": 0.65, "hot": 3.9, "snap": 0.36, "every": [1.5, 2.3], "tell": 0.36, "special": 0.65, "extras": 0.3},
+      {"mult": 100, "secs": 9.5, "calm": 0.8, "hot": 5.4, "snap": 0.28, "every": [1.3, 2.1], "tell": 0.31, "special": 0.8, "extras": 0.35}
     ],
     "_links": "mult = what the whole catch is multiplied by. secs = seconds of good reeling to beat it. calm / hot = tension per second while you reel through quiet water / through a run. snap = seconds of reeling in the red before the line goes (letting go always saves it). every = seconds between runs. tell = warning before a run. special = share of runs that are the species' own move. extras = chance of a pump/hold/snag minigame or a surge.",
+    "monsterMult": 10,
+    "sizes": {
+      "normal": {"scale": 1, "mult": 1},
+      "big": {"oneIn": 9, "scale": 1.4, "mult": 2, "max": 0.4},
+      "giant": {"oneIn": 70, "scale": 2, "mult": 5, "max": 0.2},
+      "colossal": {"oneIn": 2500, "scale": 3.2, "mult": 25, "max": 0.05}
+    },
+    "_sizes": "Rolled for every fish when it appears, times luck: oneIn = 1 in N at luck 1, max = the most luck can make of it. scale = how much bigger the fish really is.",
+    "show": {"thrill": [10, 200, 2000, 100000], "own": [5, 20, 100, 1000], "count": [0, 0, 1, 2, 3], "seconds": [0, 0.5, 1.1, 1.9, 3.0], "again": 0.6},
+    "_show": "The rarity show 0..4: by the product of all multipliers except power, by one fish's own mutation x size, and by how many fish are on the line. seconds = how long chain:haul waits for it (a tap skips), again = shorter once seen.",
     "gear": {"rod": 0.45, "line": 0.35, "reel": 0.2, "rate": 0.85, "secs": 0.55, "snap": 0.6},
     "_gear": "grip = weighted rodPower, lineStrength and reelSpeed (starter = 1). Tension rates are divided by grip^rate, secs by grip^secs, snap multiplied by grip^snap.",
     "startLevel": {"common": 1, "uncommon": 1, "rare": 2, "epic": 3, "big": 3, "boss": 4, "legendary": 4, "monster": 5},

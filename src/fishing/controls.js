@@ -60,6 +60,7 @@ export function createControls(ctx, { cast, session }) {
       }
       return;
     }
+    if (ctx.mode === 'catch') { ctx.skipShow(); return; }
     if (ctx.mode === 'wait') { if (!cast.hook(true)) cast.twitch(); return; }
     if (ctx.mode !== 'fight') return;
     const p = rel(e);
@@ -101,6 +102,7 @@ export function createControls(ctx, { cast, session }) {
     keyReel = down;
     if (!down) { if (!pointer) release(false); return; }
     if (session.choose(false)) return;
+    if (ctx.mode === 'catch') { ctx.skipShow(); return; }
     if (ctx.mode === 'explore') { const s = cast.goodSpot(); if (s) cast.castTo(s.x, s.z); } else press(0, 0);
   });
 

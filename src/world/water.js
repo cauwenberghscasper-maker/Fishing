@@ -248,6 +248,14 @@ export function createWater({ palette, sceneTarget, camera }) {
       }
     },
     normalMap,
+    /** A New Tide's colours [shallow, mid, deep] mixed into the sea; null brings the home colours back. */
+    setTide(colors, amount = 0.6) {
+      const c = new THREE.Color();
+      [['uShallow', w.shallow], ['uMid', w.mid], ['uDeep', w.deep]].forEach(([name, home], i) => {
+        uniforms[name].value.set(home);
+        if (colors) uniforms[name].value.lerp(c.set(colors[i]), amount);
+      });
+    },
     // strength ~0.3 (nibble) .. 1.5 (big splash). Live rings sit at the front of the list, so the
     // shader only looks at those.
     addRipple(x, z, strength = 1, delay = 0) {

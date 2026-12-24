@@ -117,7 +117,7 @@ export function createLook({ object, variant, look, ctx }) {
   const { surfaceFx, underFx, surface, camera, lights } = ctx;
   const kind = look.kind;
   const uniforms = makeUniforms(look);
-  const elemental = kind === 'element';
+  const elemental = kind === 'element' || Boolean(look.aura);   // the rare morphs glow and sparkle too
   const len = object.userData?.length || 0.8;
   let glow = null;
   let arcs = [];

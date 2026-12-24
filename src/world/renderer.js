@@ -81,10 +81,10 @@ const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
     toneMappingExposure: { value: 1.0 },
-    uVignette: { value: 0.32 },
+    uVignette: { value: 0.2 },
     uWarm: { value: new THREE.Color(1.05, 0.98, 0.88) },
     uShadowTint: { value: new THREE.Color(0.86, 1.0, 0.98) },
-    uSaturation: { value: 1.08 },
+    uSaturation: { value: 1.24 },
     uAspect: { value: 1 },
   },
   vertexShader: /* glsl */`

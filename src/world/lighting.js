@@ -8,10 +8,10 @@ import * as THREE from 'three';
 const KEYS = [
   { h: 0, az: 0.45, el: 0.42, sun: '#b9ccff', si: 1.9, sky: '#7fa8f0', ground: '#4d5f86', hi: 2.9, light: 0.74, fog: '#2c5a86', zen: '#12306a', hor: '#3f7cae', glow: '#dce8ff', exp: 1.3 },
   { h: 5, az: 0.9, el: 0.12, sun: '#ffc09a', si: 2.0, sky: '#c4bfe6', ground: '#8a7470', hi: 2.6, light: 0.86, fog: '#8f9fc4', zen: '#5a78b8', hor: '#ffc4a0', glow: '#ffb48a', exp: 1.18 },
-  { h: 7.5, az: 1.35, el: 0.5, sun: '#ffe2b4', si: 3.2, sky: '#bfe6ee', ground: '#b08a5c', hi: 2.2, light: 1.02, fog: '#a4dcdc', zen: '#58b4e0', hor: '#ffeecb', glow: '#ffe2a6', exp: 1.12 },
-  { h: 12, az: 2.6, el: 1.0, sun: '#fff3dc', si: 3.5, sky: '#c4ecf4', ground: '#b8925e', hi: 2.2, light: 1.1, fog: '#97dcdc', zen: '#3fa8e2', hor: '#d8f4ee', glow: '#fff0cc', exp: 1.1 },
-  { h: 15, az: 4.35, el: 0.66, sun: '#ffdf9e', si: 3.7, sky: '#bce4ea', ground: '#bc8e54', hi: 2.15, light: 1.08, fog: '#a6dccc', zen: '#4db0da', hor: '#ffedc2', glow: '#ffdf98', exp: 1.12 },
-  { h: 17.6, az: 4.75, el: 0.42, sun: '#ffc873', si: 3.7, sky: '#c6d8d8', ground: '#b88250', hi: 2.15, light: 1.02, fog: '#c4cdb0', zen: '#58a6c8', hor: '#ffdb9a', glow: '#ffc468', exp: 1.12 },
+  { h: 7.5, az: 1.35, el: 0.5, sun: '#ffe2b4', si: 3.2, sky: '#bfe6ee', ground: '#b08a5c', hi: 2.2, light: 1.02, fog: '#a4dcdc', zen: '#3aa2e4', hor: '#ffeecb', glow: '#ffe2a6', exp: 1.12 },
+  { h: 12, az: 2.6, el: 1.0, sun: '#fff3dc', si: 3.5, sky: '#c4ecf4', ground: '#b8925e', hi: 2.2, light: 1.1, fog: '#97dcdc', zen: '#1f8ee0', hor: '#c8f0f0', glow: '#fff0cc', exp: 1.1 },
+  { h: 15, az: 4.35, el: 0.66, sun: '#ffdf9e', si: 3.7, sky: '#bce4ea', ground: '#bc8e54', hi: 2.15, light: 1.08, fog: '#a6dccc', zen: '#2796dc', hor: '#ffe6b4', glow: '#ffdf98', exp: 1.12 },
+  { h: 17.6, az: 4.75, el: 0.42, sun: '#ffc873', si: 3.7, sky: '#c6d8d8', ground: '#b88250', hi: 2.15, light: 1.02, fog: '#c4cdb0', zen: '#3a8fcc', hor: '#ffcf86', glow: '#ffc468', exp: 1.12 },
   { h: 19, az: 5.55, el: 0.16, sun: '#ffae78', si: 2.9, sky: '#eab8ac', ground: '#a46c58', hi: 2.4, light: 0.94, fog: '#d99a80', zen: '#6a78b4', hor: '#ffae6c', glow: '#ff8c48', exp: 1.14 },
   { h: 20.4, az: 5.75, el: 0.05, sun: '#ff9690', si: 1.9, sky: '#b4a0de', ground: '#7a6890', hi: 2.8, light: 0.82, fog: '#7a78ae', zen: '#34468e', hor: '#e08a94', glow: '#ff9a78', exp: 1.22 },
   { h: 24, az: 0.45, el: 0.42, sun: '#b9ccff', si: 1.9, sky: '#7fa8f0', ground: '#4d5f86', hi: 2.9, light: 0.74, fog: '#2c5a86', zen: '#12306a', hor: '#3f7cae', glow: '#dce8ff', exp: 1.3 },
@@ -65,6 +65,8 @@ export function createLighting({ scene, palette }) {
   const sunColor = new THREE.Color();
   const fogColor = new THREE.Color();
   const skyZenith = new THREE.Color(), skyHorizon = new THREE.Color(), glow = new THREE.Color();
+  // The rarity show leans on the whole sky (vfx/showLevels.js): amount, colour, and `turn` for the night of stars.
+  const drama = { k: 0, turn: 0, color: new THREE.Color('#ffc02e') };
   let light = 1;
   let hour = 16.5;
   let exposure = 1;
@@ -78,12 +80,23 @@ export function createLighting({ scene, palette }) {
     k.mixC(k.a.ground, k.b.ground, hemi.groundColor);
     hemi.intensity = k.hi;
     k.mixC(k.a.fog, k.b.fog, fogColor);
-    scene.fog.color.copy(fogColor);
     k.mixC(k.a.zen, k.b.zen, skyZenith);
     k.mixC(k.a.hor, k.b.hor, skyHorizon);
     k.mixC(k.a.glow, k.b.glow, glow);
+    if (drama.k > 0.001) {
+      const d = drama.k, c = drama.color;
+      skyZenith.lerp(tmpA.copy(c).multiplyScalar(0.09), d * 0.9);
+      skyHorizon.lerp(tmpA.copy(c).multiplyScalar(0.6), d * 0.7);
+      glow.lerp(c, d * 0.7);
+      fogColor.lerp(tmpA.copy(c).multiplyScalar(0.4), d * 0.62);
+      hemi.color.lerp(c, d * 0.4);
+      hemi.intensity *= 1 - 0.3 * d;
+      sun.intensity *= 1 - 0.4 * d;
+    }
+    scene.fog.color.copy(fogColor);
     scene.background.copy(fogColor);
-    light = k.light;
+
+    light = k.light * (1 - 0.3 * drama.k);
     exposure = k.exp;
     sunColor.copy(sun.color).multiplyScalar(Math.max(0.2, k.si / 3));
   }
@@ -104,7 +117,9 @@ export function createLighting({ scene, palette }) {
     get hour() { return hour; },
     setHour(h) { hour = ((h % 24) + 24) % 24; apply(); },
     // Night turns the sea moonlit blue instead of only dimming it.
-    get waterTone() { return tone.setRGB(1, 1, 1).lerp(MOON_WATER, this.night * 0.85); },
+    get waterTone() { return tone.setRGB(1, 1, 1).lerp(MOON_WATER, this.night * 0.85).lerp(tmpA.copy(drama.color).multiplyScalar(0.8), drama.k * 0.6); },
+    setDrama(amount, color = null, turn = 0) { drama.k = Math.max(0, Math.min(1, amount)); if (color) drama.color.copy(color); drama.turn = turn * drama.k; },
+    get turn() { return drama.turn; },
     // How dark the sky is, 0..1 (stars, moon, lanterns).
     get night() {
       if (hour >= 21 || hour < 4.2) return 1;

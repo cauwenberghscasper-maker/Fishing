@@ -12,6 +12,7 @@ export function createSky() {
     uSunDir: { value: new THREE.Vector3(0, 0.4, -1) },
     uNight: { value: 0 },
     uTime: { value: 0 },
+    uTurn: { value: 0 },   // the secret show: day turns into a slow whirl of stars
   };
   const material = new THREE.ShaderMaterial({
     name: 'CoveSky',
@@ -28,7 +29,7 @@ export function createSky() {
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 uZenith, uHorizon, uGlow, uHaze, uSunDir;
-      uniform float uNight, uTime;
+      uniform float uNight, uTime, uTurn;
       varying vec3 vDir;
       ${GLSL_NOISE}
       // Outline of one far island: centre, half width (radians), height (sine of the elevation).
@@ -41,7 +42,7 @@ export function createSky() {
       void main() {
         vec3 d = normalize(vDir);
         float up = d.y;
-        vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 0.42, up));
+        vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 0.34, up));
         // Warm light round the sun, strongest along the horizon.
         float s = max(dot(d, normalize(uSunDir)), 0.0);
         vec2 flatSun = normalize(uSunDir.xz + 1e-4), flatDir = normalize(d.xz + 1e-4);
@@ -55,11 +56,11 @@ export function createSky() {
         vec2 cp = vec2(az * 3.4 + uTime * 0.0025, up * 11.0);
         float shape = fbm3(cp * 1.25 + 4.0) + 0.45 * fbm3(cp * 3.1 - 2.0);
         float band = smoothstep(0.015, 0.075, up) * (1.0 - smoothstep(0.16, 0.42, up));
-        float cloud = smoothstep(0.1, 0.42, shape + band * 0.42 - 0.34) * band;
+        float cloud = smoothstep(0.06, 0.26, shape + band * 0.5 - 0.36) * band;
         float lit = smoothstep(-0.25, 0.45, fbm3((cp + vec2(flatSun.x * 0.12, 0.16)) * 1.25 + 4.0) - fbm3(cp * 1.25 + 4.0) + 0.2);
         vec3 cloudCol = mix(mix(uZenith, uHorizon, 0.55) * 0.9, mix(vec3(1.0), uGlow, 0.35) * 1.12, 1.0 - lit * 0.65);
         cloudCol = mix(cloudCol, uZenith * 1.4, uNight * 0.75);
-        col = mix(col, cloudCol, cloud * 0.85);
+        col = mix(col, cloudCol, cloud * 0.95);
 
         // Stars.
         if (uNight > 0.01) {
@@ -67,6 +68,18 @@ export function createSky() {
           float h = fract(sin(dot(floor(g), vec2(127.1, 311.7))) * 43758.5);
           float tw = 0.6 + 0.4 * sin(uTime * 2.0 + h * 40.0);
           col += vec3(0.9, 0.95, 1.0) * step(0.965, h) * smoothstep(0.35, 0.0, length(fract(g) - 0.5)) * tw * uNight * smoothstep(0.03, 0.14, up) * (1.0 - cloud);
+        }
+
+        if (uTurn > 0.01) {
+          vec2 c = vec2(az * 1.1, up * 1.5 - 0.62);
+          float r = length(c), a = atan(c.y, c.x) + 1.6 / (r + 0.25) - uTime * 0.25;
+          float arms = 0.5 + 0.5 * sin(a * 3.0 + r * 5.0);
+          float dust = fbm3(vec2(cos(a), sin(a)) * (r * 2.6) + 3.0) * 0.5 + 0.5;
+          vec3 whirl = mix(uZenith * 0.5, uGlow * 0.8, arms * dust * smoothstep(1.4, 0.1, r) * 0.75) + uGlow * exp(-r * r * 9.0) * 0.7;
+          vec2 g = vec2(a * 9.0, r * 26.0);
+          float h = fract(sin(dot(floor(g), vec2(127.1, 311.7))) * 43758.5);
+          whirl += vec3(1.0, 0.96, 1.0) * step(0.9, h) * smoothstep(0.4, 0.0, length(fract(g) - 0.5)) * 1.4;
+          col = mix(col, whirl, uTurn * smoothstep(-0.02, 0.1, up));
         }
 
         // Far islands: two layers, paler with distance.
@@ -94,6 +107,7 @@ export function createSky() {
       uniforms.uHaze.value.copy(lighting.haze);
       uniforms.uSunDir.value.copy(lighting.sunDir);
       uniforms.uNight.value = lighting.night;
+      uniforms.uTurn.value = lighting.turn;
     },
   };
 }

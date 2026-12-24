@@ -43,6 +43,7 @@ export function createCameraRig({ fov = FOV_TALL } = {}) {
   let shotMix = 0;
   const shotPos = new THREE.Vector3(), shotLook = new THREE.Vector3();
   let shotFov = fov;
+  let calm = () => false;   // calm mode: hardly any shaking
 
   const baseFov = () => THREE.MathUtils.lerp(FOV_TALL, FOV_WIDE, THREE.MathUtils.smoothstep(aspect, 0.6, 1.4));
 
@@ -126,6 +127,7 @@ export function createCameraRig({ fov = FOV_TALL } = {}) {
         shotMix = 1;
       }
     },
+    setCalm(fn) { calm = fn; },
     get directed() { return Boolean(shot); },
     update(realDt) {
       const m = MODES[mode];
@@ -150,7 +152,7 @@ export function createCameraRig({ fov = FOV_TALL } = {}) {
         if (ts.t >= ts.dur) { timedShakes.splice(i, 1); continue; }
         timed += ts.amp * (1 - ts.t / ts.dur);
       }
-      const s = shake * shake * 0.2 + Math.min(1.5, timed) * 0.26;
+      const s = (shake * shake * 0.2 + Math.min(1.5, timed) * 0.26) * (calm() ? 0.15 : 1);
       shakeOffset.set((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
       camera.position.set(target.x, target.y + Math.sin(pr) * dist, target.z + Math.cos(pr) * dist);
       let look = target;

@@ -49,7 +49,7 @@ const frag = /* glsl */`
       float r = length(p) * 2.0;
       float d = smoothstep(1.0, 0.0, r);
       t = vec4(vec3(d * d), d);
-    } else t = texture2D(uMap, vUv);
+    } else { t = texture2D(uMap, vUv); t.rgb *= min(1.0, t.a * 14.0); }   // webp leaves blocks where nothing is painted
     vec3 rgb = t.rgb * vCol.rgb * vCol.a;
     float a = t.a * vCol.a * (1.0 - vAdd);
     if (rgb.r + rgb.g + rgb.b + a < 0.003) discard;

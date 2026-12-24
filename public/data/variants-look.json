@@ -41,7 +41,16 @@
   "shine": {
    "color": "#f6e7c4"
   },
-  "glint": "#f6e7c4"
+  "glint": "#f6e7c4",
+  "paint": {
+   "lo": "#5a3a1c",
+   "hi": "#fff0cf",
+   "amount": 0.35,
+   "texture": "ov_rust",
+   "pattern": 0.25,
+   "patternColor": "#ffe2a8",
+   "scale": 3.0
+  }
  },
  "bleached": {
   "kind": "morph",
@@ -84,6 +93,11 @@
   "glint": "#fff3d6",
   "sound": {
    "reveal": "morph_reveal_bleached"
+  },
+  "paint": {
+   "lo": "#b9a98c",
+   "hi": "#fffdf4",
+   "amount": 0.85
   }
  },
  "inkdark": {
@@ -128,6 +142,15 @@
   "glint": "#a99bff",
   "sound": {
    "reveal": "morph_reveal_inkdark"
+  },
+  "paint": {
+   "lo": "#040308",
+   "hi": "#3d2f8f",
+   "amount": 0.9,
+   "texture": "ov_abyss",
+   "pattern": 0.5,
+   "patternColor": "#7a68ff",
+   "glow": "#5a48ff"
   }
  },
  "silverscale": {
@@ -170,7 +193,17 @@
   "shine": {
    "color": "#f4f9ff"
   },
-  "glint": "#f4f9ff"
+  "glint": "#f4f9ff",
+  "paint": {
+   "lo": "#5d7288",
+   "hi": "#ffffff",
+   "amount": 0.85,
+   "texture": "ov_gilt",
+   "pattern": 0.35,
+   "patternColor": "#dff0ff",
+   "glow": "#a9d4ff",
+   "scale": 2.2
+  }
  },
  "coralborn": {
   "kind": "morph",
@@ -211,7 +244,16 @@
   "shine": {
    "color": "#ffd0c4"
   },
-  "glint": "#ffd0c4"
+  "glint": "#ffd0c4",
+  "paint": {
+   "lo": "#c2264a",
+   "hi": "#ffc2b0",
+   "amount": 0.75,
+   "texture": "ov_bloom",
+   "pattern": 0.3,
+   "patternColor": "#ff8fb4",
+   "glow": "#ff6a8a"
+  }
  },
  "gilded": {
   "kind": "morph",
@@ -254,6 +296,41 @@
   "glint": "#ffd36a",
   "sound": {
    "reveal": "morph_reveal_gilded"
+  },
+  "paint": {
+   "lo": "#7a2c00",
+   "hi": "#ffc21f",
+   "amount": 0.92,
+   "texture": "ov_gilt",
+   "pattern": 0.25,
+   "patternColor": "#ffd24a",
+   "glow": "#ffb21e",
+   "scale": 2.0
+  },
+  "color": "#ffc23a",
+  "underglow": {
+   "texture": "ov_gilt",
+   "color": "#ffc23a",
+   "strength": 0.9,
+   "spin": 0.08,
+   "flicker": 0,
+   "size": 2.6
+  },
+  "aura": {
+   "kind": "rise",
+   "frames": [
+    "flare"
+   ],
+   "rate": 5,
+   "size": [
+    0.12,
+    0.26
+   ],
+   "life": [
+    0.7,
+    1.3
+   ],
+   "add": 1
   }
  },
  "pearlescent": {
@@ -295,7 +372,39 @@
   "shine": {
    "color": "#fff4ff"
   },
-  "glint": "#fff4ff"
+  "glint": "#fff4ff",
+  "paint": {
+   "lo": "#b79fe0",
+   "hi": "#ffffff",
+   "amount": 0.75,
+   "rainbow": 0.22,
+   "glow": "#ffc8ff"
+  },
+  "color": "#ffd8ff",
+  "underglow": {
+   "texture": "ov_tide",
+   "color": "#ffd8ff",
+   "strength": 0.5,
+   "spin": 0.08,
+   "flicker": 0,
+   "size": 2.6
+  },
+  "aura": {
+   "kind": "rise",
+   "frames": [
+    "flare"
+   ],
+   "rate": 5,
+   "size": [
+    0.12,
+    0.26
+   ],
+   "life": [
+    0.7,
+    1.3
+   ],
+   "add": 1
+  }
  },
  "moonlit": {
   "kind": "morph",
@@ -336,7 +445,41 @@
   "shine": {
    "color": "#d8e4ff"
   },
-  "glint": "#d8e4ff"
+  "glint": "#d8e4ff",
+  "paint": {
+   "lo": "#2438a0",
+   "hi": "#d6e8ff",
+   "amount": 0.8,
+   "texture": "ov_frost",
+   "pattern": 0.45,
+   "patternColor": "#9fc4ff",
+   "glow": "#7fa8ff"
+  },
+  "color": "#9fc0ff",
+  "underglow": {
+   "texture": "ov_frost",
+   "color": "#9fc0ff",
+   "strength": 0.5,
+   "spin": 0.08,
+   "flicker": 0,
+   "size": 2.6
+  },
+  "aura": {
+   "kind": "rise",
+   "frames": [
+    "flare"
+   ],
+   "rate": 5,
+   "size": [
+    0.12,
+    0.26
+   ],
+   "life": [
+    0.7,
+    1.3
+   ],
+   "add": 1
+  }
  },
  "prismatic": {
   "kind": "morph",
@@ -378,7 +521,42 @@
   "shine": {
    "color": "#ffe8ff"
   },
-  "glint": "#ffe8ff"
+  "glint": "#ffe8ff",
+  "paint": {
+   "lo": "#7a2cff",
+   "hi": "#ffffff",
+   "amount": 0.35,
+   "rainbow": 0.8,
+   "texture": "ov_rune",
+   "pattern": 0.35,
+   "patternColor": "#ffffff",
+   "glow": "#ff7af0"
+  },
+  "color": "#ff8cf5",
+  "underglow": {
+   "texture": "ov_rune",
+   "color": "#ff8cf5",
+   "strength": 0.9,
+   "spin": 0.08,
+   "flicker": 0,
+   "size": 2.6
+  },
+  "aura": {
+   "kind": "rise",
+   "frames": [
+    "flare"
+   ],
+   "rate": 9,
+   "size": [
+    0.12,
+    0.26
+   ],
+   "life": [
+    0.7,
+    1.3
+   ],
+   "add": 1
+  }
  },
  "ancient": {
   "kind": "morph",
@@ -419,7 +597,42 @@
   "shine": {
    "color": "#f0d890"
   },
-  "glint": "#f0d890"
+  "glint": "#f0d890",
+  "paint": {
+   "lo": "#2c2410",
+   "hi": "#d9b45a",
+   "amount": 0.85,
+   "texture": "ov_rune",
+   "pattern": 1.3,
+   "patternColor": "#7dffd0",
+   "glow": "#ffcf5a",
+   "scale": 1.5
+  },
+  "color": "#ffd06a",
+  "underglow": {
+   "texture": "ov_rune",
+   "color": "#ffd06a",
+   "strength": 0.9,
+   "spin": 0.08,
+   "flicker": 0,
+   "size": 2.6
+  },
+  "aura": {
+   "kind": "rise",
+   "frames": [
+    "flare"
+   ],
+   "rate": 5,
+   "size": [
+    0.12,
+    0.26
+   ],
+   "life": [
+    0.7,
+    1.3
+   ],
+   "add": 1
+  }
  },
  "storm": {
   "kind": "element",
@@ -499,6 +712,15 @@
    "start": "storm_strike_crack",
    "end": "storm_clear",
    "reveal": "storm_reveal_thunder"
+  },
+  "paint": {
+   "lo": "#0c1a52",
+   "hi": "#7fc4ff",
+   "amount": 0.8,
+   "texture": "ov_storm",
+   "pattern": 1.9,
+   "patternColor": "#fff27a",
+   "glow": "#ffe45c"
   }
  },
  "frost": {
@@ -583,6 +805,15 @@
    "start": "frost_freeze_crack",
    "end": "frost_shatter",
    "reveal": "frost_reveal_chime"
+  },
+  "paint": {
+   "lo": "#1f7fd0",
+   "hi": "#f4ffff",
+   "amount": 0.85,
+   "texture": "ov_frost",
+   "pattern": 0.6,
+   "patternColor": "#bff3ff",
+   "glow": "#8fe8ff"
   }
  },
  "ember": {
@@ -662,6 +893,16 @@
    "start": "ember_bomb_whistle",
    "end": "ember_steam_out",
    "reveal": "ember_reveal_roar"
+  },
+  "paint": {
+   "lo": "#2a0602",
+   "hi": "#ff7a1e",
+   "amount": 0.85,
+   "texture": "ov_ember",
+   "pattern": 1.8,
+   "patternColor": "#ffb048",
+   "glow": "#ff5a14",
+   "scale": 1.4
   }
  },
  "bloom": {
@@ -742,6 +983,16 @@
    "start": "bloom_vines_burst",
    "end": "bloom_wilt",
    "reveal": "bloom_reveal_burst"
+  },
+  "paint": {
+   "lo": "#1f6a1c",
+   "hi": "#d9ff7a",
+   "amount": 0.65,
+   "texture": "ov_bloom",
+   "pattern": 0.9,
+   "patternColor": "#ffd0e4",
+   "glow": "#ff8ec0",
+   "scale": 1.5
   }
  },
  "rune": {
@@ -821,6 +1072,16 @@
    "start": "rune_teleport_whoom",
    "end": "rune_fade",
    "reveal": "rune_reveal_choir"
+  },
+  "paint": {
+   "lo": "#04201f",
+   "hi": "#2fb8a8",
+   "amount": 0.85,
+   "texture": "ov_rune",
+   "pattern": 1.8,
+   "patternColor": "#6ffff0",
+   "glow": "#35f5de",
+   "scale": 1.5
   }
  },
  "abyss": {
@@ -895,6 +1156,16 @@
    "start": "abyss_lights_out",
    "end": "abyss_lights_back",
    "reveal": "abyss_reveal_choir"
+  },
+  "paint": {
+   "lo": "#020008",
+   "hi": "#5a24c8",
+   "amount": 0.94,
+   "texture": "ov_abyss",
+   "pattern": 1.7,
+   "patternColor": "#b08cff",
+   "glow": "#9a4bff",
+   "scale": 1.3
   }
  },
  "tide": {
@@ -974,6 +1245,15 @@
    "start": "tide_wave_crash",
    "end": "tide_drain",
    "reveal": "tide_reveal_crash"
+  },
+  "paint": {
+   "lo": "#043f8a",
+   "hi": "#7ff4ff",
+   "amount": 0.75,
+   "texture": "ov_tide",
+   "pattern": 0.9,
+   "patternColor": "#dffcff",
+   "glow": "#38d6ff"
   }
  },
  "rust": {
@@ -1058,6 +1338,16 @@
    "start": "rust_chain_drag",
    "end": "rust_chain_snap",
    "reveal": "rust_reveal_clang"
+  },
+  "paint": {
+   "lo": "#4a1a06",
+   "hi": "#ff9a4a",
+   "amount": 0.85,
+   "texture": "ov_rust",
+   "pattern": 0.5,
+   "patternColor": "#ffb070",
+   "glow": "#ff7a2a",
+   "scale": 1.8
   }
  },
  "catch": {

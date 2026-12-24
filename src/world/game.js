@@ -20,6 +20,7 @@ import { createAnglerRig } from '../fishing/anglerRig.js';
 import { createWorkers } from './workers.js';
 import { createPlacement } from './placement.js';
 import { audio } from '../core/audio.js';
+import { onPlatformState } from '../portal/index.js';
 import { createWadingDanger } from '../fishing/wading.js';
 import { createGrounds } from '../fishing/grounds.js';
 import { applySeason } from './seasons.js';
@@ -27,7 +28,7 @@ import { createRaids } from './raids.js';
 import { createSky } from './sky.js';
 import { createLife } from './life.js';
 import { createSightline } from './sightline.js';
-import { boldShadows } from './boldShadows.js';
+import { boldShadows, createGhostShadow } from './boldShadows.js';
 import { createSea } from '../fishing/sea.js';
 
 const ISLANDS = { driftwood_cove: driftwoodCove };
@@ -202,6 +203,12 @@ export async function startWorld({ canvas, state, events }) {
     get player() { return player.root; },
     cameraRig,
     lighting,
+    actor: player,
+    // A New Tide (vfx/tideAura.js) recolours the sea and grows the rod.
+    tintSea: (colors, amount) => water.setTide(colors, amount),
+    growRod: (k) => { fishing.rod?.root?.scale.setScalar(k); },
+    particleBudget: () => ({ lowest: 0.4, low: 0.6, medium: 0.8 }[quality.level.name] ?? 1),
+    ghostShadow: createGhostShadow(shadows),
     get lure() { return fishing.lure.pos; },
     get rodTip() { return fishing.rod.tipWorld(new THREE.Vector3()); },
     camera,
@@ -283,7 +290,11 @@ export async function startWorld({ canvas, state, events }) {
     },
   });
   loop.start();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
+  // Stand still while the tab is hidden or the game site asks for it (an ad, its own menu).
+  let platformPaused = false;
+  const running = () => { if (document.hidden || platformPaused) loop.stop(); else loop.start(); };
+  document.addEventListener('visibilitychange', running);
+  onPlatformState((s = {}) => { platformPaused = Boolean(s.paused); running(); });
 
   // Debug hooks (window.__game.world after game:ready). ?test=100 speeds fish up.
   if (state.test) loop.setTimeScale(1);

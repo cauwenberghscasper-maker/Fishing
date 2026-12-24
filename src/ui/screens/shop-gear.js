@@ -37,7 +37,7 @@ export function gearView(ctx, slot, drawer, setDrawer) {
       state: used ? 'equipped' : null,
       badge: gain,
       label: `${item.name}, ${used ? 'in use' : owned ? 'owned' : `${fmt(item.cost)} coins`}`,
-      onTap: () => setDrawer(() => drawer.open(...gearDrawer(ctx, slot, id, item))),
+      onTap: () => setDrawer(() => drawer.open(...gearDrawer(ctx, slot, id, item, drawer))),
     });
     if (!used && !owned && item.cost > p.coins) t.classList.add('is-dear');
     if (hint?.slot === slot && hint.id === id) t.dataset.hint = '';
@@ -67,7 +67,7 @@ function luckTile(ctx, drawer, setDrawer) {
 /** The fish a bait calls, as little pictures (shadows until caught). */
 const baitFish = (state, id) => h('div.baitfish', Object.entries(state.data.fish ?? {}).filter(([, f]) => f.bait?.includes(id)).slice(-6).map(([fid]) => h(`img${state.profile.fishdex[fid] ? '' : '.is-unknown'}`, { src: fishPose(state, fid, 'rest'), alt: '' })));
 
-function gearDrawer(ctx, slot, id, item) {
+function gearDrawer(ctx, slot, id, item, drawer) {
   const { state, economy, ui } = ctx;
   const p = state.profile;
   const usedId = p.gear[slot];

@@ -32,13 +32,16 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
   const count = () => line.length;
   const mult = (n = count()) => multFor(cfg, n);
   /** One fish as everyone else reads it. value = plain, without any multiplier. */
-  function entryOf({ fish: f, roll: r }) {
+  function entryOf({ fish: f, roll: r, skill = 1 }) {
     const e = { fishId: f.id, variant: f.variant || 'basic', size: f.size || 'normal', weight: r.weight, sizeClass: r.sizeClass };
     e.value = plainValue(state, e);
+    if (skill > 1) e.skill = skill;
     e.odds = oddsOf([f.speciesChance, f.chance]);
     return e;
   }
   const list = () => line.map(entryOf);
+  /** A mini-game won with the newest fish on the line: multiplies the whole haul. */
+  const addSkill = (m) => { const l = top(); l.skill = (l.skill || 1) * m; };
   const sum = () => worth(state, list(), mult());
   const total = () => sum().total;
   /** The least the next link pays: its plain fish and the next multiplier, no luck counted. */
@@ -245,7 +248,7 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
       for (const l of line) fishSystem.finish(l.fish, 'escaped');
     },
     dispose() { for (const off of offs) off(); },
-    total, list, mult,
+    total, list, mult, addSkill,
     /** Everything chain:haul carries, and the star of the rarity show. */
     result() {
       const fish = list(), w = worth(state, fish, mult());

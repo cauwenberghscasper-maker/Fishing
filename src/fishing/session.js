@@ -5,6 +5,7 @@ import { createFight, rollCatch } from './fight.js';
 import { createChain, heavierBy } from './chain.js';
 import { createMastery, updateStreak } from './mastery.js';
 import { createMinigames } from './minigames.js';
+import { TIER_RANK } from './fishData.js';
 import { createPowerRunner, powerFor } from './powers.js';
 import { createFightView } from './fightView.js';
 import { createTease } from './tease.js';
@@ -93,17 +94,33 @@ export function createSession(ctx) {
     return out;
   }
 
+  /** The first fish are only for learning to reel: hardly any special moves, no mini-games but a monster's. */
+  const isNew = () => (state.profile?.stats?.caught || 0) < 7;
+
   /** Everything that starts fresh with each fish that joins the line. */
   function newLink(fish) {
     const tune = fight.tune;
+    if (isNew()) tune.special *= 0.35;
     view.lineup.add(fish.info.model || fish.id, state.data?.variantsLook?.[fish.variant]);
     mastery = createMastery({ state, fight, hooks: { grade: (g) => { if (g.id === 'perfect') { sfx('perfect'); feel.buzz('good'); } } } });
-    minigames = Math.random() < tune.extras ? createMinigames({
-      state, fight, behaviour: fish.behaviour,
+    // Special fish always bring a mini-game (two when they are really special), plain ones now and then.
+    const rank = TIER_RANK[fish.info.tier] ?? 0, odd = (fish.variant && fish.variant !== 'basic') || (fish.size && fish.size !== 'normal');
+    const games = first || (isNew() && fish.info.tier !== 'monster' && rank < 3) ? 0 : fish.info.tier === 'monster' || rank >= 3 || (odd && rank >= 2) ? 2 : odd || rank >= 2 || (!isNew() && Math.random() < tune.extras) ? 1 : 0;
+    minigames = games ? createMinigames({
+      state, fight, behaviour: fish.behaviour, count: games, soon: [1.4, 2],
       hooks: {
         snag: () => feel.buzz('warn'), pump: () => feel.buzz('warn'), hold: () => feel.buzz('warn'),
         arrow: (ok) => { if (ok) sfx('tick'); feel.buzz(ok ? 'tick' : 'warn'); },
-        snagEnd: (ok) => { if (ok) mastery?.countered(); feel.shake(ok ? 0.12 : 0.3, 0.3); },
+        snagEnd: (ok, perfect) => {
+          feel.shake(ok ? 0.12 : 0.3, 0.3);
+          if (!ok) return;
+          mastery?.countered();
+          const mult = chainConfig(state).skill[perfect ? 'perfect' : 'good'];
+          chain.addSkill(mult);
+          hud.fight.slam([{ big: `x${mult}`, small: perfect ? 'Perfect!' : 'Skill', kind: 'skill', color: '#5df0c8' }]);
+          feel.hit(0.06, 0.4, 0.4); sfx('perfect');
+          events.emit('fight:skill', { mult, perfect: Boolean(perfect) });
+        },
       },
     }) : null;
     // An elemental fish only uses its power once the chain is under way, or if it is a big one.
@@ -181,6 +198,7 @@ export function createSession(ctx) {
     if (phase === 'fight' && !held) {
       mastery.update(dt, inp);
       minigames?.update(dt, { gestures: inp.gestures, tap: inp.tap, steer: inp.steer });
+      if (minigames?.pending) fight.state.stamina = Math.max(0.08, fight.state.stamina);
       const status = fight.update(dt, { ...inp, busy: Boolean(minigames?.busy) });
       if (status === 'beaten') chain.beaten(); else if (status === 'snap') chain.snapped();
     } else if (phase !== 'lost' && !held) fight.rest(dt);

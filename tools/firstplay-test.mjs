@@ -39,7 +39,7 @@ const look = () => page.evaluate(() => {
   };
 });
 
-let casts = 0, lastTap = -9, leaves = 0, hauls = 0, wasChoice = false, bought = false, skipTap = false;
+let casts = 0, lastTap = -9, leaves = 0, hauls = 0, wasChoice = false, bought = false, skipTap = false, freeAt = null;
 const shots = new Set();
 const snap = async (name) => { if (!shots.has(name)) { shots.add(name); await shot(page, `${OUT}/${name}.png`); } };
 while (Date.now() - began < REAL) {
@@ -74,12 +74,14 @@ while (Date.now() - began < REAL) {
     if (s.tension > 0.2) await snap('fight');
   } else if (s.mode === 'explore') {
     if (f.held) await f.up();
-    if (s.shop && !bought) { await snap('shop-hint'); await f.tap(...s.shop); await page.waitForTimeout(500); } else if (s.main?.ok && s.t - lastTap > 1.2) { lastTap = s.t; await snap('ready'); casts++; await f.tap(...s.main.at, 90); }
+    freeAt ??= s.t;   // a person needs half a second to see what is on the screen
+    if (s.shop && !bought) { await snap('shop-hint'); await f.tap(...s.shop); await page.waitForTimeout(500); } else if (s.main?.ok && s.t - lastTap > 1.2 && s.t - freeAt > 0.5) { lastTap = s.t; await snap('ready'); casts++; await f.tap(...s.main.at, 90); }
   } else if (s.mode === 'wait') {
     const bite = events.filter((e) => e.name === 'bite').length, hook = events.filter((e) => e.name === 'hook:result').length;
     if (bite > hook && s.main) await f.tap(...s.main.at); // the float went under
   }
   if (!s.choice) wasChoice = false;
+  if (s.mode !== 'explore' || s.dialog) freeAt = null;
   await page.waitForTimeout(90);
 }
 await f.up();
@@ -89,6 +91,7 @@ const first = (...tests) => { for (const e of events) for (const [n, t = () => t
 const cast = first(['cast:land']), bite = first(['bite']);
 const row = (what, at, max) => [at !== null && at <= max, what, at === null ? `never (target ${max} s, watched ${end.toFixed(0)} s)` : `${at.toFixed(1)} s (target ${max} s)`];
 const buyAt = events.find((e, i) => e.name === 'coins:changed' && e.data?.delta < 0 && events.some((x) => /^(gear:changed|build:start)$/.test(x.name) && Math.abs(x.t - e.t) < 1))?.t ?? null;
+if (buyAt === null || buyAt > 60) console.log('  timeline ' + events.filter((e) => /^(chain:(choice|strike|haul|lost)|hook:result|monster:|coins:changed|gear:changed|ui:)/.test(e.name)).map((e) => `${e.t.toFixed(0)}:${e.name.replace('chain:', '')}${e.data?.delta ? ' ' + e.data.delta : ''}${e.data?.count ? ' x' + e.data.count : ''}`).join(', '));
 const rows = [
   [null, 'loading done', `${(info.ms / 1000).toFixed(1)} s real time on this slow computer, ${info.fps.toFixed(0)} frames a second (clock starts here)`],
   row('first cast possible', seen.castFree, 5),

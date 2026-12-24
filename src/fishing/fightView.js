@@ -11,7 +11,7 @@ export function createFightView(ctx) {
   const A = new THREE.Vector3(), B = new THREE.Vector3();
   let throttle = 0, tick = 0, red = false;
 
-  /** The fish on the line, painted, half out of the water, each in the next one's jaws. */
+  /** The fish on the line: shadows in the water, the painted fish only while it is in the air. */
   function drawLine(chain, fight) {
     const fighting = chain.phase === 'fight', t = performance.now() * 0.02;
     lineup.begin();
@@ -21,7 +21,7 @@ export function createFightView(ctx) {
       const y = water.surfaceY(f.pos.x, f.pos.z) + (f.airY > 0 ? f.airY : 0.02);
       lineup.place(i, A.set(f.pos.x + sx, y, f.pos.z + sz), B.set(f.pos.x - sx, y, f.pos.z - sz), {
         spin: fighting ? Math.sin(t + i * 1.3) * 0.12 * (0.4 + fight.state.tension) : 0,
-        tint: f.airY > 0 ? 1 : 0.85,
+        opacity: f.airY > 0.02 ? 1 : 0,
       });
     });
   }

@@ -60,7 +60,9 @@ export function createOverlay({ canvas, root, theme: readTheme, img, buttonCentr
     // Fight minigames (minigames.js), drawn at the fish.
     const mg = frame.minigame;
     if (mg && mg.fish) {
-      const { x, y } = mg.fish;
+      // Big, and always fully on the screen: this is the fun part.
+      const big = 1.5, W0 = root.clientWidth, H0 = root.clientHeight, x = Math.max(150, Math.min(W0 - 150, mg.fish.x)), y = Math.max(230, Math.min(H0 - 230, mg.fish.y));
+      g.save(); g.translate(x, y); g.scale(big, big); g.translate(-x, -y);
       if (mg.snag) {
         // A row of arrows to swipe, the current one big and gold with its time running out.
         const n = mg.snag.arrows.length, gap = 46;
@@ -81,7 +83,7 @@ export function createOverlay({ canvas, root, theme: readTheme, img, buttonCentr
           g.restore();
         }
         g.globalAlpha = 1;
-        label('Swipe!', x, y - 104, { size: 16, color: theme.gold });
+        label('Swipe!', x, y - 104, { size: 20, color: theme.paper });
       }
       if (mg.pump) {
         // A ring closing on the fish each beat; dots for hits.
@@ -89,7 +91,7 @@ export function createOverlay({ canvas, root, theme: readTheme, img, buttonCentr
         ring(x, y, 18, theme.gold, 4, 0.9);
         if (mg.pump.k <= 1.15) ring(x, y, r, theme.paper, 3, 0.85);
         for (let i = 0; i < mg.pump.beats; i++) ring(x + (i - (mg.pump.beats - 1) / 2) * 20, y + 44, 6, i < mg.pump.hits ? theme.gold : theme.paper, i < mg.pump.beat ? 6 : 2, 0.9);
-        label('Pump!', x, y - 80, { size: 16, color: theme.gold });
+        label('Tap!', x, y - 80, { size: 20, color: theme.paper });
       }
       if (mg.hold) {
         // A brass bar: keep the marker in the gold middle; the fill shows how long you've held it.
@@ -102,9 +104,10 @@ export function createOverlay({ canvas, root, theme: readTheme, img, buttonCentr
         const mx = x + Math.max(-1, Math.min(1, mg.hold.m)) * (W / 2);
         g.fillStyle = theme.paper; g.beginPath(); g.moveTo(mx, by - 12); g.lineTo(mx - 7, by - 22); g.lineTo(mx + 7, by - 22); g.closePath(); g.fill();
         g.fillRect(mx - 1.5, by - 10, 3, 20);
-        label('Steer!', x, by - 34, { size: 16, color: theme.gold });
+        label('Steer!', x, by - 34, { size: 20, color: theme.paper });
       }
-      if (mg.flash) label(mg.flash.text, x, y - 120 - mg.flash.t * 24, { size: 20, color: mg.flash.ok ? theme.gold : theme.danger, alpha: 1 - mg.flash.t / 0.8 });
+      if (mg.flash && !mg.flash.ok) label(mg.flash.text, x, y - 120 - mg.flash.t * 24, { size: 20, color: mg.flash.ok ? theme.gold : theme.danger, alpha: 1 - mg.flash.t / 0.8 });
+      g.restore();
     }
 
     // Hot spots (sea.js): on screen a pulsing ring and its name; off screen a brass arrow at the

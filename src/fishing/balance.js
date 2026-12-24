@@ -12,6 +12,7 @@ const FALLBACK = {
     { mult: 2, secs: 5.4, calm: 0.36, hot: 1.3, snap: 1, every: [2, 3.1], tell: 0.62, special: 0.3, extras: 0 },
   ],
   monsterMult: 10,
+  skill: { good: 1.5, perfect: 2 },
   sizes: { normal: { scale: 1, mult: 1 }, big: { oneIn: 9, scale: 1.4, mult: 2 }, giant: { oneIn: 70, scale: 2, mult: 5 }, colossal: { oneIn: 2500, scale: 3.2, mult: 25 } },
   show: { thrill: [10, 200, 2000, 100000], own: [5, 20, 100, 1000], count: [0, 0, 1, 2, 3], seconds: [1.55, 1.85, 2.2, 2.8, 4.2], again: 0.6 },
   gear: { rod: 0.45, line: 0.35, reel: 0.2, rate: 0.75, secs: 0.55, snap: 0.5 },
@@ -28,7 +29,7 @@ const FALLBACK = {
 export function chainConfig(state) {
   const c = state.data?.predation?.chain || {};
   const out = { ...FALLBACK, ...c };
-  for (const k of ['gear', 'underRated', 'choice', 'save', 'consolation', 'next', 'bite', 'intro', 'show']) out[k] = { ...FALLBACK[k], ...c[k] };
+  for (const k of ['gear', 'underRated', 'choice', 'save', 'consolation', 'next', 'bite', 'intro', 'show', 'skill']) out[k] = { ...FALLBACK[k], ...c[k] };
   return out;
 }
 

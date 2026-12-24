@@ -435,12 +435,12 @@ export function createFishSystem({ state, island, water, splashes, events, under
     const camo = f.behaviour.camouflage ? THREE.MathUtils.lerp(f.behaviour.camouflage, 1, Math.min(1, f.speed / 1.2)) : 1;
     const depthOpacity = THREE.MathUtils.lerp(0.86, 0.34, THREE.MathUtils.smoothstep(f.depth, 0.3, 6));
     const inAir = airY > 0.02 || f.held;
-    const glowBase = f.elementGlow ? 0.7 + 0.3 * Math.sin(worldTime * 4 + f.uid) : f.behaviour.glow ? (f.behaviour.glow.dusk ? 0.25 + 0.75 * lighting.dusk : 1) : 0;
+    const glowBase = f.elementGlow ? 0.7 + 0.3 * Math.sin(worldTime * 4 + f.uid) : 0;   // plain fish are plain dark shadows; only a mutation shines through
     shadows.set(f.shadow,
       { x: f.pos.x, y: inAir ? -0.05 : y, z: f.pos.z, heading: f.heading, length: f.length * (1 + f.inflate * 0.15), width: 1 },
       { phase: f.swim.phase(), amp: f.swim.amp, freq: f.swim.base.freq, bend: f.swim.bend, retract: f.retract, inflate: f.inflate },
       {
-        opacity: ((f.model && !f.painted) || inAir ? 0 : depthOpacity * camo) * f.fade,
+        opacity: (inAir ? 0 : depthOpacity * camo) * f.fade,
         highlight: f.highlight,
         blur: Math.min(3, f.depth * 0.5),
         glow: glowBase * f.fade * (inAir ? 0 : 1),
@@ -456,7 +456,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
       const u = f.swimUniforms;
       u.uSwimA.value.set(f.swim.bodyId, f.swim.phase(), f.swim.amp, f.swim.base.freq);
       u.uSwimB.value.set(f.swim.bend, f.retract, f.inflate, 0);
-      f.model.visible = f.fade > 0.05 && !f.painted;   // painted: its cut-out is drawn instead (fightView.js, catchShow.js)
+      f.model.visible = inAir && f.fade > 0.05 && !f.painted;   // in the water a fish is only a shadow (Casper, 24 Dec); painted: its cut-out is drawn instead
     }
   }
 

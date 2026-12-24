@@ -19,7 +19,7 @@ const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const BY_BODY = { eel: ['snag'], bulky: ['pump'], jelly: ['pump'], flat: ['pump', 'hold'], ray: ['hold'], shelled: ['pump'], fusiform: ['hold', 'snag'] };
 
-export function createMinigames({ state, fight, behaviour = {}, count = 1, hooks }) {
+export function createMinigames({ state, fight, behaviour = {}, count = 1, soon = null, hooks }) {
   const d = state.data?.mastery?.minigames || {};
   const cfg = { ...DEFAULTS, ...d, snag: { ...DEFAULTS.snag, ...d.snag }, pump: { ...DEFAULTS.pump, ...d.pump }, hold: { ...DEFAULTS.hold, ...d.hold } };
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -31,23 +31,23 @@ export function createMinigames({ state, fight, behaviour = {}, count = 1, hooks
   const queue = [];      // [{ kind, at }]
   {
     const n = Math.min(count, kinds.length);
-    let at = rand(cfg.snag.after[0], cfg.snag.after[1]);
+    let at = soon ? rand(soon[0], soon[1]) : rand(cfg.snag.after[0], cfg.snag.after[1]);
     const pickFrom = [...kinds].sort(() => Math.random() - 0.5);
-    for (let i = 0; i < n; i++) { queue.push({ kind: pickFrom[i % pickFrom.length], at }); at += rand(6, 10); }
+    for (let i = 0; i < n; i++) { queue.push({ kind: pickFrom[i % pickFrom.length], at }); at += soon ? rand(1.4, 2.2) : rand(6, 10); }
   }
-  let snagAt = null;
+  let snagAt = null, slow = false;   // slow: one arrow took more than half its time
   let flash = null;
 
   function startSnag() {
     const n = Math.round(rand(cfg.snag.arrows[0], cfg.snag.arrows[1]));
     const keys = Object.keys(DIRS);
     snag = { arrows: Array.from({ length: n }, () => keys[Math.floor(Math.random() * keys.length)]), i: 0, timer: cfg.snag.timePerArrow };
-    snagAt = null;
+    snagAt = null; slow = false;
     hooks.snag();
   }
 
   function endSnag(ok) {
-    const s = fight.state;
+    const s = fight.state, perfect = ok && !slow;
     if (ok) {
       s.stamina = Math.max(0, s.stamina - cfg.snag.cleanDamage);
       flash = { text: 'Freed!', ok: true, t: 0 };
@@ -57,7 +57,7 @@ export function createMinigames({ state, fight, behaviour = {}, count = 1, hooks
       flash = { text: 'Snagged!', ok: false, t: 0 };
     }
     snag = null;
-    hooks.snagEnd(ok);
+    hooks.snagEnd(ok, perfect);
   }
 
   function startPump() { pump = { t: -0.4, beat: 0, hits: 0, judged: false }; hooks.pump?.(); }
@@ -114,7 +114,7 @@ export function createMinigames({ state, fight, behaviour = {}, count = 1, hooks
     const s = fight.state;
     if (pump) { updatePump(dt, tap); return; }
     if (hold) { updateHold(dt, steer); return; }
-    if (!snag && queue.length && t >= queue[0].at && s.status === 'fighting' && !s.tell && !s.move && s.stamina > 0.3) {
+    if (!snag && queue.length && t >= queue[0].at && s.status === 'fighting' && !s.tell && !s.move && s.stamina > 0) {
       const { kind } = queue.shift();
       if (kind === 'pump') { startPump(); return; }
       if (kind === 'hold') { startHold(); return; }
@@ -128,6 +128,7 @@ export function createMinigames({ state, fight, behaviour = {}, count = 1, hooks
         const dot = (g.dx * want[0] + g.dy * want[1]) / len;
         if (dot > 0.7) {
           snag.i++;
+          if (snag.timer < cfg.snag.timePerArrow * 0.5) slow = true;
           hooks.arrow(true);
           snag.timer = cfg.snag.timePerArrow;
           if (snag.i >= snag.arrows.length) { endSnag(true); return; }
@@ -141,6 +142,8 @@ export function createMinigames({ state, fight, behaviour = {}, count = 1, hooks
   return {
     update,
     get busy() { return Boolean(snag || pump || hold); },
+    /** Something is still to come: the fish does not give up before its game was played. */
+    get pending() { return Boolean(snag || pump || hold || queue.length); },
     get view() {
       if (!snag && !pump && !hold && !flash) return null;
       return {

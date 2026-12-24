@@ -254,7 +254,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     if (ctx.sea) treasure.sync(ctx.sea.spots);
     treasure.update(dt, performance.now() / 1000);
     feel.update(realDt);
-    if (!modal) intro.update(realDt);
+    intro.update(realDt);   // menus count too: the monster comes soon after the shop
     poseRod(realDt);
     const inp = controls.read();
     if (mode === 'aim' || mode === 'wait') { if (!modal || mode === 'aim') cast.update(dt, realDt); } else if (mode === 'fight') session.update(dt, realDt, inp);

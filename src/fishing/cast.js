@@ -34,22 +34,24 @@ export function createCast(ctx) {
     return null;
   }
 
-  /** A good cast without aiming: a fish in reach, else open water up the screen. */
+  /** A good cast without aiming: a fish in reach, else open water in front: down the screen,
+   *  where nothing stands between the camera and the fish. Behind the island only when there is nothing else. */
   function goodSpot() {
     const p = player.position;
     const near = fishSystem.list
       .filter((f) => !f.controlled && !f.gone && !(f.info.minRating > (state.gear?.rating ?? 0)))
       .map((f) => ({ x: f.pos.x, z: f.pos.z, d: Math.hypot(f.pos.x - p.x, f.pos.z - p.z) }))
       .filter((o) => o.d > 3 && o.d < reach() && wet(o.x, o.z))
-      .sort((a, b) => a.d - b.d)[0];
+      .map((o) => ({ ...o, cost: o.d + Math.max(0, p.z + 1.5 - o.z) * 2.5 }))
+      .sort((a, b) => a.cost - b.cost)[0];
     if (near && !intro.wantsCast) return near;
     for (const a of [0, 0.35, -0.35, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.5, -2.5, 3.1]) {
       for (const k of [0.65, 0.85, 1, 0.5]) {
-        const x = p.x + Math.sin(a) * reach() * k, z = p.z - Math.cos(a) * reach() * k;
+        const x = p.x + Math.sin(a) * reach() * k, z = p.z + Math.cos(a) * reach() * k;
         if (island.waterDepthAt(x, z) > 1.2 && !island.deckAt(x, z)) return { x, z };
       }
     }
-    return waterNear(p.x, p.z - reach());
+    return waterNear(p.x, p.z + reach());
   }
 
   // --- aim -----------------------------------------------------------------------------------

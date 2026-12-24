@@ -7,12 +7,14 @@ import { createTerrain } from './terrain.js';
 import { loadModel, pickAsset, assetEntry } from '../core/assets.js';
 import { collidersFor, drawColliderDebug } from './colliders.js';
 import { createAnimParts } from './animParts.js';
+import { createBatcher } from './batcher.js';
 
 const WADE_DEPTH = 1.0;    // the player can wade this deep (past 0.45 is deep water, where big fish hunt: wading.js)
 const MAX_SLOPE = 1.05;
 const RISE_TIME = 2.8;     // seconds for a plot to rise
 const BUILD_TIME = 1.9;    // construction animation
 const PIER_MODULE = 3.0;
+const NEAR = 17;           // props this close to the start load before play; the rest streams in after
 
 // --- reading the owned island --------------------------------------------------------------
 export function normalizeIsland(src, data) {
@@ -63,6 +65,8 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
   }
   const propsGroup = groups.props;
   const extraGroups = [];
+  // Props that never move are merged into a few draw calls once they stand in their place.
+  const batcher = createBatcher(group);
 
   let colliders = [];
   let decks = [];
@@ -95,7 +99,14 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
     const model = await loadModel(kind, id);
     if (!model) return null;
     const obj = model.scene;
-    obj.position.set(x, placementY(model.entry, x, z, float), z);
+    // A palm's trunk stands well off its model's origin: the ground that counts is under the trunk.
+    let gx = x, gz = z;
+    if (id.startsWith('palm') && model.entry.collider) {
+      const k = (scale || 1), c = Math.cos(rot || 0), s = Math.sin(rot || 0), at = model.entry.collider;
+      gx += (at.x * c + at.z * s) * k; gz += (-at.x * s + at.z * c) * k;
+    }
+    obj.position.set(x, placementY(model.entry, gx, gz, float), z);
+    dress(obj, id);
     obj.rotation.y = rot || 0;
     if (scale && scale !== 1) obj.scale.multiplyScalar(scale);
     obj.userData.assetId = id;
@@ -107,6 +118,23 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
     if (target === groups.buildings && model.entry.placement !== 'water') obj.userData.colliders = buildingColliders(obj, id, x, z, rot || 0, obj.userData.colliders);
     target.add(obj);
     return obj;
+  }
+
+  // Basalt is painted nearly black: lift it so rocks keep their shape on a phone. Flat little things
+  // throw no shadow of their own (each would be drawn twice for a few dark pixels).
+  function dress(obj, id) {
+    const rock = /^(rock_|columns_)/.test(id), flat = /^(beach_grass|shells|starfish|rope_coil|coconut|seaweed)/.test(id);
+    if (!rock && !flat) return;
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      if (flat) o.castShadow = false;
+      if (rock) o.material = lightRock(o.material);
+    });
+  }
+  const rockMats = new Map();
+  function lightRock(m) {
+    if (!rockMats.has(m)) { const c = m.clone(); c.color.set('#ffe9cf').multiplyScalar(2.1); rockMats.set(m, c); }
+    return rockMats.get(m);
   }
 
   const _box = new THREE.Box3();
@@ -172,8 +200,8 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
       if (animate) {
         const y1 = obj.position.y;
         obj.position.y = y1 - 2.6;
-        tween(RISE_TIME, (k) => { obj.position.y = y1 - 2.6 * (1 - (k * k * (3 - 2 * k))); });
-      }
+        tween(RISE_TIME, (k) => { obj.position.y = y1 - 2.6 * (1 - (k * k * (3 - 2 * k))); }, () => batcher.add(obj));
+      } else batcher.add(obj);
     }
   }
 
@@ -282,7 +310,7 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
 
   // Construction: the old model sinks into a dust cloud, the new one grows up with a bounce
   // while hammers knock.
-  function construct(obj, old) {
+  function construct(obj, old, done = null) {
     const s0 = obj.scale.clone();
     obj.scale.set(s0.x * 0.9, s0.y * 0.02, s0.z * 0.9);
     let hammer = 0;
@@ -300,6 +328,7 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
       }
     }, () => {
       obj.scale.copy(s0);
+      done?.();
       rebuildColliders();
       for (let i = 0; i < 8; i++) dust?.splash(obj.position.x + (Math.random() - 0.5) * 3.5, obj.position.z + (Math.random() - 0.5) * 3.5, 0.7);
     });
@@ -333,12 +362,9 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
       const d = decks[0];
       zones.push({ id: 'pier_1', kind: 'pier', x: d.x0 + d.ux * (d.len - 1.2), z: d.z0 + d.uz * (d.len - 1.2), r: 2.2 });
     }
-    if (groups.boat.children.length && !buildingObjs.boat_dock?.obj) {
-      const s = layout.boatSpot;
-      zones.push({ id: 'boat', kind: 'boat', x: s.x - 1.6, z: s.z - 1.2, r: 1.6 });
-    }
+    // The rowboat beside the pier is scenery; travelling starts at the boat dock.
     // A buy-land zone at the edge of what is owned (B shows "Build").
-    zones.push({ id: 'plot_shore', kind: 'plot', x: layout.spawn.x - 2.8, z: layout.spawn.z + 2.6, r: 1.6 });
+    zones.push({ id: 'plot_shore', kind: 'plot', x: layout.plotZone.x, z: layout.plotZone.z, r: 1.6 });
   }
 
   function layoutDependentRefresh() {
@@ -347,12 +373,13 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
   }
 
   // --- full build & incremental changes --------------------------------------------------
-  async function build() {
-    const jobs = [];
+  // Backdrop props and kelp beds as a flat list, nearest to the start first.
+  function backdrop() {
+    const list = [];
     for (const p of layout.props) {
       if (p.plot) continue;   // plot props come with their plot (addPlotDressing)
       const id = pickAsset('world', p.asset);
-      if (id) jobs.push(addProp(id, p.x, p.z, p.rot, p.scale, p.float).then((o) => { if (o) o.userData.plot = p.plot || null; }));
+      if (id) list.push({ id, x: p.x, z: p.z, rot: p.rot, scale: p.scale, float: p.float });
     }
     for (const bed of layout.scatter || []) {
       const id = pickAsset('world', bed.asset);
@@ -367,21 +394,60 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
         const rot = rand() * Math.PI * 2;
         if (bed.minDepth && -terrain.heightAt(x, z) < bed.minDepth) continue;
         placed++;
-        jobs.push(addProp(id, x, z, rot, scale, false).then((obj) => {
-          if (obj) obj.userData.sway = { phase: rand() * 6.28, amount: 0.06 + rand() * 0.05 };
-        }));
+        list.push({ id, x, z, rot, scale, float: false });
       }
     }
+    const s = layout.spawn;
+    for (const p of list) p.d = Math.hypot(p.x - s.x, p.z - s.z);
+    return list.sort((a, b) => a.d - b.d);
+  }
+
+  const place = (p) => addProp(p.id, p.x, p.z, p.rot, p.scale, p.float).then((o) => { if (o) { o.userData.plot = null; batcher.add(o); } return o; });
+  const plotDistance = (id) => {
+    const d = layout.plots[id];
+    return d ? Math.hypot(d.x - layout.spawn.x, d.z - layout.spawn.z) : 0;
+  };
+  let later = [];            // jobs for stream(): what the first view does not show
+
+  async function build() {
+    const props = backdrop();
+    const jobs = props.filter((p) => p.d < NEAR).map(place);
+    for (const p of props) if (p.d >= NEAR) later.push(() => place(p));
     const campId = pickAsset('world', [layout.camp.model]);
-    if (campId) jobs.push(addProp(campId, layout.camp.x, layout.camp.z, layout.camp.rot, 1, false, groups.camp));
-    for (const id of owned.plots) jobs.push(addPlotDressing(id, false));
+    if (campId) jobs.push(addProp(campId, layout.camp.x, layout.camp.z, layout.camp.rot, 1, false, groups.camp).then((o) => { if (o) batcher.add(o); }));
+    const plots = [...owned.plots].sort((a, b) => plotDistance(a) - plotDistance(b));
+    for (const id of plots) {
+      if (plotDistance(id) < NEAR) jobs.push(addPlotDressing(id, false));
+      else later.unshift(() => addPlotDressing(id, false));
+    }
     await Promise.all(jobs);
-    await Promise.all(Object.entries(owned.buildings).map(([id, b]) => placeBuilding(id, b, false)));
+    const near = [], far = [];
+    for (const [id, b] of Object.entries(owned.buildings)) {
+      const at = buildingSpot(id, b);
+      (Math.hypot(at.x - layout.spawn.x, at.z - layout.spawn.z) < NEAR ? near : far).push([id, b]);
+    }
+    await Promise.all(near.map(([id, b]) => placeBuilding(id, b, false)));
+    // Far buildings go first in the queue; one bought or moved meanwhile is already in place.
+    later.unshift(...far.map(([id, b]) => () => (buildingObjs[id]?.obj ? null : placeBuilding(id, owned.buildings[id] ?? b, false))));
     pierCount = 1 + owned.piers.length;
     await buildPier(pierCount);
     await placeBoat(owned.boat);
+    await syncDecor(owned.decor || [], false);
     hasKelpModel = Boolean(pickAsset('world', ['kelp_a']));
+    batcher.flush();
     layoutDependentRefresh();
+  }
+
+  // After play starts: the rest of the cove, one thing at a time, so no frame waits for it.
+  // Nearest first, and everything here is under water, far away or both.
+  async function stream(idle) {
+    let n = 0;
+    while (later.length) {
+      const job = later.shift();
+      try { await job(); } catch (err) { console.warn('[island] stream', err); }
+      if (++n % 8 === 0 || !later.length) layoutDependentRefresh();
+      await idle();
+    }
   }
 
   // Bring the visuals in line with a new owned state, animating what changed.
@@ -389,17 +455,19 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
   const decorObjs = new Map();   // uid -> { obj, x, z, rot, model }
   async function syncDecor(list, animate) {
     const live = new Set(list.map((d) => d.uid));
-    for (const [uid, e] of decorObjs) if (!live.has(uid)) { e.obj?.removeFromParent(); decorObjs.delete(uid); }
+    const drop = (obj) => { if (obj) { batcher.release(obj); obj.removeFromParent(); } };
+    for (const [uid, e] of decorObjs) if (!live.has(uid)) { drop(e.obj); decorObjs.delete(uid); }
     for (const d of list) {
       const prev = decorObjs.get(d.uid);
       if (prev && prev.x === d.x && prev.z === d.z && prev.rot === d.rot) continue;
-      prev?.obj?.removeFromParent();
+      drop(prev?.obj);
       const entry = { obj: null, x: d.x, z: d.z, rot: d.rot, model: d.model };
       decorObjs.set(d.uid, entry);
       const obj = await addProp(d.model, d.x, d.z, d.rot, 1, false, groups.decor);
       if (decorObjs.get(d.uid) !== entry) { obj?.removeFromParent(); continue; }
       entry.obj = obj;
-      if (obj && animate) construct(obj, null);
+      if (obj && animate) construct(obj, null, () => { if (decorObjs.get(d.uid) === entry) batcher.add(obj); });
+      else if (obj) batcher.add(obj);
     }
     rebuildColliders();
   }
@@ -547,7 +615,8 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
     }
   }
 
-  function update(dt, time) {
+  function update(dt, time, view = null) {
+    batcher.update(time, view);
     animParts.update(dt, time);
     for (let i = tweens.length - 1; i >= 0; i--) {
       const tw = tweens[i];
@@ -555,12 +624,6 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
       const k = Math.min(1, tw.t / tw.dur);
       tw.fn(k);
       if (k >= 1) { tweens.splice(i, 1); tw.done?.(); }
-    }
-    for (const obj of propsGroup.children) {
-      const s = obj.userData.sway;
-      if (!s) continue;
-      obj.rotation.x = Math.sin(time * 0.9 + s.phase) * s.amount;
-      obj.rotation.z = Math.cos(time * 0.7 + s.phase * 1.3) * s.amount * 0.7;
     }
     for (const obj of groups.boat.children) {
       const b = obj.userData.boat;
@@ -588,6 +651,8 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
     layout,
     build,
     placeProps: build,
+    stream,
+    batcher,
     applyOwned,
     groundAt,
     onDeck: (x, z) => Boolean(deckAt(x, z)),

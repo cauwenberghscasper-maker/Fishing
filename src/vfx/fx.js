@@ -185,7 +185,7 @@ export function screen() {
           rgb = rgb * (1.0 - m) + uEdgeColor * fr * m * 1.4;
           a = a + m * (1.0 - a) * 0.7;
         }
-        rgb += uFlashColor * uFlash;
+        rgb += uFlashColor * uFlash * (0.3 + 0.7 * vig);   // soft in the middle, never a full bright screen
         gl_FragColor = vec4(rgb, a);
       }`,
     transparent: true, depthTest: false, depthWrite: false, ...PREMULT,

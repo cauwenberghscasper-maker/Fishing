@@ -20,7 +20,8 @@ export const driftwoodCove = {
   // `plot`: the shape only exists once that plot is owned (master prompt 4.6). No plot = backdrop.
   shapes: [
     { id: 'islet', x: -9.5, z: 12.5, rx: 2.1, rz: 1.6, rot: 0.4, top: 0.7, edge: 1.4, rough: 0.35, rocky: true },
-    { id: 'sandbar', plot: 'sandbar', x: 1.5, z: -2.0, rx: 5.0, rz: 4.3, rot: 0.1, top: 0.75, edge: 3.2, rough: 0.06 },
+    { id: 'sandbar', plot: 'sandbar', x: 1.5, z: -2.0, rx: 5.2, rz: 4.3, rot: 0.1, top: 0.85, edge: 3.0, rough: 0.1 },
+    { id: 'sandbar_knoll', plot: 'sandbar', x: 1.5, z: -7.2, rx: 5.2, rz: 2.3, rot: 0.08, top: 1.35, edge: 2.4, rough: 0.12 },
     { id: 'palm_spit', plot: 'palm_spit', x: 12.5, z: -3.6, rx: 10.0, rz: 5.2, rot: 0.25, top: 1.0, edge: 3.5, rough: 0.1 },
     { id: 'wreck_beach', plot: 'wreck_beach', x: -8.5, z: -6.0, rx: 10.1, rz: 6.5, rot: -0.15, top: 0.95, edge: 4.0, rough: 0.12 },
     { id: 'tidepool_shelf', plot: 'tidepool_shelf', x: -15.0, z: 0.5, rx: 8.5, rz: 6.8, rot: -0.35, top: 1.2, edge: 2.8, rough: 0.45, rocky: true },
@@ -60,7 +61,7 @@ export const driftwoodCove = {
   // seaward) goes. NB: a terrain shape's `rot` turns the opposite way to a model's rotation.y, so a
   // plot's dressing rot is about minus its shape's rot (checked per plot: nothing stands in the water), and the build spots each plot adds. Day one owns only the sandbar.
   plots: {
-    sandbar: { model: 'sandbar', x: 1.5, z: -2.0, rot: 0, spots: [{ x: 4.1, z: -3.6, rot: -0.35 }, { x: -1.2, z: 0.2, rot: 0.3 }] },
+    sandbar: { x: 1.5, z: -2.0, rot: 0, spots: [{ x: 4.1, z: -3.6, rot: -0.35 }, { x: -1.2, z: 0.2, rot: 0.3 }] },
     palm_spit: { model: 'plot_palm_spit', x: 11.5, z: -3.0, rot: -0.25, spots: [{ x: 9.5, z: -3.5, rot: -0.2 }, { x: 15.0, z: -2.0, rot: -0.5 }, { x: 12.3, z: -0.9, rot: 0.1 }] },
     wreck_beach: { model: 'plot_wreck_beach', x: -8.5, z: -6.0, rot: -0.15, spots: [{ x: -6.0, z: -6.5, rot: 0.2 }, { x: -11.5, z: -5.5, rot: 0.4 }, { x: -8.8, z: -3.6, rot: 0.1 }] },
     tidepool_shelf: { model: 'plot_tidepool_shelf', x: -15.0, z: 0.5, rot: 0.5, spots: [{ x: -14.0, z: -2.5, rot: 0.6 }, { x: -16.5, z: 1.8, rot: 0.9 }] },
@@ -92,6 +93,9 @@ export const driftwoodCove = {
   // Day one: the tarp lean-to and a driftwood fire, always there.
   camp: { model: 'camp_l0', x: -0.4, z: -3.8, rot: 0.25 },
 
+  // A string of sailcloth pennants from the lantern post to the stall (world/life.js).
+  pennants: { from: [-0.35, 2.75, -1.95], to: [2.75, 3.0, -3.0] },
+
   // Default places for buildings that B completes without placement (no build:placing ack).
   defaultBuildingSpots: {
     shop: { x: 4.1, z: -3.6, rot: -0.35 },
@@ -105,7 +109,9 @@ export const driftwoodCove = {
     cannery: { x: -8.8, z: -3.6, rot: 0.1 },
   },
 
-  spawn: { x: 1.4, z: -1.2, facing: Math.PI },
+  // The fisher starts at the water's edge, looking at the sea and at you.
+  spawn: { x: 0.9, z: 0.7, facing: 0.35 },
+  plotZone: { x: -1.4, z: 1.4 },
 
   // The pier grows south from the sandbar: a crooked stub on day one, one 3 m module per pier
   // bought (pier_1..pier_6). D's modules: deck top 0.75 m, origin at water level.
@@ -116,7 +122,7 @@ export const driftwoodCove = {
     end: 'pier_end',
   },
   // Boat moored beside the pier stub; worker fishing spots (pier side first, then shores).
-  boatSpot: { x: 5.4, z: 2.6, rot: 0.15 },
+  boatSpot: { x: 5.5, z: 3.0, rot: 0.4 },
   workerSpots: [
     { x: -1.6, z: 1.5, face: [-3, 5] },
     { x: 5.8, z: -0.4, face: [9, 5] },
@@ -136,12 +142,44 @@ export const driftwoodCove = {
 
   // Backdrop props (always there). Plot dressings come from D's plot_* models.
   props: [
+    // The start island: palms on a grassy knoll frame the fisher, the camp and the stall; the beach in
+    // front stays open. Small things sit in groups along the edge.
+    { asset: ['palm_bent'], x: -4.6, z: -3.35, rot: 0.15, scale: 1.0, plot: 'sandbar' },
+    { asset: ['palm_twin'], x: 1.29, z: -7.78, rot: 0.5, scale: 1.0, plot: 'sandbar' },
+    { asset: ['palm_tall'], x: 7.37, z: -6.43, rot: -0.3, scale: 0.95, plot: 'sandbar' },
+    { asset: ['palm_young'], x: -2.51, z: -5.89, rot: 0.6, scale: 1.0, plot: 'sandbar' },
+    { asset: ['bush_seagrape'], x: 2.9, z: -6.9, rot: 0.7, scale: 1.1, plot: 'sandbar' },
+    { asset: ['bush_seagrape_s'], x: -0.4, z: -7.2, rot: 2.0, scale: 1.2, plot: 'sandbar' },
+    { asset: ['bush_seagrape_s'], x: -3.1, z: -3.6, rot: 0.4, scale: 1.1, plot: 'sandbar' },
+    { asset: ['bush_spiky'], x: 4.8, z: -6.6, rot: 1.2, scale: 0.9, plot: 'sandbar' },
+    { asset: ['bush_seagrape_s'], x: 6.1, z: -1.6, rot: 1.1, scale: 0.9, plot: 'sandbar' },
+    { asset: ['beach_grass_a'], x: -2.0, z: -1.9, rot: 0.3, scale: 1.0, plot: 'sandbar' },
+    { asset: ['beach_grass_a'], x: -3.2, z: -1.6, rot: 1.4, scale: 0.9, plot: 'sandbar' },
+    { asset: ['beach_grass_a'], x: -2.4, z: -4.9, rot: 2.2, scale: 1.1, plot: 'sandbar' },
+    { asset: ['beach_grass_a'], x: 0.4, z: -6.2, rot: 0.8, scale: 1.1, plot: 'sandbar' },
+    { asset: ['beach_grass_b'], x: 2.3, z: -6.0, rot: 2.9, scale: 1.0, plot: 'sandbar' },
+    { asset: ['beach_grass_b'], x: 5.3, z: -5.4, rot: 1.1, scale: 1.1, plot: 'sandbar' },
+    { asset: ['beach_grass_a'], x: 6.2, z: -3.4, rot: 4.0, scale: 1.0, plot: 'sandbar' },
+    { asset: ['beach_grass_a'], x: 3.4, z: -7.9, rot: 2.0, scale: 1.2, plot: 'sandbar' },
+    { asset: ['beach_grass_a'], x: -1.2, z: -6.3, rot: 3.6, scale: 1.1, plot: 'sandbar' },
+    { asset: ['rock_shore'], x: -2.5, z: 1.5, rot: 2.6, plot: 'sandbar' },
+    { asset: ['rock_m'], x: -3.5, z: -0.6, rot: 0.8, scale: 0.9, plot: 'sandbar' },
+    { asset: ['rock_s'], x: -2.9, z: 0.2, rot: 1.2, scale: 1.1, plot: 'sandbar' },
+    { asset: ['rock_shore'], x: 6.6, z: -2.6, rot: 0.9, scale: 0.9, plot: 'sandbar' },
+    { asset: ['rock_s'], x: 1.9, z: 2.0, rot: 0.5, scale: 0.8, plot: 'sandbar' },
+    { asset: ['fish_crate'], x: 2.35, z: -0.75, rot: 0.5, plot: 'sandbar' },
+    { asset: ['barrel_net'], x: 2.3, z: -1.7, rot: 0.4, plot: 'sandbar' },
+    { asset: ['net_rack'], x: -1.9, z: -0.7, rot: 0.95, scale: 0.8, plot: 'sandbar' },
+    { asset: ['rope_coil'], x: 2.2, z: 0.15, rot: 0.2, plot: 'sandbar' },
+    { asset: ['crab_pot'], x: 5.4, z: -1.2, rot: -0.7, scale: 0.9, plot: 'sandbar' },
+    { asset: ['lantern_post'], x: -0.5, z: -1.9, rot: 0.4, scale: 0.85, plot: 'sandbar' },
+    { asset: ['starfish_a'], x: 0.0, z: 1.75, rot: 2.6, scale: 1.3, plot: 'sandbar' },
+    { asset: ['shells_a'], x: -1.1, z: 1.55, rot: 0.6, scale: 1.1, plot: 'sandbar' },
+    { asset: ['driftwood_log'], x: -1.6, z: 1.0, rot: 0.35, scale: 0.7, plot: 'sandbar' },
+    { asset: ['coconut_pile'], x: -2.0, z: -3.1, rot: 0.4, scale: 1.2, plot: 'sandbar' },
     { asset: ['rock_l'], x: -9.6, z: 12.4, rot: 1.9, scale: 1.25 },
-    { asset: ['rock_shore'], x: -2.4, z: 1.6, rot: 2.6, plot: 'sandbar' },
-    { asset: ['rock_shore'], x: 6.2, z: -4.6, rot: 0.9, scale: 0.8, plot: 'sandbar' },
     { asset: ['rock_m'], x: 8.5, z: 3.5, rot: 2.2 },
-    { asset: ['rock_m'], x: -5.5, z: -2.0, rot: 1.2 },
-    { asset: ['starfish_a'], x: 0.6, z: 0.9, rot: 2.6, plot: 'sandbar' },
+    { asset: ['rock_m'], x: -5.9, z: -1.6, rot: 1.2 },
     // Fishing grounds' landmarks (Blender builds; skipped until their models exist).
     { asset: ['coral_bed_a'], x: 9, z: 35, rot: 0.4 }, { asset: ['coral_bed_b'], x: 15, z: 39, rot: 2.1 },
     { asset: ['coral_bed_a'], x: 14, z: 32, rot: 4.0, scale: 0.8 }, { asset: ['coral_fan_red', 'coral_fan_violet'], x: 6.5, z: 38.5, rot: 1.0 },
@@ -337,19 +375,19 @@ export const driftwoodCove = {
     ground: '#5a3d22',
     hemiIntensity: 1.85,
     fog: '#1c5a52',
-    fogDensity: 0.0105,
+    fogDensity: 0.0068,
     background: '#0f3a35',
     water: {
-      shallow: '#3fe0c4',
-      mid: '#0f8f78',
-      deep: '#06463d',
-      abyss: '#021f1c',
+      shallow: '#3fe6ca',
+      mid: '#0fa693',
+      deep: '#07606e',
+      abyss: '#063c58',
       foam: '#fff4dc',
       skyHorizon: '#f7d79a',
       skyZenith: '#7cc3c8',
     },
-    sand: { dry: '#e9b45a', wet: '#9c7438', under: '#b89a5c' },
-    grass: { base: '#8a9a2c', tip: '#c9c046', dark: '#3f5a1d' },
-    rock: { base: '#4c463e', light: '#857865', moss: '#8a9632' },
+    sand: { dry: '#f8d38a', wet: '#cf9f5c', under: '#dcc88e' },
+    grass: { base: '#93b03a', tip: '#dcd65c', dark: '#567f2c' },
+    rock: { base: '#6b6257', light: '#a89a84', moss: '#9fb040' },
   },
 };

@@ -20,37 +20,32 @@ import { createAnglerRig } from '../fishing/anglerRig.js';
 import { createWorkers } from './workers.js';
 import { createPlacement } from './placement.js';
 import { audio } from '../core/audio.js';
+import { onPlatformState } from '../portal/index.js';
 import { createWadingDanger } from '../fishing/wading.js';
 import { createGrounds } from '../fishing/grounds.js';
 import { applySeason } from './seasons.js';
 import { createRaids } from './raids.js';
+import { createSky } from './sky.js';
+import { createLife } from './life.js';
+import { createSightline } from './sightline.js';
+import { boldShadows, createGhostShadow } from './boldShadows.js';
 import { createSea } from '../fishing/sea.js';
 
 const ISLANDS = { driftwood_cove: driftwoodCove };
-const DAY_LENGTH = 30 * 60; // real seconds per in-game day
+const DAY_LENGTH = 30 * 60; // real seconds per in-game day (at pace 1, see lighting.pace)
+const START_HOUR = 15.6;    // warm afternoon light, several minutes before sunset
 
 export async function startWorld({ canvas, state, events }) {
-  await loadManifests();
-  if (!state.data.powers) {
-    // Agent A's superpower tuning (B's loader does not read it).
-    try { const r = await fetch('data/powers.json', { cache: 'no-cache' }); if (r.ok) state.data.powers = await r.json(); } catch { /* fallback table in powers.js */ }
-  }
-  if (!state.data.variantsLook) {
-    // Element colours, so elemental fish can glow through the water (sea.js / fishAgents).
-    try { const r = await fetch('data/variants-look.json', { cache: 'no-cache' }); if (r.ok) state.data.variantsLook = await r.json(); } catch { /* no glow */ }
-  }
-  if (!state.data.sea) {
-    // Agent A's open-sea hot spot tuning (sea.js).
-    try { const r = await fetch('data/sea.json', { cache: 'no-cache' }); if (r.ok) state.data.sea = await r.json(); } catch { /* defaults */ }
-  }
-  if (!state.data.mastery) {
-    // Agent A's perfect-fight gauge tuning.
-    try { const r = await fetch('data/mastery.json', { cache: 'no-cache' }); if (r.ok) state.data.mastery = await r.json(); } catch { /* defaults in mastery.js */ }
-  }
-  if (!state.data.predation) {
-    // Agent A's predator tuning (double/triple catches).
-    try { const r = await fetch('data/predation.json', { cache: 'no-cache' }); if (r.ok) state.data.predation = await r.json(); } catch { /* defaults in predation.js */ }
-  }
+  // Tuning tables the economy loader does not read; each has defaults in the code that uses it.
+  const table = async (key, file) => {
+    if (state.data[key]) return;
+    try { const r = await fetch(`data/${file}.json`); if (r.ok) state.data[key] = await r.json(); } catch { /* defaults */ }
+  };
+  await Promise.all([
+    loadManifests(),
+    table('powers', 'powers'), table('variantsLook', 'variants-look'), table('sea', 'sea'),
+    table('mastery', 'mastery'), table('predation', 'predation'),
+  ]);
   state.world.islandId = state.world.islandId || 'driftwood_cove';
   state.world.weather = state.world.weather || 'clear';
   const layout = ISLANDS[state.world.islandId] || driftwoodCove;
@@ -62,10 +57,12 @@ export async function startWorld({ canvas, state, events }) {
   surface.name = 'surface';
   scene.add(under, surface);
 
-  const cameraRig = createCameraRig({ fov: 45 });
+  const cameraRig = createCameraRig();
   const camera = cameraRig.camera;
   const pipeline = createRenderPipeline({ canvas, scene, camera, under, surface });
   const lighting = createLighting({ scene, palette: layout.palette });
+  const sky = createSky();
+  under.add(sky.mesh);
   const water = createWater({ palette: layout.palette, sceneTarget: pipeline.sceneTarget, camera });
   surface.add(water.mesh);
   const splashes = createSplashes();
@@ -84,7 +81,7 @@ export async function startWorld({ canvas, state, events }) {
   under.add(player.root, player.shadowRoot);
   await player.load();
 
-  const shadows = createFishShadows();
+  const shadows = boldShadows(createFishShadows());
   surface.add(shadows.mesh);
   const fishSystem = createFishSystem({ state, island, water, splashes, events, under, shadows, lighting, audio });
 
@@ -123,7 +120,10 @@ export async function startWorld({ canvas, state, events }) {
     },
   });
   fishing.setSea(sea);
-  const season = applySeason(state, new URLSearchParams(location.search).get('season'));
+  // A new player's first day is always the sunny one; seasons turn once they have caught something.
+  const params = new URLSearchParams(location.search);
+  const fresh = !Object.keys(state.profile?.fishdex || {}).length;
+  const season = applySeason(state, params.get('season') || (fresh ? 'calm' : null));
   // Named fishing grounds round the island: their colours, landmarks and residents by time of day.
   const grounds = createGrounds({
     state, island, water, fishSystem, lighting,
@@ -135,7 +135,9 @@ export async function startWorld({ canvas, state, events }) {
     },
   });
   // Say which season it is once the player is in the world.
-  if (season) setTimeout(() => fishing.hud.toast(`${season.name}: ${season.short ?? ''}`, 4), 4000);
+  if (season && !fresh) setTimeout(() => fishing.hud.toast(`${season.name}: ${season.short ?? ''}`, 3), 4000);
+  const life = createLife({ under, surface, island, lighting, season, getView: () => cameraRig.target });
+  const sightline = createSightline({ island, player, cameraRig });
   // Monsters raid the harbour once the island is big (rare).
   const raids = createRaids({ state, events, island, player, cameraRig, splashes, water, surface, hud: fishing.hud, hudRoot });
   let groundsLure = null;
@@ -153,8 +155,8 @@ export async function startWorld({ canvas, state, events }) {
   });
 
   // Time of day: golden afternoon by default; ?hour=21 to start elsewhere.
-  const startHour = Number(new URLSearchParams(location.search).get('hour'));
-  lighting.setHour(Number.isFinite(startHour) && startHour > 0 ? startHour : 16.5);
+  const startHour = Number(params.get('hour'));
+  lighting.setHour(Number.isFinite(startHour) && startHour > 0 ? startHour : START_HOUR);
   let dayRunning = true;
 
   // Resize
@@ -162,6 +164,7 @@ export async function startWorld({ canvas, state, events }) {
     cameraRig.setAspect(width / height);
     splashes.setViewportHeight(pixelHeight, camera.fov);
     dust.setViewportHeight(pixelHeight, camera.fov);
+    life.setPixelScale(pixelHeight);
   });
   pipeline.resize();
   cameraRig.setFocus(player.position.x, 0, player.position.z);
@@ -198,6 +201,14 @@ export async function startWorld({ canvas, state, events }) {
     // UI, input and the camera stay real-time.
     slowmo: (scale, seconds = 0.5) => loop.slowmo(scale, seconds),
     get player() { return player.root; },
+    cameraRig,
+    lighting,
+    actor: player,
+    // A New Tide (vfx/tideAura.js) recolours the sea and grows the rod.
+    tintSea: (colors, amount) => water.setTide(colors, amount),
+    growRod: (k) => { fishing.rod?.root?.scale.setScalar(k); },
+    particleBudget: () => ({ lowest: 0.4, low: 0.6, medium: 0.8 }[quality.level.name] ?? 1),
+    ghostShadow: createGhostShadow(shadows),
     get lure() { return fishing.lure.pos; },
     get rodTip() { return fishing.rod.tipWorld(new THREE.Vector3()); },
     camera,
@@ -229,7 +240,7 @@ export async function startWorld({ canvas, state, events }) {
   loop.add({
     update(dt, realDt, time) {
       lastDt = dt;
-      if (dayRunning) lighting.setHour(lighting.hour + (dt / DAY_LENGTH) * 24);
+      if (dayRunning) lighting.setHour(lighting.hour + (dt / DAY_LENGTH) * 24 * lighting.pace);
       pipeline.renderer.toneMappingExposure = lighting.exposure;
       player.update(dt, realDt);
       fishSystem.setViewer(cameraRig.target.x, cameraRig.target.z);
@@ -241,7 +252,9 @@ export async function startWorld({ canvas, state, events }) {
       wading.update(dt, state.world.mode === 'explore' && fishing.mode === 'explore' && fishSystem.authority !== false);
       workers.update(dt);
       if (!placement.update(realDt) && overviewAt) { cameraRig.setMode('build'); cameraRig.setFocus(overviewAt.x, 0, overviewAt.z); }
-      island.update(dt, time);
+      island.update(dt, time, cameraRig.target);
+      life.update(time);
+      sightline.update(realDt);
       dust.update(dt);
       island.terrain.uniforms.uTime.value = time;
       splashes.update(dt);
@@ -259,12 +272,16 @@ export async function startWorld({ canvas, state, events }) {
       self.fishUid = fishing.fightFishUid ?? null;
       cameraRig.update(realDt);
       lighting.follow(cameraRig.target);
+      sky.update(time, lighting);
       water.update(time, {
         sunDir: lighting.sunDir,
         sunColor: lighting.sunColor,
         light: lighting.light,
         pixelWidth: pipeline.size.pixelWidth,
         pixelHeight: pipeline.size.pixelHeight,
+        horizon: lighting.skyHorizon,
+        zenith: lighting.skyZenith,
+        tone: lighting.waterTone,
       });
       shadows.uniforms.fogColor.value.copy(scene.fog.color);
       shadows.uniforms.fogDensity.value = scene.fog.density;
@@ -273,7 +290,11 @@ export async function startWorld({ canvas, state, events }) {
     },
   });
   loop.start();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
+  // Stand still while the tab is hidden or the game site asks for it (an ad, its own menu).
+  let platformPaused = false;
+  const running = () => { if (document.hidden || platformPaused) loop.stop(); else loop.start(); };
+  document.addEventListener('visibilitychange', running);
+  onPlatformState((s = {}) => { platformPaused = Boolean(s.paused); running(); });
 
   // Debug hooks (window.__game.world after game:ready). ?test=100 speeds fish up.
   if (state.test) loop.setTimeScale(1);
@@ -337,6 +358,9 @@ export async function startWorld({ canvas, state, events }) {
     overview(on = true, x = 0, z = -2) { overviewAt = on ? { x, z } : null; },
   };
   events.on('game:ready', () => {
+    // Everything the first view does not show loads now, one thing per idle moment.
+    const idle = () => new Promise((r) => { if (window.requestIdleCallback) requestIdleCallback(() => r(), { timeout: 400 }); else setTimeout(r, 60); });
+    setTimeout(() => island.stream(idle), 1500);
     queueMicrotask(() => {
       if (window.__game) window.__game.world = debug;
     });

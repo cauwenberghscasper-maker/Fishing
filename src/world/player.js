@@ -1,6 +1,7 @@
 // Player: character model + clips from Agent D's character manifest, joystick / tap-to-move
 // walking on the island, wading wakes, contact shadow, and a hand anchor for the rod.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadModel, pickAsset, assetEntry } from '../core/assets.js';
 
 const WALK_SPEED = 3.0;
@@ -68,6 +69,30 @@ function addRimLight(object) {
 }
 export { rimUniforms };
 
+// The body comes in six skinned pieces on one skeleton with one material: draw it as one. Small gear
+// (buckle, straps, cuffs) throws no shadow of its own.
+function simplifyBody(model) {
+  const pieces = [];
+  model.traverse((o) => {
+    if (o.isSkinnedMesh) pieces.push(o);
+    else if (o.isMesh && !/hat|bag/.test(o.name)) o.castShadow = false;
+  });
+  const first = pieces[0];
+  if (pieces.length < 2 || pieces.some((p) => p.material !== first.material || p.skeleton.bones.length !== first.skeleton.bones.length || !p.matrix.equals(first.matrix) || p.skeleton.bones.some((b, i) => b !== first.skeleton.bones[i]))) return;
+  // Each piece is packed with its own scale, hidden in its bind matrices: bring all to the first one's.
+  const toFirst = new THREE.Matrix4(), home = first.skeleton.boneInverses[0].clone().invert();
+  const geo = mergeGeometries(pieces.map((p) => {
+    const g = p.geometry.clone(), from = g.attributes.position, out = new THREE.BufferAttribute(new Float32Array(from.count * 3), 3);
+    toFirst.multiplyMatrices(home, p.skeleton.boneInverses[0]);
+    for (let i = 0; i < from.count; i++) out.setXYZ(i, from.getX(i), from.getY(i), from.getZ(i));
+    g.setAttribute('position', out.applyMatrix4(toFirst));
+    return g;
+  }));
+  if (!geo) return;
+  first.geometry = geo;
+  for (const p of pieces.slice(1)) p.removeFromParent();
+}
+
 export function createPlayer({ island, input, cameraRig, water, events, state }) {
   const root = new THREE.Group();
   root.name = 'player';
@@ -105,6 +130,7 @@ export function createPlayer({ island, input, cameraRig, water, events, state })
     const m = await loadModel('character', id);
     if (!m) return false;
     model = m.scene;
+    simplifyBody(model);
     addRimLight(model);
     const entry = assetEntry('character', id);
     if (entry.rotY) model.rotation.y = entry.rotY;

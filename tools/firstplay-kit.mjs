@@ -63,11 +63,12 @@ export async function start(dist = build()) {
 }
 
 // Runs in the page before the game: writes down every event with the game's own clock. Software WebGL is many
-// times slower than a phone, so a stopwatch would lie. The clock adds up frames, each at most 0.1 s, as the game does.
+// times slower than a phone, so a stopwatch would lie. The clock adds up frames, each at most as long as the game allows (?maxdt).
 function recorderSource() {
   const rec = window.__rec = { t: 0, log: [], frames: 0, ready: false };
   let last = performance.now();
-  const step = (now) => { const dt = Math.min(0.1, (now - last) / 1000); last = now; rec.frames++; if (rec.ready) rec.t += dt; hook(); requestAnimationFrame(step); };
+  const most = Number(new URLSearchParams(location.search).get('maxdt')) || 0.05;
+  const step = (now) => { const dt = Math.min(most, (now - last) / 1000); last = now; rec.frames++; if (rec.ready) rec.t += dt; hook(); requestAnimationFrame(step); };
   requestAnimationFrame(step);
   let bus = null;
   function hook() {

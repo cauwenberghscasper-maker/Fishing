@@ -125,3 +125,15 @@
 .opts__build { margin: 0; text-align: center; font-size: 0.8125rem; color: rgba(255, 246, 221, 0.75); }
 @media (min-width: 640px) { .trophies { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-height: 500px) { .journal > .trophies { grid-column: 2; grid-row: 1 / -1; } .opts { display: grid; grid-template-columns: 1fr 1fr; width: min(760px, 96%); } .opts__build { grid-column: 1 / -1; } }
+
+/* the two chests side by side */
+.boards { overflow-y: auto; overscroll-behavior: contain; }
+.boards__pair { display: flex; gap: 12px; }
+.boards__pair > .board { flex: 1 1 0; min-width: 0; justify-content: space-between; }
+.boards__pair .board h3 { white-space: nowrap; }
+.boards__pair .plate { min-width: 0; width: 100%; }
+.board__chest img { max-width: 100%; }
+.board__chest.is-mystery img { filter: hue-rotate(75deg) saturate(2.2) drop-shadow(0 0 12px rgba(190, 90, 255, 0.75)); }
+@media (max-height: 760px) { .boards { justify-content: flex-start; } .boards__pair .board__chest img { height: 64px; } }
+@media (max-height: 500px) { .boards__pair { flex: 1.6; } }
+@media (min-width: 900px) and (min-height: 600px) { .boards__pair { flex: 2; } }

@@ -46,7 +46,7 @@
     "intro": {
       "firstFish": "glasswing_sardine",
       "second": ["signalflag_tuna", "bellows_grouper"],
-      "tease": {"after": 30, "latest": 70, "fish": "mossneck", "seconds": 3.4}
+      "tease": {"after": 26, "latest": 55, "fish": "mossneck", "seconds": 3.4}
     },
     "_intro": "First session only: the first cast bites at once and cannot fail, the first double cannot fail, then a monster takes the bait and lets go (costs nothing)."
   },

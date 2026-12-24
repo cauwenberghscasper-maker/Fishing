@@ -23,3 +23,16 @@
 .chest__foot { width: min(300px, 100%); min-height: 66px; z-index: 3; }
 @media (max-height: 500px) { .chest { gap: 6px; } .chest__title { font-size: 1.8rem; } .chest__box { height: 112px; width: 126px; } .chest__inside li { flex-direction: row; width: auto; padding: 4px 8px; } .chest__inside li img { width: 28px; height: 28px; } .prize { min-height: 0; padding: 6px 10px; } .prize img { height: 46px; } }
 @media (max-width: 359px) { .chest__inside li { width: 68px; font-size: 0.75rem; } .prize { width: 94px; min-height: 112px; } .prize img { width: 76px; height: 54px; } .prize b { font-size: 1rem; } }
+
+/* the mystery crate: the real odds, all of them */
+.chest.is-mystery .chest__box img { filter: hue-rotate(75deg) saturate(2.2) drop-shadow(0 0 26px rgba(190, 90, 255, 0.8)); }
+.chest__odds ul { flex-wrap: wrap; max-width: 330px; margin-inline: auto; }
+.chest__odds li { width: 96px; }
+.chest__odds li b { font-size: 1.25rem; }
+.chest.is-mystery .chest__foot { display: flex; flex-direction: column; gap: 10px; }
+.chest.is-mystery .chest__foot .plate { width: 100%; }
+.chest.is-jackpot .prize { animation: jackpot 0.5s ease-in-out 6 alternate; }
+@keyframes jackpot { to { transform: scale(1.14) rotate(2deg); } }
+@media (max-height: 500px) { .chest__odds ul { flex-wrap: nowrap; max-width: none; } .chest.is-mystery .chest__foot { flex-direction: row; width: min(480px, 90%); } }
+@media (prefers-reduced-motion: reduce) { .chest.is-jackpot .prize { animation: none; } }
+@media (max-width: 359px), (max-height: 640px) and (max-width: 500px) { .chest.is-mystery { gap: 8px; } .chest.is-mystery:not(.is-open) .chest__box { width: 120px; height: 104px; } .chest__odds ul { gap: 6px; max-width: 300px; } .chest__odds li { width: 88px; padding: 4px 2px; } .chest__odds li img { width: 30px; height: 30px; } .chest__odds li b { font-size: 1.1rem; } }

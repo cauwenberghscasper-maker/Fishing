@@ -17,7 +17,7 @@ async function open(query = '', opt = {}) {
   if (missing) throw new Error(`hook: ${missing}`);
   await page.evaluate(() => window.__debug.chain.skipIntro?.());
   page.__f = await finger(page);
-  await page.__f.tap(5, 420);                       // wakes the sound, touches nothing
+  await page.__f.tap(60, 30);                       // wakes the sound on the coin plate (a tap on the water would cast)
   return page;
 }
 const dbg = (page, name, ...a) => page.evaluate(([n, args]) => { const c = window.__debug.chain; if (typeof c[n] !== 'function') throw new Error(`hook: __debug.chain.${n} is missing`); return c[n](...args); }, [name, a]);

@@ -1,8 +1,10 @@
 // A treasure chest. It shows what can be in it, then opens: one, two or three prizes, straight away.
-// No spinning, no bets: every chest gives something good (docs/MAKEOVER.md, limits for kids).
-import { h, ico, fmt, artImg } from '../dom.js';
+// Chests always give something good. The mystery crate is the gamble: in-game coins only, real odds on the screen
+// (economy/crate.js), never real money and never an ad.
+import { h, ico, fmt, money, artImg } from '../dom.js';
 import { fishPose } from '../../economy/data.js';
 import { variantOdds } from '../../economy/rules.js';
+import { CRATE, drawCrate } from '../../economy/crate.js';
 import { Plate } from '../kit.js';
 import { sfx } from '../sfx.js';
 import { coinRain } from '../fx.js';
@@ -12,6 +14,7 @@ const TIERS = {
   wood: { name: 'Sunken chest', prizes: 1, mult: 4 },
   silver: { name: 'Silver chest', prizes: 2, mult: 8 },
   gold: { name: 'Golden chest', prizes: 3, mult: 20 },
+  mystery: { name: 'Mystery crate', prizes: 1, mult: 0 },
 };
 const IN_IT = [['coin', 'Coins'], ['charm', 'Lucky charm'], ['fish', 'Rare fish'], ['gem', 'Mutated fish']];
 const ODDS = { coin: 50, charm: 20, fish: 18, gem: 12 };
@@ -19,7 +22,9 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const pickKey = (weights) => { let r = Math.random() * Object.values(weights).reduce((a, b) => a + b, 0); for (const [k, w] of Object.entries(weights)) if ((r -= w) <= 0) return k; return 'coin'; };
 const slot = (k) => h('img', { src: `art/ui/slot_${k}.webp`, alt: '', draggable: 'false' });
 
-export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
+const ODDS_ROW = { small: ['coin', 'Some coins back'], good: ['coin', 'Win ×1.5'], charm: ['charm', 'Lucky charm'], gem: ['gem', 'Mutated fish'], big: ['coin', 'Win ×5'], jackpot: ['coin', 'Jackpot ×25'] };
+
+export function treasureChest(ctx, { tier = 'wood', onDone, cost = 0 } = {}) {
   const { state, economy, ui, events } = ctx;
   const T = TIERS[tier] ?? TIERS.wood;
   const island = state.world?.islandId || 'driftwood_cove';
@@ -29,6 +34,15 @@ export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
   function rareFish() {
     const ids = rosterFor(state, island).filter((id) => { const r = TIER_RANK[fishInfo(state, id).tier] ?? 0; return r >= 2 && r <= 4; });
     return ids.length ? pick(ids) : null;
+  }
+  let jackpot = false;
+  function drawMystery() {
+    const c = drawCrate();
+    if (!c.coins) return draw(c.key);
+    const n = Math.round(cost * c.coins);
+    coins += n; jackpot = c.key === 'jackpot';
+    economy.grantTreasure({ coins: n });
+    return { art: slot('coin'), text: `${jackpot ? 'Jackpot! ' : ''}+${fmt(n)}` };
   }
   function draw(kind) {
     if (kind === 'fish' || kind === 'gem') {
@@ -56,8 +70,10 @@ export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
   }
 
   const rain = h('div.haul__rain', { 'aria-hidden': 'true' });
-  const box = h('button.chest__box', { type: 'button', 'aria-label': `Open the ${T.name.toLowerCase()}`, on: { click: () => openIt() } }, h('span.chest__rays', { 'aria-hidden': 'true' }), h('img', { src: `art/ui/chest_${tier}.webp`, alt: '', draggable: 'false' }));
-  const inside = h('div.chest__inside', h('span', 'Can be in it'), h('ul', IN_IT.map(([k, word]) => h('li', slot(k), h('span', word)))));
+  const box = h('button.chest__box', { type: 'button', 'aria-label': `Open the ${T.name.toLowerCase()}`, on: { click: () => openIt() } }, h('span.chest__rays', { 'aria-hidden': 'true' }), h('img', { src: `art/ui/chest_${tier === 'mystery' ? 'silver' : tier}.webp`, alt: '', draggable: 'false' }));
+  const inside = tier === 'mystery'
+    ? h('div.chest__inside.chest__odds', h('span', 'Chances'), h('ul', CRATE.map((c) => h('li', slot(ODDS_ROW[c.key][0]), h('b.t-num', `${c.pct}%`), h('span', ODDS_ROW[c.key][1])))))
+    : h('div.chest__inside', h('span', 'Can be in it'), h('ul', IN_IT.map(([k, word]) => h('li', slot(k), h('span', word)))));
   const prizes = h('div.chest__prizes');
   const foot = h('div.chest__foot', Plate('Open', () => openIt()));
   const root = h(`div.chest.is-${tier}`, { role: 'dialog', 'aria-modal': 'true', 'aria-label': T.name }, rain, h('h2.chest__title', T.name), box, prizes, inside, foot);
@@ -76,13 +92,25 @@ export function treasureChest(ctx, { tier = 'wood', onDone } = {}) {
       sfx.fanfare(tier === 'gold');
       coinRain(rain, tier === 'gold' ? 50 : 24);
       for (let i = 0; i < T.prizes; i++) {
-        const d = draw(i === 0 && T.prizes > 1 ? 'coin' : pickKey(ODDS));
+        const d = tier === 'mystery' ? drawMystery() : draw(i === 0 && T.prizes > 1 ? 'coin' : pickKey(ODDS));
+        if (jackpot) { root.classList.add('is-jackpot'); coinRain(rain, 60); sfx.fanfare(true); }
         prizes.append(h('div.prize', { style: { '--i': i } }, d.art ?? ico('coin'), h('b', d.text)));
         if (i) setTimeout(() => sfx.pop(), i * 160);
       }
-      foot.replaceChildren(Plate('Take it!', () => finish()));
+      foot.replaceChildren(Plate('Take it!', () => finish()), ...(tier === 'mystery' ? [again()] : []));
       foot.firstChild.focus({ preventScroll: true });
     }, 620);
+  }
+  /** Another crate, at today's price. Same size as the way out. */
+  function again() {
+    const next = economy.crate();
+    return Plate([h('span', 'Again'), money(next.cost)], () => {
+      if (finished) return;
+      const r = economy.buyCrate();
+      if (!r) return;
+      finish();
+      ui.open(treasureChest(ctx, { tier: 'mystery', cost: r.cost }));
+    }, { kind: 'wood', disabled: !next.can });
   }
   function finish() {
     if (finished) return;

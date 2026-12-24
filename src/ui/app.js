@@ -94,7 +94,6 @@ export async function startUI({ root, state, events }) {
     if (current.dismiss) current.dismiss();
     else close();
   }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && current) { e.preventDefault(); dismiss(); } });
 
   const ui = ctx.ui = {
     toast, stamp, open, close,

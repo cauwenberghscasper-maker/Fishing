@@ -27,7 +27,7 @@ check('3.2.1', grep(/\b(localStorage|sessionStorage|indexedDB|document\.cookie)\
 check('3.3.2', grep(/createOscillator|OscillatorNode/), 'no sound made in code');
 check('3.4.2', grep(/navigator\.languages?\b/), 'language never from the browser');
 check('3.5.1', !html.includes(`<title>${title}</title>`), `page title is "${title}"`);
-check('3.5.1', !src.some(([f, s]) => /src\/ui\//.test(f) && /GAME_TITLE/.test(s)), 'the title in the game comes from GAME_TITLE');
+check('3.5.1', !/document\.title/.test(html), 'the loading screen shows the page title, which the build takes from GAME_TITLE');
 check('4.3.2', src.filter(([, s]) => /\p{Extended_Pictographic}/u.test(code(s).replace(/[©®™]/g, ''))).map(([f]) => f), 'no emoji as icons');
 const drift = grep(/\.(rotation|position|scale)\.[xyz]\s*[+\-*]=\s*[^;]*\b(sin|cos)\b/);
 if (drift.length) console.log(`NOTE KM8 motion added with += sin(): fine when the position is set again every frame, else it drifts: ${drift.join(', ')}`);

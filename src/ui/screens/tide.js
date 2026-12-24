@@ -64,9 +64,14 @@ export function tideBoard(ctx) {
     else action = Plate(adLabel('Open'), async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; if (await rewarded('tide_chest')) { open(); } else render(); }, { kind: 'glow', label: 'Watch an ad to open the chest' });
     return h(`section.board.board--chest${c.free ? '.is-ready' : c.ready && canReward('tide_chest') ? '' : '.is-later'}`, h('h3', 'Tide chest'), h('div.board__chest', chestImg(c.tier)), action);
   }
+  function crateRow() {
+    const c = economy.crate();
+    const buy = () => { const r = economy.buyCrate(); if (r) ui.open(treasureChest(ctx, { tier: 'mystery', cost: r.cost })); };
+    return h('section.board.board--crate', h('h3', 'Mystery crate'), h('div.board__chest.is-mystery', chestImg('silver')), Plate(money(c.cost), buy, { kind: 'wood', disabled: !c.can, label: `Open a mystery crate for ${fmt(c.cost)} coins` }));
+  }
   function render() {
     fill(place.body, h('div.boards', goalRow(),
-      weekBoard(), chestRow()));
+      weekBoard(), h('div.boards__pair', chestRow(), crateRow())));
   }
   render();
   return {

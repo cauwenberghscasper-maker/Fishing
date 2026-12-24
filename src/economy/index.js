@@ -8,6 +8,7 @@ import {
 } from './rules.js';
 import { createHauls } from './haul.js';
 import { getCount, addCount } from './counters.js';
+import { cratePrice } from './crate.js';
 import { goalState, goalHaul, claimGoal, streakState, claimStreak, chestState, openChest, purseScale } from './goals.js';
 import { nextUpgrade, nextBuild } from './advice.js';
 import { powerOf, tideState, tideLevel, riseTide, luckOf, luckLadder, variantMult, sizeMult, trophyState, trophyCount, markHaul } from './power.js';
@@ -689,6 +690,9 @@ export const economy = {
   claimGoal() { return paid(claimGoal(P())); },
   claimStreak() { return paid(claimStreak(P())); },
   openChest() { return paid(openChest(P())); },
+  /** The mystery crate costs in-game coins (crate.js). */
+  crate: () => { const cost = cratePrice(purseScale(P())); return { cost, can: P().coins >= cost }; },
+  buyCrate() { const { cost, can } = economy.crate(); if (!can) return null; addCoins(-cost); changed('coins'); return { cost }; },
 
   // --- offline
   collectOffline({ double = false } = {}) {
@@ -738,6 +742,7 @@ export function startEconomy({ state, events }) {
   emptyOldCooler();
   if (state.data.economy?.wear?.enabled === false) { mendOldGear(); state.gear = deriveGear(state.data, p); }
   hauls = createHauls({ state, events, addCoins, record: recordFish, wear: (w) => wearAfterFight(w, false), changed });
+  events.on('chain:over', ({ consolation } = {}) => { if (consolation > 0) economy.grantTreasure({ coins: consolation }); });
   events.on('haul:landed', (haul) => {
     const had = powerOf(state.data, P()), trophies = trophyCount(P());
     markHaul(state.data, P(), haul);

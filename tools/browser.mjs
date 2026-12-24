@@ -1,5 +1,6 @@
 // Shared by every browser test: a headless Chrome with software WebGL and a stand-in for the Playgama Bridge script,
 // so tests need no network. Run tests as: flock /tmp/browser.lock timeout 120 node tools/<test>.mjs
+import { gzipSync } from 'node:zlib'; // game sites send text files compressed, so they are counted that way
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 
@@ -47,7 +48,7 @@ export async function openGame(browser, url, viewport = { width: 390, height: 84
   Object.assign(page, { __errors: [], __outside: new Set(), __missing: [], __bytes: async () => { await Promise.allSettled(waiting); return bytes; } });
   page.on('pageerror', (e) => page.__errors.push(String(e.message || e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) page.__errors.push(m.text()); });
-  page.on('response', (r) => { if (r.url().startsWith(origin)) { if (r.status() === 404) page.__missing.push(new URL(r.url()).pathname); waiting.push(r.body().then((b) => { bytes += b.length; }, () => {})); } });
+  page.on('response', (r) => { if (r.url().startsWith(origin)) { if (r.status() === 404) page.__missing.push(new URL(r.url()).pathname); waiting.push(r.body().then((b) => { bytes += /\.(js|css|json|html|svg)$|\/$/.test(new URL(r.url()).pathname) ? gzipSync(b).length : b.length; }, () => {})); } });
   await page.addInitScript((m) => { window.__mock = m; }, mock);
   if (init) await page.addInitScript(init);
   await page.route('**/*', (route) => {

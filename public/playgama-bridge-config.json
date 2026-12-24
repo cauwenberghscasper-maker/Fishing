@@ -1,0 +1,12 @@
+{
+  "advertisement": {
+    "interstitial": {
+      "placementFallback": "after_haul",
+      "placements": [{ "id": "after_haul" }]
+    },
+    "rewarded": {
+      "placementFallback": "double_haul",
+      "placements": [{ "id": "save_chain" }, { "id": "double_haul" }, { "id": "idle_double" }, { "id": "tide_chest" }]
+    }
+  }
+}

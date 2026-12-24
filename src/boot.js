@@ -8,7 +8,7 @@ import { startUI } from './ui/app.js';
 import { startWorld } from './world/game.js';
 import { startVfx } from './vfx/index.js';
 import { startNet } from './net/index.js';
-import { gameReady, loadProgress } from './portal/index.js';
+import { breakAd, canReward, gameReady, loadProgress, rewarded } from './portal/index.js';
 import { wirePortal } from './portal/wire.js';
 
 /** Two drawn frames, or 1.5 s where the page is still hidden and gets no frames (Wavedash shows it only after game_ready). */
@@ -33,6 +33,7 @@ export async function boot() {
   await startVfx({ state, events });
   await startNet({ state, events });
   window.__game = { state, events };
+  if (__TEST_BUILD__) window.__portalAds = { breakAd, canReward, rewarded }; // tools/portal-test.mjs
   events.emit('game:ready', {});
   await drawn();
   gameReady();

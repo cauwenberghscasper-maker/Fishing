@@ -33,7 +33,7 @@ for (const [name, [width, height]] of Object.entries(VIEWS).filter(([n]) => !onl
   if (calls[0] !== 'initialize') why.push('Bridge was not first');
   if (calls.filter((c) => c === 'msg:game_ready').length !== 1) why.push('game_ready was not sent exactly once');
   if (calls.includes('msg:level_started')) why.push('level_started before the player touched anything');
-  if (mb > limit) why.push(`${mb.toFixed(2)} MB before play (limit ${limit})`);
+  if (mb > limit) why.push(`too much before play (limit ${limit} MB)`);
   if (page.__errors.length) why.push(`${page.__errors.length} errors: ${page.__errors.slice(0, 3).join(' | ').slice(0, 300)}`);
   if (page.__missing.length) why.push(`missing files: ${page.__missing.slice(0, 5)}`);
   if (page.__outside.size) why.push(`outside requests: ${[...page.__outside]}`);

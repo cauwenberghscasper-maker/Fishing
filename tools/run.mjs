@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // npm run check: build, rules, size, start in four windows.   npm run ship: that, every play and site test, both packages.
 // One line per step; full output in artifacts/run/<step>.log. check runs every step and then says what failed; ship stops
-// before the packages when a test failed. Browser steps take the shared lock, so other agents' tests can wait their turn.
+// before the packages when a test failed. Browser steps take /tmp/browser.lock themselves: never start this with flock (it would wait for itself).
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 

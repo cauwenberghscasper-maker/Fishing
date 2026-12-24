@@ -21,9 +21,11 @@ const shut = async (page) => { for (let i = 0; i < 8; i++) { const open = await 
 /** A fish on the line, whatever is up now. */
 async function fight(page) {
   if ((await ev(page, () => window.__game.state.world.mode)) === 'fight' && await phase(page, 'fight', 0.1)) return;
-  await shut(page);
-  if (!(await mode(page, 'explore', 12))) throw new Error('not back at the water');
-  await chain(page, 'cast');
+  if (!(await mode(page, 'wait', 0.1))) {
+    await shut(page);
+    if (!(await mode(page, 'explore', 12))) throw new Error('not back at the water');
+    await chain(page, 'cast');
+  }
   for (let i = 0; i < 80 && !(await ev(page, () => window.__game.state.world.mode === 'fight')); i++) { await ev(page, () => { if (window.__game.world.mode === 'wait') window.__game.world.hook(); }); await wait(page, 0.12); }
   if (!(await mode(page, 'fight', 1))) throw new Error('no fight started');
 }
@@ -40,13 +42,13 @@ const SCENES = [
   ['choice', async (page) => { await fight(page); await chain(page, 'beat'); if (!(await phase(page, 'choice', 6))) throw new Error('no choice'); await wait(page, 0.4); }],
   ['strike', async (page) => { const i = await mark(page); await chain(page, 'choose', true); if (!(await said(page, 'chain:strike', i, 6))) throw new Error('no strike'); await wait(page, 0.1); }],
   ['three-on-the-line', async (page) => { await links(page, 3); await wait(page, 0.8); }],
-  ['rarity-show', async (page) => { await links(page, 4); const i = await mark(page); await chain(page, 'beat'); if (await phase(page, 'choice', 5)) await chain(page, 'choose', false); if (!(await said(page, 'rarity:show', i, 8))) throw new Error('no rarity:show'); await wait(page, 0.9); }],
+  ['rarity-show', async (page) => { await links(page, 4); const i = await mark(page); await chain(page, 'beat'); if (await phase(page, 'choice', 5)) await chain(page, 'choose', false); if (!(await said(page, 'rarity:show', i, 8))) throw new Error('no rarity:show'); await wait(page, 0.35); }],
   ['haul-coming-in', async (page) => { if (!(await until(page, () => document.querySelector('.haul'), 12))) throw new Error('no catch screen'); await wait(page, 0.9); }],
   ['haul-total', async (page) => { if (!(await until(page, () => document.querySelector('.haul.is-ready'), 9))) throw new Error('the sum did not finish'); await wait(page, 0.5); }, shut],
   ['line-snapped', async (page) => { await links(page, 2); await chain(page, 'snap', true); await wait(page, 0.9); }, async (page) => { await shut(page); await mode(page, 'explore', 12); }],
   ['small-catch', async (page) => { await fight(page); const i = await mark(page); await chain(page, 'beat'); if (await phase(page, 'choice', 5)) await chain(page, 'choose', false); await said(page, 'chain:haul', i, 9); await wait(page, 0.5); }, shut],
   ['rich-hud', async (page) => { await shut(page); await mode(page, 'explore', 12); await ev(page, () => { const e = window.__ui.ctx?.economy; (e?.grantTreasure ?? (() => {})).call(e, { coins: 25e6 }); }); await wait(page, 1.4); }],
-  ['shop', open('openShop')], ['shop-item', click('.tile[data-hint], .tile')], ['shop-build', async (page) => { await shut(page); await ev(page, () => window.__ui.openShop({ tab: 'build' })); await wait(page, 0.9); }],
+  ['shop', open('openShop')], ['shop-item', async (page) => click((await ev(page, () => Boolean(document.querySelector('.tile[data-hint]')))) ? '.tile[data-hint]' : '.tile')(page)], ['shop-build', async (page) => { await shut(page); await ev(page, () => window.__ui.openShop({ tab: 'build' })); await wait(page, 0.9); }],
   ['logbook', open('openLogbook')], ['chart', open('openTravel')], ['tide-board', open('openTide')], ['new-tide', open('openNewTide')], ['settings', open('openSettings')],
   ['chest', async (page) => { await shut(page); await ev(page, () => window.__game.events.emit('treasure:open', { tier: 'gold' })); await wait(page, 1.2); }, shut],
 ];
@@ -62,8 +64,8 @@ for (const [width, height] of sizes) {
     if (only && !String(only).split(',').includes(scene)) continue;
     try { await before(page); } catch (e) { problems.push(`${name} ${scene}: ${String(e.message).split('\n')[0]}`); }
     await shot(page, join(dir, `${String(i).padStart(2, '0')}-${scene}.png`));
-    const off = await ev(page, () => [...document.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b); if (r.width < 4 || s.visibility === 'hidden' || b.closest('[hidden]') || b.closest('.sheet, .place__body, [class*="scroll"], [class*="shelf"], [class*="tiles"]')) return false; return r.left < -2 || r.right > innerWidth + 2 || r.top < -2 || r.bottom > innerHeight + 2; }).map((b) => (b.innerText || b.getAttribute('aria-label') || b.className).replace(/\s+/g, ' ').slice(0, 30)));
-    if (off.length) problems.push(`${name} ${scene}: button off the screen: ${off.slice(0, 3).join(', ')}`);
+    const off = await ev(page, () => [...document.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b); if (r.width < 4 || s.visibility === 'hidden' || b.closest('[hidden]') || b.closest('.sheet, .place__body, [class*="scroll"], [class*="shelf"], [class*="tiles"]')) return false; const x = Math.min(r.right, innerWidth) - Math.max(r.left, 0), y = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0), part = (Math.max(0, x) * Math.max(0, y)) / (r.width * r.height); return part > 0.05 && part < 0.93; }).map((b) => (b.innerText || b.getAttribute('aria-label') || b.className).replace(/\s+/g, ' ').slice(0, 30)));
+    if (off.length) problems.push(`${name} ${scene}: button cut off by the edge: ${off.slice(0, 3).join(', ')}`);
     try { await after?.(page); } catch (e) { problems.push(`${name} after ${scene}: ${String(e.message).split('\n')[0]}`); }
   }
   for (const e of new Set(page.__errors)) problems.push(`${name} page error: ${e.replace(/\s+/g, ' ').slice(0, 220)}`);

@@ -97,6 +97,9 @@ MORE = {
   'fanfare1': (-14, lambda: clip(KJ + 'Steel jingles/jingles_STEEL02.ogg', fout=.3)),
   'fanfare2': (-12, lambda: mix((0, clip(KJ + 'Steel jingles/jingles_STEEL02.ogg', fout=.3)), (.95, clip(KJ + 'Steel jingles/jingles_STEEL10.ogg', rate=1.335, fout=.3)), (.95, clip(KR + 'handleCoins.ogg', gain=.35, hi=6500)))),
   'swell':   (-15, lambda: clip('O:sounds/waves.ogg', a=130.4, d=1.8, lo=120, fin=.9, fout=.6, trim=False)),
+  'note':    (-15, lambda: clip(KJ + 'Steel jingles/jingles_STEEL08.ogg', d=.34, fout=.26)),   # one steel drum hit (E4): risers and count-ups are played from it
+  'sparkle': (-20, lambda: mix(*[(i * .055, clip(KU + 'glass_004.ogg', rate=r, d=.5, gain=g, hi=7000, fout=.35)) for i, (r, g) in enumerate([(.36, 1), (.43, .8), (.48, .7), (.54, .6), (.64, .5), (.72, .4)])])),
+  'gust':    (-15, lambda: clip('9:battle-at-sea/cannon_miss_1.ogg', d=1.5, lo=150, hi=5000, fout=.3)[::-1].copy()),   # a splash played backwards: the breath before the bang
   'hint':    (-22, lambda: clip(KJ + 'Pizzicato jingles/jingles_PIZZI08.ogg', d=.5)),
 }
 GAP = 0.09

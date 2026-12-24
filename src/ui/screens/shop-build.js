@@ -64,7 +64,7 @@ function buildings(ctx, drawer, setDrawer, mark) {
       icon: 'house', name: b.def.name,
       value: b.next ? money(b.next.cost) : h('span.tile__state', 'Finished'),
       state: !b.next ? 'owned' : !b.siteOwned ? 'locked' : null,
-      badge: level ? `${level}` : null,
+      badge: level ? `Lv ${level}` : null, level: true,
       onTap: () => setDrawer(() => {
         const bb = economy.building(id), nn = bb.next, lvl = bb.built ? bb.index : 0;
         drawer.open(
@@ -77,7 +77,7 @@ function buildings(ctx, drawer, setDrawer, mark) {
       }),
     }), 'building', id, b.next?.cost ?? 0);
   }).filter(Boolean);
-  return TileGrid(tiles, { label: 'Houses', slots: tiles.length });
+  return TileGrid(tiles, { label: 'Houses' });
 }
 
 function land(ctx, drawer, setDrawer, mark) {
@@ -103,7 +103,7 @@ function land(ctx, drawer, setDrawer, mark) {
         h('div.drawer__actions', pier.plotOwned ? buildPlate('Build', pier.cost, state.profile.coins, () => start(ctx, 'pier', pier.id)) : need(`Needs ${E.plots[pier.plot]?.name}`)))),
     }), 'pier', pier.id, pier.cost));
   }
-  return TileGrid(tiles, { label: 'Land and piers', slots: tiles.length, empty: 'The whole cove is yours' });
+  return TileGrid(tiles, { label: 'Land and piers', empty: 'The whole cove is yours' });
 }
 
 function crew(ctx, drawer, setDrawer, mark) {
@@ -114,7 +114,7 @@ function crew(ctx, drawer, setDrawer, mark) {
   const simple = (key, title, rows, action) => setDrawer(() => drawer.open(h('div.drawer__head', h('img.drawer__pic', { src: art(key), alt: '' }), h('div', h('h3.drawer__title', title()), h('div.drawer__stats', rows()))), h('div.drawer__actions', action())));
   const ok = (r) => { if (r.ok) sfx.fanfare(false); };
   const tiles = [mark(Tile({
-    art: art('crew'), icon: 'crew', name: 'Fisher', badge: `${p.workers.length}/${slots}`, state: room ? null : 'locked',
+    art: art('crew'), icon: 'crew', name: 'Fisher', badge: `${p.workers.length}/${slots}`, level: true, state: room ? null : 'locked',
     value: room ? money(economy.hireCost()) : h('span.tile__state', 'No room'),
     onTap: () => simple('crew', () => 'Hire a fisher', () => [StatRow('Crew', p.workers.length, room ? p.workers.length + 1 : null, true), StatRow('Harbour earns', `${fmt(economy.incomePerMinute())} / min`, null)],
       () => (p.workers.length < economy.crewSlots() ? buildPlate('Hire', economy.hireCost(), p.coins, () => ok(economy.hireWorker())) : need(economy.crewBunks() <= p.workers.length ? 'Needs more beds' : 'Needs more land'))),
@@ -124,7 +124,7 @@ function crew(ctx, drawer, setDrawer, mark) {
     const l = economy.ladder(kind);
     if (!l || (kind === 'training' && !p.workers.length) || (kind === 'netting' && !(economy.incomeRates().nets > 0)) || (kind === 'armoury' && !raids)) continue;
     tiles.push(mark(Tile({
-      art: art(pic), icon: 'hat', name: l.def.name, badge: l.tier ? `${l.tier}` : null, state: l.max ? 'owned' : null, value: l.max ? h('span.tile__state', 'Finished') : money(l.cost),
+      art: art(pic), icon: 'hat', name: l.def.name, badge: l.tier ? `Lv ${l.tier}` : null, level: true, state: l.max ? 'owned' : null, value: l.max ? h('span.tile__state', 'Finished') : money(l.cost),
       onTap: () => { const now = () => economy.ladder(kind); simple(pic, () => now().nextTitle ?? now().title, () => [StatRow(label, pct(now().bonus), now().max ? null : pct(now().nextBonus), true)], () => (now().max ? h('p.drawer__done', ico('check'), 'Finished') : buildPlate('Train', now().cost, p.coins, () => ok(economy.buyLadder(kind))))); },
     }), kind, kind, l.cost ?? 0));
   }
@@ -136,7 +136,7 @@ function crew(ctx, drawer, setDrawer, mark) {
         () => (economy.nextWatch() ? buildPlate('Hire', economy.nextWatch().cost, p.coins, () => ok(economy.buyWatch())) : h('p.drawer__done', ico('check'), 'Finished'))),
     }), 'watch', 'watch', watch?.cost ?? 0));
   }
-  return TileGrid(tiles, { label: 'Crew', slots: tiles.length });
+  return TileGrid(tiles, { label: 'Crew' });
 }
 
 function decor(ctx, drawer, setDrawer, mark) {
@@ -144,7 +144,7 @@ function decor(ctx, drawer, setDrawer, mark) {
   const D = state.data.economy?.decor ?? {};
   const have = state.profile.island.decor ?? [];
   const tiles = Object.entries(D.items ?? {}).sort((a, b) => a[1].cost - b[1].cost).map(([id, def]) => mark(Tile({
-    art: preview(def.model), icon: 'plot', name: def.name, value: money(def.cost), badge: have.filter((d) => d.item === id).length || null,
+    art: preview(def.model), icon: 'plot', name: def.name, value: money(def.cost), badge: have.filter((d) => d.item === id).length || null, level: true,
     onTap: () => setDrawer(() => drawer.open(
       showcase(preview(def.model), def.model),
       h('h3.drawer__title', def.name),
@@ -152,7 +152,7 @@ function decor(ctx, drawer, setDrawer, mark) {
         buildPlate('Place it', def.cost, state.profile.coins, () => { if (economy.buyDecor(id).ok) ui.close(); }),
         have.length ? Plate('Undo last', () => economy.removeLastDecor(), { kind: 'wood' }) : null))),
   }), 'decor', id, def.cost));
-  const grid = TileGrid(tiles, { label: 'Decor', slots: tiles.length });
+  const grid = TileGrid(tiles, { label: 'Decor' });
   grid.classList.add('tilegrid--small');
   return grid;
 }

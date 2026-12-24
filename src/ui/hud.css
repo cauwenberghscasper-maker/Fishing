@@ -58,9 +58,9 @@
 .hint.is-right .hint__word { left: auto; right: -34px; }
 
 /* ---- a catch of one: a paper tag that never blocks */
-.hud-cards { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 74px); display: flex; justify-content: center; }
+.hud-cards { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 116px); display: flex; justify-content: center; }
 .catchcard {
-  position: relative; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 10px 20px 11px 14px; color: var(--c-ink); background: var(--tex-paper) 0 0 / 220px, var(--c-paper-hi);
+  position: relative; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 10px 16px 11px 12px; color: var(--c-ink); background: var(--tex-paper) 0 0 / 220px, var(--c-paper-hi);
   box-shadow: inset 0 0 0 2px var(--c-ink), 0 7px 0 rgba(4, 26, 32, 0.45); animation: card-in 300ms cubic-bezier(.2, 1.6, .4, 1) both;
 }
 .catchcard.is-leaving { animation: card-out 230ms ease-in forwards; }
@@ -69,7 +69,7 @@
 .catchcard__fish { width: 108px; height: 66px; margin: -16px 0 -12px -4px; object-fit: contain; transform: scaleX(var(--flip, 1)); filter: drop-shadow(0 5px 3px rgba(4, 26, 32, 0.4)); }
 .catchcard__text { display: flex; flex-direction: column; min-width: 0; }
 .catchcard__text b { font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; line-height: 1.02; }
-.catchcard__text .t-num { font-size: 0.9375rem; color: var(--c-ink-soft); }
+.catchcard__text > .t-num { font-size: 0.9375rem; color: var(--c-ink-soft); }
 .catchcard__pay { display: inline-flex; align-items: center; gap: 5px; font-size: 1.6rem; }
 .catchcard__pay svg { width: 28px; height: 28px; }
 .catchcard > .haul__stamp { position: absolute; right: -8px; top: -15px; }
@@ -84,6 +84,8 @@
   100% { transform: translate(var(--tx), var(--ty)) scale(0.75); opacity: 1; }
 }
 
+/* on a phone held upright the right edge belongs to the buttons */
+@media (orientation: portrait) and (max-width: 600px) { .hud-cards { right: 62px; } .catchcard { gap: 8px; } .catchcard__fish { width: 86px; } }
 @media (max-width: 359px) {
   .dockbtn { width: 72px; height: 78px; }
   .dockbtn__pic { height: 64px; }
@@ -100,3 +102,14 @@
 }
 @media (min-width: 900px) and (min-height: 600px) { .hudbtn { --size: 54px; } .dock { left: 24px; bottom: 26px; } }
 @media (prefers-reduced-motion: reduce) { .is-born, .is-born::after, .hint__hand, .dockbtn.is-calling .dockbtn__pic, .hudbtn__dot, .dockbtn__dot { animation: none !important; } }
+
+/* ---- +1.2M under the purse */
+.floatnum { position: fixed; z-index: 61; pointer-events: none; color: #ffd84a; font-size: 1.9rem; line-height: 1; white-space: nowrap; animation: floatnum 1150ms cubic-bezier(.2, .9, .4, 1) both; }
+@keyframes floatnum { 0% { transform: translateY(26px) scale(0.4); opacity: 0; } 22% { transform: translateY(0) scale(1.2); opacity: 1; } 34% { transform: scale(1); } 75% { opacity: 1; } 100% { transform: translateY(-18px); opacity: 0; } }
+.catchcard__chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+/* the New Tide button fills up with water as the coins come in */
+.hudbtn--wave { --fill: 0; }
+.hudbtn--wave::before { background: linear-gradient(0deg, #1fbfa8 calc(var(--fill) * 100%), var(--c-sea-deep) calc(var(--fill) * 100%)) !important; }
+.hudbtn--wave.is-calling { animation: call-round 1.2s ease-in-out infinite; }
+@keyframes call-round { 50% { transform: scale(1.14); box-shadow: 0 0 0 3px #ffe49a, 0 0 22px 8px rgba(111, 245, 220, 0.75); } }
+.is-calm .dockbtn.is-calling .dockbtn__pic, .is-calm .hudbtn--wave.is-calling, .is-calm .hudbtn__dot, .is-calm .dockbtn__dot, .is-calm .flying-coin { animation-duration: 3s; }

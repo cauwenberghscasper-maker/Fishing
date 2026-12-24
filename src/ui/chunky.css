@@ -1,0 +1,42 @@
+/* ---- Chunky (addendum 24 Dec): thick ink outlines, round corners, bigger pictures and numbers.
+   Same paper, wood and brass; readable at a glance for a nine-year-old. */
+.tile { border: 3px solid var(--c-ink); border-radius: 16px; clip-path: none; padding: 12px 5px 8px; box-shadow: 0 5px 0 var(--c-ink); background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 40%), var(--tex-paper) 0 0 / 220px, var(--c-paper-hi); }
+.tile__hook { display: none; }
+.tile__art { height: clamp(66px, 10.6vh, 106px); }
+.tile__name { font-weight: 800; font-size: 1rem; }
+.tile__value { font-size: 1.3rem; }
+.tile__badge { top: -4px; left: -4px; padding: 2px 8px 3px; border: 3px solid var(--c-ink); border-radius: 10px; background: #e2452c; color: #fff; font-size: 1.15rem; font-weight: 900; line-height: 1.05; transform: rotate(-6deg); }
+.tile__mark { top: 5px; right: 5px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--c-ink); }
+.tile--equipped { background: linear-gradient(180deg, #d9fbe9, #8fe0bd); } .tile--equipped::after { display: none; }
+.tile--locked { background: #b7a883; }
+.tilegrid { gap: 11px 9px; padding: 5px 4px 9px; }
+/* what you can pay for shines; what you cannot is quiet */
+.tile:not(.tile--equipped):not(.tile--owned):not(.tile--locked):not(.is-dear) .tile__value .money { padding: 1px 9px 2px; border-radius: 9px; background: #ffd84a; box-shadow: 0 0 0 2.5px var(--c-ink); }
+.is-dear .tile__value { opacity: 0.7; }
+.plate__face { border: 3px solid var(--c-ink); border-radius: 15px; clip-path: none; box-shadow: 0 6px 0 var(--c-ink), inset 0 3px 0 rgba(255, 255, 255, 0.55); font-size: 1.6rem; }
+.plate { filter: none; padding-bottom: 6px; }
+.plate:active .plate__face { transform: translateY(5px); box-shadow: 0 1px 0 var(--c-ink), inset 0 3px 0 rgba(255, 255, 255, 0.55); }
+.plate:focus-visible { outline: none; } .plate:focus-visible .plate__face { outline: 3px solid #fff; outline-offset: 2px; }
+.ktab { clip-path: none; border: 3px solid var(--c-ink); border-radius: 14px; }
+.ktabs--l2 .ktab { border-width: 2.5px; border-radius: 12px; } .ktabs--l2 .ktab[aria-selected="true"] { background: #ffd84a; box-shadow: none; }
+.ktab__word { font-weight: 800; }
+.drawer__tray { border-radius: 22px 22px 0 0; border: 3px solid var(--c-ink); border-bottom: 0; }
+.statrow { font-size: 1.15rem; font-weight: 800; } .statrow__val { font-size: 1.45rem; } .statrow__val.is-up { font-size: 1.7rem; }
+.showcase, .drawer__fish { border-radius: 14px; border: 3px solid var(--c-ink); }
+.tilegrid--small .tile__art { height: 56px; } .tilegrid--small .tile__name { font-size: 0.875rem; } .tilegrid--small .tile__value { font-size: 1.0625rem; } .tilegrid--small .tile { padding: 8px 3px 6px; border-radius: 13px; }
+.tilegrid--log .tile { border-width: 2.5px; border-radius: 12px; box-shadow: none; background: rgba(255, 248, 226, 0.94); } .tilegrid--log .tile__value { font-size: 0.9375rem; }
+.board, .opt, .record, .catchcard, .welcome { border: 3px solid var(--c-ink); border-radius: 18px; clip-path: none; } .welcome { box-shadow: 0 12px 0 rgba(4, 20, 26, 0.5); } .record { border-radius: 13px; } .opt { min-height: 68px; } .catchcard { box-shadow: 0 6px 0 var(--c-ink); }
+.bar { border: 3px solid var(--c-ink); border-radius: 12px; box-shadow: none; overflow: hidden; font-weight: 900; } .week__cell > * { border-radius: 11px; border: 2.5px solid var(--c-ink); } .choice, .bigswitch { border-radius: 13px; overflow: hidden; }
+@media (max-height: 700px) { .tile { padding: 8px 3px 6px; } .tile__art { height: 58px; } .tile__name { font-size: 0.9375rem; } .tile__value { font-size: 1.125rem; } .tile__badge { font-size: 1rem; } .plate__face { font-size: 1.4rem; } }
+
+.tile__badge.is-level { background: #1d5d86; }
+.bigswitch[aria-checked="false"] { background: #6f7f80; color: #fff; }
+.vmarks li > span:last-child { font-size: 0.8125rem; }
+.baitfish { padding: 6px 8px; border-radius: 12px; border: 3px solid var(--c-ink); background: linear-gradient(180deg, #7fd6d3, #2b9aa0); } .baitfish .is-unknown { filter: brightness(0) opacity(0.5); }
+/* Today: gold glow = take it, green with a tick = done, grey = later. Readable without a word. */
+.board.is-ready { background: linear-gradient(180deg, #fff6cf, #ffdf7e); box-shadow: 0 8px 0 rgba(40, 18, 4, 0.4), 0 0 0 5px #ffd84a, 0 0 26px 8px rgba(255, 216, 74, 0.55); }
+.board.is-ready .plate { animation: today 1.2s ease-in-out infinite; } .board .plate svg:first-child { width: 34px; height: 34px; }
+.board.is-done { background: #bfe6c8; } .board.is-later { background: #cbbd98; } .board.is-later .board__chest img { filter: grayscale(0.7); animation: none; }
+.board__tick { display: grid; place-items: center; width: 54px; height: 54px; border: 3px solid var(--c-ink); border-radius: 50%; background: #2fae62; } .board__tick svg { width: 36px; height: 36px; color: #fff; stroke-width: 3.6; }
+.week__cell.is-today button { animation: none; } .is-calm .board.is-ready .plate { animation-duration: 3s; }
+.week__cell.is-done svg { color: #1d8a4a; }

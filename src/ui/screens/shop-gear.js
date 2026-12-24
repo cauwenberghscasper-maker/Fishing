@@ -5,6 +5,8 @@ import { artPath } from '../../economy/data.js';
 import { deriveGear, slotInfo } from '../../economy/rules.js';
 import { Tile, TileGrid, Plate, StatRow } from '../kit.js';
 import { sfx } from '../sfx.js';
+import { formatMult } from '../../economy/format.js';
+import { fishPose } from '../../economy/data.js';
 
 const ICON = { rod: 'rod', reel: 'reel', line: 'line', bait: 'worm', hook: 'hook', tool: 'net' };
 const SHOWN = 6;
@@ -28,13 +30,12 @@ export function gearView(ctx, slot, drawer, setDrawer) {
   const tiles = list.map(([id, item]) => {
     const owned = economy.owns(slot, id);
     const used = slot === 'tool' ? owned : id === usedId;
-    const stack = Number.isFinite(item.stack) ? economy.stackOf(id) : 0;
-    const gain = ['rod', 'line', 'reel', 'hook'].includes(slot) && !used ? powerWith(state, slot, id) - now : 0;
+    const gain = slot === 'rod' ? formatMult(item.stats?.worth ?? 1) : slot === 'hook' ? formatMult(item.stats?.luck ?? 1) : ['line', 'reel'].includes(slot) && !used ? `+${powerWith(state, slot, id) - now}` : slot === 'tool' ? `+${Math.round((item.stats?.haulBonus ?? 0) * 100)}%` : null;
     const t = Tile({
       art: artPath(state, `gear.${slot}.${id}`), icon: ICON[slot], name: item.name,
-      value: used ? h('span.tile__state', slot === 'tool' ? 'Yours' : 'In use') : (owned && !item.stack) || item.unlimited ? h('span.tile__state', item.unlimited ? 'Free' : 'Yours') : money(item.cost),
+      value: used ? h('span.tile__state', slot === 'tool' ? 'Yours' : 'In use') : owned ? h('span.tile__state', 'Yours') : money(item.cost),
       state: used ? 'equipped' : null,
-      badge: stack ? `×${stack}` : gain > 0 ? `+${gain}` : null,
+      badge: gain,
       label: `${item.name}, ${used ? 'in use' : owned ? 'owned' : `${fmt(item.cost)} coins`}`,
       onTap: () => setDrawer(() => drawer.open(...gearDrawer(ctx, slot, id, item))),
     });
@@ -42,8 +43,29 @@ export function gearView(ctx, slot, drawer, setDrawer) {
     if (hint?.slot === slot && hint.id === id) t.dataset.hint = '';
     return t;
   });
-  return TileGrid(tiles, { label: slotInfo(slot).label, slots: tiles.length });
+  if (slot === 'tool') tiles.unshift(luckTile(ctx, drawer, setDrawer));
+  return TileGrid(tiles, { label: slotInfo(slot).label });
 }
+
+/** The lucky shell: a ladder that makes everything rare a little less rare. */
+function luckTile(ctx, drawer, setDrawer) {
+  const { state, economy } = ctx;
+  const l = economy.luckLadder();
+  const pic = () => h('img.drawer__pic', { src: 'art/ui/slot_charm.webp', alt: '' });
+  const t = Tile({
+    art: 'art/ui/slot_charm.webp', icon: 'clover', name: 'Lucky charm', badge: formatMult(l.now), state: l.max ? 'owned' : null, value: l.max ? h('span.tile__state', 'Finished') : money(l.cost),
+    onTap: () => setDrawer(() => {
+      const n = economy.luckLadder();
+      drawer.open(h('div.drawer__head', pic(), h('div', h('h3.drawer__title', 'Lucky charm'), h('div.drawer__stats', StatRow('Luck', formatMult(n.now), n.max ? null : formatMult(n.next), true)))),
+        h('div.drawer__actions', n.max ? h('p.drawer__done', ico('check'), 'Finished') : Plate([h('span', 'Buy'), money(n.cost)], () => { if (economy.buyLuck().ok) sfx.fanfare(false); }, { disabled: n.cost > state.profile.coins })));
+    }),
+  });
+  if (l.cost > state.profile.coins) t.classList.add('is-dear');
+  return t;
+}
+
+/** The fish a bait calls, as little pictures (shadows until caught). */
+const baitFish = (state, id) => h('div.baitfish', Object.entries(state.data.fish ?? {}).filter(([, f]) => f.bait?.includes(id)).slice(-6).map(([fid]) => h(`img${state.profile.fishdex[fid] ? '' : '.is-unknown'}`, { src: fishPose(state, fid, 'rest'), alt: '' })));
 
 function gearDrawer(ctx, slot, id, item) {
   const { state, economy, ui } = ctx;
@@ -53,31 +75,26 @@ function gearDrawer(ctx, slot, id, item) {
   const owned = economy.owns(slot, id);
   const cur = used || !usedId ? null : economy.item(slot, usedId);
   const rows = [];
-  if (['rod', 'line', 'reel', 'hook'].includes(slot)) rows.push(StatRow('Chain power', chainPower(state), used ? null : powerWith(state, slot, id), true));
+  if (slot === 'rod') rows.push(cur ? StatRow('Fish worth', formatMult(cur.stats.worth ?? 1), formatMult(item.stats.worth ?? 1), true) : StatRow('Fish worth', formatMult(item.stats.worth ?? 1), null));
+  if (slot === 'hook') rows.push(cur ? StatRow('Luck', formatMult(cur.stats.luck ?? 1), formatMult(item.stats.luck ?? 1), true) : StatRow('Luck', formatMult(item.stats.luck ?? 1), null));
+  if (['rod', 'line', 'reel'].includes(slot)) rows.push(StatRow('Chain power', chainPower(state), used ? null : powerWith(state, slot, id), true));
   const stat = (label, key, f) => { const b = item.stats?.[key], a = cur?.stats?.[key]; if (b != null) rows.push(a == null ? StatRow(label, f(b), null) : StatRow(label, f(a), f(b), b > a ? true : b < a ? false : null)); };
   if (slot === 'rod') { stat('Cast', 'castDistance', (v) => `${v} m`); stat('Lands up to', 'rating', (v) => `${v} kg`); }
   if (slot === 'reel') stat('Reeling', 'reelSpeed', (v) => `${Math.round(v * 100)}%`);
-  if (slot === 'line') stat('Strength', 'lineStrength', (v) => `${Math.round(v * 100)}%`);
-  if (slot === 'bait') stat('Draws fish', 'attraction', (v) => `${Math.round(v * 100)}%`);
   if (slot === 'tool') rows.push(StatRow('Every haul', `+${Math.round((item.stats?.haulBonus ?? 0) * 100)}%`, null));
 
-  const buy = (packs) => () => {
-    const r = economy.buyItem(slot, id, packs);
+  const buy = () => {
+    const r = economy.buyItem(slot, id);
     if (!r.ok) return;
     sfx.fanfare(false);
     ui.stamp?.('Yours!');
     ctx.portal?.track('upgrade', { slot, id });
   };
-  const dear = (n = 1) => item.cost * n > p.coins;
   const actions = [];
-  if (Number.isFinite(item.stack)) {
-    if (owned && !used) actions.push(Plate('Use', () => economy.equipItem(slot, id), { kind: 'wood' }));
-    actions.push(Plate([h('span', `×${item.stack}`), money(item.cost)], buy(1), { disabled: dear() }));
-    if (!dear(4)) actions.push(Plate([h('span', `×${item.stack * 4}`), money(item.cost * 4)], buy(4), { kind: 'wood' }));
-  } else if (used || (slot === 'tool' && owned)) actions.push(h('p.drawer__done', ico('check'), slot === 'tool' ? 'Always with you' : 'In use'));
+  if (used || (slot === 'tool' && owned)) actions.push(h('p.drawer__done', ico('check'), slot === 'tool' ? 'Always with you' : 'In use'));
   else if (owned || item.unlimited) actions.push(Plate('Use this', () => economy.equipItem(slot, id)));
   else {
-    const plate = Plate([h('span', 'Buy'), money(item.cost)], buy(1), { disabled: dear() });
+    const plate = Plate([h('span', 'Buy'), money(item.cost)], buy, { disabled: item.cost > p.coins });
     plate.dataset.hint = '';
     actions.push(plate);
   }
@@ -85,6 +102,7 @@ function gearDrawer(ctx, slot, id, item) {
   return [
     h('div.drawer__head', img, h('div', h('h3.drawer__title', item.name), h('p.drawer__line', item.flavour))),
     rows.length ? h('div.drawer__stats', rows) : null,
+    slot === 'bait' ? baitFish(state, id) : null,
     h('div.drawer__actions', actions),
   ];
 }

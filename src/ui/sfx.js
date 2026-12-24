@@ -7,6 +7,7 @@ const PICK = {
   coin: ['coin', 'tick'],
   pop: ['pop', 'uiOpen', 'tick'],
   thud: ['slam', 'stamp', 'hammer'],
+  slam: ['slam', 'stamp', 'hammer'],
   splash: ['splash', 'plop'],
   chomp: ['chomp', 'bite'],
   creak: ['chestCreak', 'uiOpen', 'creak'],

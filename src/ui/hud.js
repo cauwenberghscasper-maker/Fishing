@@ -5,6 +5,7 @@ import { h, ico, fmt, artImg } from './dom.js';
 import { artPath } from '../economy/data.js';
 import { unlocks } from './unlocks.js';
 import { sfx } from './sfx.js';
+import { floatNumber } from './fx.js';
 
 export function createHud({ state, events, economy, ui }) {
   // ---------------------------------------------------------------- purse
@@ -24,12 +25,18 @@ export function createHud({ state, events, economy, ui }) {
   const buttons = {
     shop: dockBtn('shop', 'icon.tab.gear', 'rod', 'Shop', () => ui.openShop()),
     build: dockBtn('build', 'icon.tab.build', 'hammer', 'Build', () => ui.openShop({ tab: 'build' })),
-    tide: small('tide', 'chest', 'Tide board', () => ui.openTide()),
+    tide: small('tide', 'chest', 'Today', () => ui.openTide()),
     logbook: small('logbook', 'logbook', 'Logbook', () => ui.openLogbook()),
     settings: small('settings', 'wheel', 'Settings', () => ui.openSettings()),
+    wave: small('wave', 'wave', 'New Tide', () => ui.openNewTide()),
   };
+  buttons.wave.classList.add('hudbtn--wave');
+  const mute = h('button.btn.btn--round.hudbtn', { type: 'button', on: { click: () => economy.setSetting('sound', state.profile.settings.sound === false) } });
+  const showMute = () => { const on = state.profile.settings.sound !== false; mute.replaceChildren(ico(on ? 'sound' : 'soundOff')); mute.setAttribute('aria-label', on ? 'Sound off' : 'Sound on'); };
+  events.on('settings:changed', showMute);
+  showMute();
   const dock = h('nav.dock', { 'aria-label': 'Shop and build' }, buttons.shop, buttons.build);
-  const rail = h('nav.rail', { 'aria-label': 'More' }, buttons.settings, buttons.logbook, buttons.tide);
+  const rail = h('nav.rail', { 'aria-label': 'More' }, mute, buttons.settings, buttons.logbook, buttons.tide, buttons.wave);
   const cards = h('div.hud-cards');
   const el = h('div.hud', purse, rail, dock, cards);
 
@@ -39,7 +46,7 @@ export function createHud({ state, events, economy, ui }) {
     cancelAnimationFrame(raf);
     const from = shown, t0 = performance.now();
     const step = (t) => {
-      const k = Math.min(1, (t - t0) / 420);
+      const k = Math.max(0, Math.min(1, (t - t0) / 420));
       shown = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
       coinsEl.textContent = fmt(shown);
       if (k < 1) raf = requestAnimationFrame(step);
@@ -55,7 +62,7 @@ export function createHud({ state, events, economy, ui }) {
   function flyCoins(from, amount) {
     if (!amount) { release(); return; }
     const to = plate.querySelector('svg').getBoundingClientRect();
-    const n = Math.max(4, Math.min(14, Math.round(Math.log2(amount + 1) * 1.7)));
+    const n = Math.max(4, Math.min(16, Math.round(Math.log2(amount + 1) * 1.2)));
     for (let i = 0; i < n; i++) {
       const coin = h('span.flying-coin', ico('coin'));
       const sx = from.left + from.width / 2 + (Math.random() - 0.5) * Math.max(40, from.width * 0.6);
@@ -70,15 +77,15 @@ export function createHud({ state, events, economy, ui }) {
       if (i % 2 === 0) setTimeout(() => sfx.coin(), 500 + i * 45);
       setTimeout(() => coin.remove(), 700 + i * 45);
     }
-    setTimeout(release, 520);
+    setTimeout(() => { release(); const r = plate.getBoundingClientRect(); floatNumber(el, `+${fmt(amount)}`, r.left + 34, r.bottom + 6); }, 520);
   }
 
   // ---------------------------------------------------------------- one new thing at a time
   const seen = {};
   let settled = false, showing = false;
-  const order = ['settings', 'shop', 'build', 'logbook', 'tide'];
+  const order = ['settings', 'shop', 'build', 'logbook', 'tide', 'wave'];
   function reveal() {
-    const open = unlocks(state.profile);
+    const open = { ...unlocks(state.profile), wave: economy.tide().level > 0 || economy.tide().share >= 0.05 };
     if (!settled) {   // first look at this save: what was there stays there, no fuss
       for (const k of order) { seen[k] = open[k]; buttons[k].hidden = !open[k]; }
       settled = true;
@@ -101,12 +108,18 @@ export function createHud({ state, events, economy, ui }) {
     const perMin = economy.incomePerMinute();
     rateEl.hidden = perMin < 1;
     rateEl.textContent = `+${fmt(perMin)} / min`;
-    const up = economy.nextUpgrade();
-    const build = economy.nextBuild();
-    buttons.shop.classList.toggle('is-calling', !!up && up.cost <= p.coins);
-    buttons.build.classList.toggle('is-calling', !!build && build.cost <= p.coins);
-    const chest = economy.chest();
-    buttons.tide.classList.toggle('is-calling', economy.goal().ready || !economy.streak().claimed || chest.free);
+    const up = economy.nextUpgrade(), build = economy.nextBuild(), tide = economy.tide();
+    buttons.wave.style.setProperty('--fill', String(tide.share));
+    // one thing calls at a time: the most exciting one that is on screen
+    const open = unlocks(p);
+    const calls = [
+      ['wave', tide.ready],
+      ['tide', open.tide && (economy.goal().ready || !economy.streak().claimed || economy.chest().free)],
+      ['shop', open.shop && !!up && up.cost <= p.coins],
+      ['build', open.build && !!build && build.cost <= p.coins],
+    ];
+    const first = calls.find(([, on]) => on)?.[0];
+    for (const [k] of calls) buttons[k].classList.toggle('is-calling', k === first);
     reveal();
   }
 

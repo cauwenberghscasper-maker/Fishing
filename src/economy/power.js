@@ -53,6 +53,7 @@ export function riseTide(data, profile) {
   const starter = (group) => Object.entries(data.items?.[group] ?? {}).filter(([, i]) => i.cost === 0).map(([id]) => id);
   for (const group of Object.keys(profile.owned)) profile.owned[group] = starter(group);
   profile.gear = { ...profile.gear, hook: starter('hooks')[0], ...start.gear, leader: null, lure: null };
+  for (const k of Object.keys(profile.stacks ?? {})) if (!k.startsWith('_')) delete profile.stacks[k];
   setCount(profile, 'luck', 0);
   setCount(profile, 'tide', t.level + 1);
   return { level: t.level + 1, mult: t.next };

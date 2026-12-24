@@ -24,7 +24,7 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export function tideBoard(ctx) {
   const { state, economy, ui } = ctx;
-  const place = Place({ id: 'tide', art: artPath(state, 'screen.harbour'), sign: 'Tide board', onClose: () => ui.close() });
+  const place = Place({ id: 'tide', art: artPath(state, 'screen.harbour'), sign: 'Today', onClose: () => ui.close() });
   let timer = 0;
 
   function claimDay(btn) {
@@ -39,27 +39,34 @@ export function tideBoard(ctx) {
     const g = economy.goal();
     const share = Math.min(1, g.progress / g.target);
     const label = g.kind === 3 ? [`${g.text} `, money(g.target)] : g.text;
-    return h(`section.board.board--goal${g.claimed ? '.is-done' : ''}`,
-      h('h3', 'Today'),
+    return h(`section.board.board--goal${g.claimed ? '.is-done' : g.ready ? '.is-ready' : ''}`,
+      h('h3', 'Goal'),
       h('div.board__goal', label),
       h('div.bar', { style: { '--v': share }, role: 'meter', 'aria-valuenow': g.progress, 'aria-valuemax': g.target, 'aria-label': 'Progress' }, h('span.t-num', g.claimed ? 'Done' : `${fmt(g.progress)} / ${fmt(g.target)}`)),
-      g.claimed ? h('span.board__tick', ico('check')) : g.ready
-        ? Plate([h('span', 'Take'), money(g.reward)], (e) => { const rect = e.currentTarget.getBoundingClientRect(); ui.holdCoins(); const r = economy.claimGoal(); ui.flyCoins(rect, r?.coins ?? 0); sfx.fanfare(true); })
+      g.claimed ? tick() : g.ready
+        ? Plate([ico('hand'), money(g.reward)], (e) => { const rect = e.currentTarget.getBoundingClientRect(); ui.holdCoins(); const r = economy.claimGoal(); ui.flyCoins(rect, r?.coins ?? 0); sfx.fanfare(true); })
         : h('span.board__prize', money(g.reward)));
+  }
+  /** Same rule on every paper: a gold button = take it now, a green tick = done, grey = later. */
+  const tick = () => h('span.board__tick', { role: 'img', 'aria-label': 'Done' }, ico('check'));
+  function weekBoard() {
+    const s = economy.streak(), today = s.days[s.day - 1];
+    return h(`section.board.board--week${s.claimed ? '.is-done' : '.is-ready'}`, h('h3', 'This week'), weekRow(ctx, s.claimed ? null : claimDay),
+      s.claimed ? tick() : Plate([ico('hand'), money(today.coins)], (e) => claimDay(e.currentTarget), { label: `Take today's ${fmt(today.coins)} coins` }));
   }
   function chestRow() {
     const c = economy.chest();
     const open = () => { const r = economy.openChest(); if (r) ui.open(treasureChest(ctx, { tier: r.tier })); };
     let action;
-    if (c.free) action = Plate(h('span', 'Open'), open);
+    if (c.free) action = Plate([ico('hand'), h('span', 'Open')], open);
     else if (!canReward('tide_chest')) action = h('span.board__wait', 'Next one tomorrow');
     else if (!c.ready) action = h('span.board__wait.t-num', mmss(c.wait));
-    else action = Plate(adLabel('Open'), async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; if (await rewarded('tide_chest')) { ui.ads?.shown(); open(); } else render(); }, { kind: 'glow', label: 'Watch an ad to open the chest' });
-    return h('section.board.board--chest', h('h3', 'Tide chest'), h('div.board__chest', chestImg(c.tier)), action);
+    else action = Plate(adLabel('Open'), async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; if (await rewarded('tide_chest')) { open(); } else render(); }, { kind: 'glow', label: 'Watch an ad to open the chest' });
+    return h(`section.board.board--chest${c.free ? '.is-ready' : c.ready && canReward('tide_chest') ? '' : '.is-later'}`, h('h3', 'Tide chest'), h('div.board__chest', chestImg(c.tier)), action);
   }
   function render() {
     fill(place.body, h('div.boards', goalRow(),
-      h('section.board.board--week', h('h3', 'This week'), weekRow(ctx, claimDay)), chestRow()));
+      weekBoard(), chestRow()));
   }
   render();
   return {
@@ -86,12 +93,12 @@ export function welcomeCard(ctx) {
     ui.flyCoins(rect, r.ok ? r.total : 0);
   }
   const plain = Plate(h('span', 'Take it'), () => collect(false));
-  const double = canReward('idle_double') ? Plate(adLabel('Double', po?.total), async () => {
+  const double = canReward('idle_double') ? Plate([ico('film'), h('b.t-num', '×2')], async () => {
     if (done || root.classList.contains('is-busy')) return;
     root.classList.add('is-busy');
     const ok = await rewarded('idle_double');
     root.classList.remove('is-busy');
-    if (ok) { ui.ads?.shown(); sfx.fanfare(true); collect(true); } else double.remove();
+    if (ok) { sfx.fanfare(true); collect(true); } else double.remove();
   }, { kind: 'glow', label: 'Watch an ad to double it' }) : null;
   const art = artImg(artPath(state, 'npc.shopkeeper'), 'welcome__face', { alt: '' });
   const root = h('article.welcome', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Welcome back' },

@@ -81,10 +81,11 @@ export function shopSheet(ctx, { tab = 'gear', focus = null } = {}) {
     ...Object.values(state.data.economy?.buildings ?? {}).flatMap((b) => (b?.levels ?? []).map((l) => l.cost)),
     ...['plots', 'piers'].flatMap((k) => Object.values(state.data.economy?.[k] ?? {}).map((x) => x?.cost).filter(Number.isFinite)),
     ...(state.data.economy?.offline?.watch ?? []).map((w) => w.cost),
+    economy.luckLadder().cost ?? 0,
     ...['training', 'netting', 'armoury'].map((k) => economy.ladder(k)?.cost).filter(Number.isFinite),
   ];
   const gate = changeGate();
-  const sig = () => { const p = state.profile; return JSON.stringify([section, subOf, p.gear, p.owned, p.stacks, p.island, p.workers.length, p.watch, p.training, p.netting, p.armoury]); };
+  const sig = () => { const p = state.profile; return JSON.stringify([section, subOf, p.gear, p.owned, p.stacks._luck, p.island, p.workers.length, p.watch, p.training, p.netting, p.armoury]); };
   const showCoins = () => { coins.textContent = fmt(state.profile.coins); };
   showCoins();
   gate(sig(), state.profile.coins, prices);

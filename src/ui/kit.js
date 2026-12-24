@@ -58,7 +58,7 @@ export function TabsSpacer() { return h('div.ktabs-spacer', { 'aria-hidden': 'tr
  * A tile: a paper tag hanging from a brass hook. art = painting path; icon = fallback drawing.
  * state: 'equipped' | 'owned' | 'locked' | 'broken' | 'next' | null. value = node (price, weight...).
  */
-export function Tile({ art = null, icon = 'fish', name, value = null, state = null, badge = null, onTap, label, fish = false, tint = null }) {
+export function Tile({ art = null, icon = 'fish', name, value = null, state = null, badge = null, level = false, onTap, label, fish = false, tint = null }) {
   const win = h('span.tile__art');
   if (tint) win.style.setProperty('--tint', tint);
   const fallback = ico(icon);
@@ -74,20 +74,14 @@ export function Tile({ art = null, icon = 'fish', name, value = null, state = nu
     h('span.tile__hook', { 'aria-hidden': 'true' }),
     win,
     mark,
-    badge ? h('span.tile__badge.t-num', badge) : null,
+    badge ? h(`span.tile__badge.t-num${level ? '.is-level' : ''}`, badge) : null,
     h('span.tile__name', name),
     value ? h('span.tile__value', value) : null);
 }
 
-/**
- * Grid of tiles. Always at least `slots` places (default 6 = 2 rows of 3): empty places show as bare hooks,
- * so every category and every empty state has exactly the same layout (Casper: "always the same layout").
- * `empty` = a short line shown across the grid when there are no tiles at all.
- */
-export function TileGrid(tiles, { label = '', slots = 6, empty = null, cols = 3 } = {}) {
+/** Grid of tiles. `empty` = a short line when there are none. */
+export function TileGrid(tiles, { label = '', empty = null } = {}) {
   const items = tiles.map((t) => { t.setAttribute('role', 'listitem'); return t; });
-  const pad = Math.max(0, Math.ceil(Math.max(slots, items.length) / cols) * cols - items.length);
-  for (let i = 0; i < pad; i++) items.push(h('span.tile.tile--empty', { 'aria-hidden': 'true' }, h('span.tile__hook')));
   const grid = h('div.tilegrid', { role: 'list', 'aria-label': label, style: { '--n': items.length } }, items);
   if (!tiles.length && empty) grid.append(h('p.tilegrid__empty', empty));
   return grid;

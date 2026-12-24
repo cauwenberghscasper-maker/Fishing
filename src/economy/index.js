@@ -185,7 +185,7 @@ let fightWeight = 0;
 function useBait() {
   const p = P();
   const bait = itemOf(data(), 'bait', p.gear.bait);
-  if (!bait || bait.unlimited) return;
+  if (!bait || bait.unlimited || !Number.isFinite(bait.stack)) return;   // baits are bought once now
   const keep = p.owned.tools?.includes('bait_bucket') && Math.random() < (data().economy?.wear?.baitBucketSave ?? 0.25);
   if (!keep) p.stacks[p.gear.bait] = Math.max(0, (p.stacks[p.gear.bait] ?? 0) - 1);
   if (!(p.stacks[p.gear.bait] > 0)) {
@@ -435,6 +435,7 @@ export const economy = {
     if (!spend(cost)) return fail('coins', { need: cost - p.coins });
     if (!p.owned[group].includes(id)) p.owned[group].push(id);
     if (stack) p.stacks[id] = (p.stacks[id] ?? 0) + (item.stack ?? 1) * n;
+    else if (slot === 'bait') p.stacks[id] = 1;   // the save clean-up drops a bait with no stack
     if (slot !== 'tool') p.gear[slot] = id;
     if (slot === 'rod') delete p.condition.rodBroken[id];
     if (slot === 'line') p.condition.lineWear = 0;

@@ -7,29 +7,31 @@ import './hud.css';
 import './haul.css';
 import './places.css';
 import './treasure.css';
+import './chunky.css';
 import { h, artImg } from './dom.js';
 import { economy } from '../economy/index.js';
 import { getCount, setCount } from '../economy/counters.js';
+import { applyCalm } from './fx.js';
 import * as portal from '../portal/index.js';
 import { applySound } from './sfx.js';
 import { createHud } from './hud.js';
 import { createHints } from './hints.js';
-import { createAdLimits } from './ad-limits.js';
-import { haulReveal, catchCard } from './screens/haul.js';
+import { haulReveal, catchCard, isSpecial } from './screens/haul.js';
 import { lostScreen, lostCard } from './screens/lost.js';
 import { treasureChest } from './screens/treasure.js';
 import { shopSheet } from './screens/shop.js';
 import { travelSheet } from './screens/travel.js';
 import { logbookSheet } from './screens/logbook.js';
 import { settingsSheet } from './screens/settings.js';
+import { newTideScreen } from './screens/new-tide.js';
 import { tideBoard, welcomeCard } from './screens/tide.js';
 
 export async function startUI({ root, state, events }) {
   const ctx = { state, events, economy, portal, ui: null };
-  const ads = createAdLimits();
   const soundOn = () => state.profile?.settings?.sound !== false;
   applySound(soundOn());
   events.on('settings:changed', () => applySound(soundOn()));
+  applyCalm(state, events);
 
   const hudLayer = h('div.ui-layer.hud-layer');
   const modalHost = h('div.ui-layer.modal-host');
@@ -95,13 +97,14 @@ export async function startUI({ root, state, events }) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && current) { e.preventDefault(); dismiss(); } });
 
   const ui = ctx.ui = {
-    toast, stamp, open, close, ads,
+    toast, stamp, open, close,
     get current() { return current; },
     openShop: (opts) => open(shopSheet(ctx, opts)),
     openTravel: () => open(travelSheet(ctx)),
     openLogbook: () => open(logbookSheet(ctx)),
     openSettings: () => open(settingsSheet(ctx)),
     openTide: () => open(tideBoard(ctx)),
+    openNewTide: () => open(newTideScreen(ctx)),
     flyCoins: (rect, n) => hud.flyCoins(rect, n),
     holdCoins: () => hud.hold(),
   };
@@ -112,20 +115,12 @@ export async function startUI({ root, state, events }) {
   events.on('coins:changed', () => current?.refresh?.());
   events.on('profile:changed', () => current?.refresh?.());
 
-  // ------------------------------------------------------------ the haul: reveal, then maybe an ad
-  async function afterHaul(count) {
-    events.emit('reveal:closed', { count });
-    ads.haul();
-    // Only at rest: a single catch never blocks, so the next cast may already be on its way.
-    if (current || (state.world?.mode ?? 'explore') !== 'explore' || !ads.allowed()) return;
-    ads.shown();
-    events.emit('ui:modal', { open: true, id: 'ad' });
-    try { await portal.breakAd('after_haul'); } finally { ads.shown(); if (!current) events.emit('ui:modal', { open: false }); }
-  }
+  // ------------------------------------------------------------ the haul
+  // The game site decides itself about a break after reveal:closed (src/portal/wire.js).
   events.on('haul:landed', (haul) => {
     hud.hold();
-    const closed = { onClosed: () => afterHaul(haul.count) };
-    if (haul.count > 1) open(haulReveal(ctx, haul, closed), { queued: true });
+    const closed = { onClosed: () => events.emit('reveal:closed', { count: haul.count }) };
+    if (isSpecial(haul)) open(haulReveal(ctx, haul, closed), { queued: true });
     else catchCard(ctx, haul, hud.cards, closed);
   });
 
@@ -133,10 +128,9 @@ export async function startUI({ root, state, events }) {
   events.on('chain:lost', (lost = {}) => {
     setCount(state.profile, 'lost', getCount(state.profile, 'lost') + 1);
     hud.refresh();
-    if (lost.canSave && portal.canReward('save_chain')) { open(lostScreen(ctx, lost)); return; }
-    lostCard(lost, hud.cards);
-    // fishing waits for an answer when the chain could be saved; without an ad the answer is no
-    if (lost.canSave) queueMicrotask(() => events.emit('chain:giveup', {}));
+    // canSave already means: an ad is there (fishing asks the portal before it sends this)
+    if (lost.canSave) open(lostScreen(ctx, lost));
+    else lostCard(lost, hud.cards);
   });
 
   // ------------------------------------------------------------ everything else that opens by itself

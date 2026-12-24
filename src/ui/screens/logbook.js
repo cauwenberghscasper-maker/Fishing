@@ -3,6 +3,7 @@
 import { h, ico, fill, fmt, fmtKg, money, artImg } from '../dom.js';
 import { fishPose, artPath } from '../../economy/data.js';
 import { variantIds, variantOf } from '../../economy/rules.js';
+import { formatMult, formatOdds } from '../../economy/format.js';
 import { Place, Tabs, Tile, Drawer, Plate } from '../kit.js';
 
 // Three pages of at most 12, so nothing scrolls on a phone.
@@ -10,7 +11,11 @@ const PAGES = [
   { id: 'small', label: 'Small fry', icon: 'fish', tiers: ['common'] },
   { id: 'hunters', label: 'Hunters', icon: 'hook', tiers: ['uncommon'] },
   { id: 'giants', label: 'Giants', icon: 'boat', tiers: ['rare', 'epic', 'big', 'legendary', 'monster', 'boss'] },
+  { id: 'trophies', label: 'Trophies', icon: 'rosette', tiers: [] },
 ];
+
+/** Two honest digits: 10,294 -> 10,000. */
+const roundTwo = (n) => { const step = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / step) * step; };
 
 export function logbookSheet(ctx) {
   const { state, economy, ui } = ctx;
@@ -23,22 +28,25 @@ export function logbookSheet(ctx) {
     const img = artImg(fishPose(state, id, 'rest'), '', { alt: '' });
     const marks = variantIds(state.data).filter((v) => v !== 'basic').map((v) => {
       const def = variantOf(state.data, v), have = rec?.variants?.[v] > 0;
-      const mark = h(`span.vmark${have ? '.is-have' : ''}`, { title: def.name, role: 'img', 'aria-label': `${def.name}${have ? '' : ', not caught'}`, style: { '--el': def.accent } });
+      const mark = h(`span.vmark${have ? '.is-have' : ''}`, { role: 'img', 'aria-label': `${def.name}${have ? '' : ', not caught'}, ${formatOdds(economy.odds(v))}`, style: { '--el': def.accent } });
       const art = artImg(artPath(state, `variant.${v}`), '', { alt: '', onShow: () => mark.classList.add('has-art') });
       if (art) mark.append(art);
-      return mark;
+      return h('li', mark, h('b', formatMult(def.valueMult)), h('span', `1 in ${fmt(roundTwo(economy.odds(v)))}`));
     });
     drawer.open(
       h(`div.drawer__fish${rec ? '' : '.is-unknown'}`, img),
       h('h3.drawer__title', rec ? f.name : 'Still out there'),
       rec ? h('div.drawer__facts', h('span.t-num', `×${fmt(rec.count)}`), h('span.fact', ico('rosette'), h('span.t-num', fmtKg(rec.heaviest))), money(f.baseValue)) : h('p.drawer__line', f.hint ?? 'Leave a fish out as bait'),
-      rec ? h('div.vmarks', marks) : null);
+      rec ? h('ul.vmarks', marks) : null);
   }
+
+  /** Every trophy adds one to the power, for good. */
+  const trophies = () => h('ul.trophies', economy.trophies().map((t) => h(`li.trophy${t.done ? '.is-done' : ''}`, ico(t.icon), h('b', t.name),
+    t.done ? h('span.trophy__plus', '+1') : h('span.bar', { style: { '--v': Math.min(1, t.have / t.goal) } }, h('span.t-num', `${fmt(t.have)}/${fmt(t.goal)}`)))));
 
   function render() {
     const dex = state.profile.fishdex;
     const best = economy.best();
-    const known = all.filter(([id]) => dex[id]).length;
     const tiers = PAGES.find((p) => p.id === page).tiers;
     const tiles = all.filter(([, f]) => tiers.includes(f.tier)).map(([id, f]) => {
       const rec = dex[id];
@@ -46,15 +54,15 @@ export function logbookSheet(ctx) {
       if (!rec) t.classList.add('is-unknown');
       return t;
     });
-    const grid = h('div.tilegrid.tilegrid--log', { role: 'list', 'aria-label': 'Fish' }, tiles);
+    const grid = page === 'trophies' ? trophies() : h('div.tilegrid.tilegrid--log', { role: 'list', 'aria-label': 'Fish' }, tiles);
     fill(place.body, h('div.journal',
       h('div.records',
         h('div.record', h('b.t-num', best.chain || '–'), h('span', 'Longest chain')),
         h('div.record', h('b.t-num', best.haul ? fmt(best.haul) : '–'), h('span', 'Best haul')),
-        h('div.record', h('b.t-num', `${known}/${all.length}`), h('span', 'Species'))),
+        h('div.record', h('b.t-num', formatMult(economy.power())), h('span', 'Power'))),
       Tabs(PAGES, page, (id) => { page = id; drawer.close(); render(); }, { level: 2, label: 'Pages' }),
       grid,
-      Plate([ico('compass'), h('span', 'Sea chart')], () => ui.openTravel(), { kind: 'wood' })));
+      page === 'trophies' ? null : Plate([ico('compass'), h('span', 'Sea chart')], () => ui.openTravel(), { kind: 'wood' })));
   }
   render();
   return { id: 'logbook', el: place.root, layerClass: 'is-place', dismiss: () => { if (drawer.isOpen) drawer.close(); else ui.close(); } };

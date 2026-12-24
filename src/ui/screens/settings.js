@@ -3,6 +3,7 @@ import { h, ico, fill } from '../dom.js';
 import { artPath } from '../../economy/data.js';
 import { Place, Plate } from '../kit.js';
 import { eraseSave } from '../../save/profile.js';
+import { isCalm, setCalm } from '../fx.js';
 
 export function settingsSheet(ctx) {
   const { state, economy, ui } = ctx;
@@ -17,18 +18,20 @@ export function settingsSheet(ctx) {
     const s = state.profile.settings;
     const on = s.sound !== false;
     const mute = h('button.bigswitch', { type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': 'Sound', on: { click: () => { economy.setSetting('sound', !on); render(); } } }, ico(on ? 'sound' : 'soundOff'), h('span', on ? 'On' : 'Off'));
-    const erase = Plate(sure ? 'Erase everything?' : 'Start over', () => {
+    const erase = Plate(sure ? 'Erase all?' : 'Erase save', async () => {
       if (!sure) { sure = true; render(); return; }
-      eraseSave(state);
+      await eraseSave(state);
       location.reload();
     }, { kind: sure ? 'danger' : 'wood' });
     fill(place.body, h('div.opts',
       row('Sound', mute),
       row('Graphics', pick([['low', 'Low'], ['auto', 'Auto'], ['high', 'High']], s.quality, 'quality', 'Graphics')),
+      row('Calm effects', h('button.bigswitch', { type: 'button', role: 'switch', 'aria-checked': String(isCalm()), 'aria-label': 'Calm effects', on: { click: () => { setCalm(state, ctx.events, !isCalm()); render(); } } }, h('span', isCalm() ? 'On' : 'Off'))),
       state.test ? h('div.opts__test',
         Plate('+10,000', () => economy.testGrantCoins(), { kind: 'wood' }),
         Plate('3 h away', () => { ui.close(); economy.simulateAway(3 * 3600); }, { kind: 'wood' })) : null,
-      h('div.opts__erase', erase, sure ? Plate('Keep it', () => { sure = false; render(); }) : null)));
+      h('div.opts__erase', erase, sure ? Plate('Keep it', () => { sure = false; render(); }) : null),
+      h('p.opts__build', __BUILD__)));
   }
   render();
   return { id: 'settings', el: place.root, layerClass: 'is-place' };

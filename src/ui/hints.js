@@ -34,7 +34,7 @@ export function createHints({ state, economy, ui, hud, root }) {
     const r = w?.target && !w.target.hidden ? w.target.getBoundingClientRect() : null;
     if (!r || !r.width) { if (on) { el.hidden = true; on = null; } return; }
     if (on !== w.target || word.textContent !== w.text) { on = w.target; word.textContent = w.text; el.hidden = false; }
-    const x = r.left + r.width * 0.62, y = r.top + r.height * 0.55;
+    const x = r.left + r.width * 0.62, y = r.top + r.height * 0.42;
     el.style.transform = `translate(${x}px, ${y}px)`;
     // the word goes where there is room: above the hand low on the screen, below it high up
     el.classList.toggle('is-low', y > window.innerHeight * 0.4);

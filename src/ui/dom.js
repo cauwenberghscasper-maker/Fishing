@@ -1,5 +1,6 @@
 // Agent B. Tiny DOM helpers for the UI (no framework).
 import { icon } from './icons.js';
+import { format as fmt } from '../economy/format.js';
 
 /** h('div.class.other', { attrs, on: {click}, html }, ...children) */
 export function h(tag, attrs, ...children) {
@@ -50,8 +51,8 @@ export function ico(name) {
   return t.content.firstChild;
 }
 
-const intFmt = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
-export const fmt = (n) => intFmt.format(Math.round(n));
+/** Coins and counts on screen: K, M, B from 10,000 (economy/format.js). */
+export { fmt };
 
 export function fmtKg(w) {
   if (!Number.isFinite(w)) return '–';

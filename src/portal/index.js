@@ -5,4 +5,4 @@ export { initPortal, gameReady, gameplayStart, gameplayStop, onPlatformState, tr
 export { loadSave, writeSave, saveUnknown, clearSave } from './storage.js';
 export { canReward, rewarded, breakAd } from './ads.js';
 
-export const GAME_TITLE = 'Bigger Fish'; // working title, shown nowhere else as a literal (vite.config.js reads this line)
+export const GAME_TITLE = 'Bait Chain'; // working title, shown nowhere else as a literal (vite.config.js reads this line)

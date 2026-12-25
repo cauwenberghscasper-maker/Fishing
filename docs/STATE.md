@@ -1,4 +1,11 @@
-# State, 25 Dec 2026
+# State, 25 Dec 2026, evening
+
+**0.4.0** uploaded, not public. Playgama archive cmy35eqvb0lz7hh0hq1ogysko, Wavedash private build mn7a7tev05pmdgkr4r2sk0dw3s8mr11p.
+- No reel button: hold anywhere, a ring round the thumb shows the tension (`controls.js` thumb, `tricksDraw.js` ring). Strength bar over the fish.
+- Every kind of fish has its own trick: `public/data/tricks.json` (which), `tricks.js` (13 games), `minigames.js` (when, win, lose), `tricksDraw.js` (looks). Test: `tools/tricks-unit.mjs`, pictures: `tools/tricks-look.mjs`. Winning pays x1.25 / x1.5 (was 1.5 / 2, but they come more often now).
+- New heroes: `docs/heroes-2026-12-25.png` (Rookie, Captain, Angler). Style picked by Casper ("Style 1", less AI, painted). Waits for his OK on these pictures. Then: modelled by script in Blender on the existing rig-ready skeleton, no AI mesh, own clips (idle, cast, wait, hook, reel, struggle, let go, haul, cheer, snap).
+
+## Before: 0.3.0
 
 **0.3.0** (working name Bait Chain) uploaded, not public. Playgama: game cmy326jcu0c03hh0hdm9yufsh, archive cmy328x960c8ghh0hc7o6pbn6, build check passed. Wavedash: private build mn71drc2wkqb4nthvj0pscsh9d8mrb8n.
 Wavedash uploads: branch `fish-wavedash` of the fragile-flight repo (its key is there): change REF and push. Covers: `store/`, made by `tools/covers.mjs`.

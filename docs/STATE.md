@@ -1,5 +1,14 @@
 # State, 25 Dec 2026, evening
 
+**0.4.3** (Casper, 26 Dec 00:22: cannot take the line back, glitchy shadows, fish in buildings, too much letting go, reward for a perfect hold):
+- Line back in: hold 0.45 s while waiting, or touch the walking stick (`cast.retrieve`, `controls.js` walkOn).
+- Fish: turning has inertia, one kept decision at an obstacle (`fishAgents.js` advance/avoid), schools swim in formation, no more skipping (it flashed 3D models). `obstacles.js` maps everything near the surface; `fishSystem.sea` is the island as fish know it. Sea holds 64 fish (was 110). Measured: 49 of 110 fish shook, now 0; 0.03% of the time inside something on a full island.
+- Fight: long pull, short breath. `zone` and `hold` per link in `predation.json`; runs about half as often. `fight.holdMult` x1 to x2 for the haul (kind `hold`, "Perfect pull"). Odds simulation about as before; gear prices x1.6 to keep the money pace.
+- Fixed from 0.4.2: near the island 7% of long chains ended at 4 (now about 2%).
+- Not tested on a real phone.
+
+## Before: 0.4.2
+
 **0.4.2** (Casper, 25 Dec 22:34: big monsters far away, walking back, keep the swipe throw, explain at first load):
 - `src/fishing/offshore.js`: monsters swim 20 m or more from land and take a bait from 16 m out; sharks and other big ones 16 and 12. Near the island no hunter, tease or giant is that big.
 - Three monsters always cruise far out (own places in `fishAgents.js` maintainPopulation). A new player sees one once: "Monsters live far out".

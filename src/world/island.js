@@ -674,6 +674,8 @@ export function createIsland({ layout, events, state, splashes, dust, audio, wat
     get owned() { return owned; },
     get decks() { return decks; },
     get colliders() { return colliders; },
+    /** Everything that stands on or around the island, for fishing/obstacles.js. */
+    solids: () => [...Object.values(groups), ...extraGroups].flatMap((g) => g.children),
     get zones() { return zones; },
     get props() { return propsGroup; },
     get buildings() { return buildingObjs; },

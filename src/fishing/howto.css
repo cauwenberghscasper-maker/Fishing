@@ -14,3 +14,5 @@
 @keyframes howto-slide { 0%, 12% { transform: none; opacity: 0; } 20% { transform: scale(.88); opacity: 1; } 68% { transform: translate(83px, -48px) scale(.88); opacity: 1; } 78% { transform: translate(83px, -60px) scale(1.08); opacity: 1; } 95%, 100% { transform: translate(83px, -60px); opacity: 0; } }
 @keyframes howto-path { 0%, 18% { opacity: 0; } 35%, 70% { opacity: .9; } 90%, 100% { opacity: 0; } }
 @keyframes howto-walk { 0%, 100% { transform: translate(-26px, 6px); } 50% { transform: translate(26px, -6px); } }
+.howto.is-pull .howto__path { display: none; } .howto.is-pull .howto__hand { animation-name: howto-hold; } .howto.is-pull .howto__word { left: 0; top: -66px; }
+@keyframes howto-hold { 0%, 100% { transform: scale(1.08); } 25%, 80% { transform: scale(.88); } }

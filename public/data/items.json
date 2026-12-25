@@ -33,7 +33,7 @@
   "greenheart": {
    "name": "Harbourmaster's Greenheart",
    "flavour": "Lent to every apprentice for a hundred years. Never once returned.",
-   "cost": 900,
+   "cost": 1400,
    "model": "rod.greenheart",
    "stats": {
     "castDistance": 25,
@@ -47,7 +47,7 @@
   "whalebone_arc": {
    "name": "Whalebone Arc",
    "flavour": "Bends like a bow and hums when a big one runs.",
-   "cost": 15000,
+   "cost": 24000,
    "model": "rod.whalebone_arc",
    "stats": {
     "castDistance": 31,
@@ -61,7 +61,7 @@
   "coral_spine": {
    "name": "Coral-Spine Rod",
    "flavour": "Grown, not carved: a living coral branch that stiffens when it bends.",
-   "cost": 200000,
+   "cost": 320000,
    "model": "rod.coral_spine",
    "stats": {
     "castDistance": 37,
@@ -75,7 +75,7 @@
   "tidecaster": {
    "name": "Brass-Ferrule Tidecaster",
    "flavour": "The ferrules were cut from a sunken ship's bell. Sometimes it rings.",
-   "cost": 2500000,
+   "cost": 4000000,
    "model": "rod.tidecaster",
    "stats": {
     "castDistance": 43,
@@ -89,7 +89,7 @@
   "kraken_rib": {
    "name": "Kraken-Rib Rod",
    "flavour": "A single rib from something the sea won't name. It flexes like a tentacle.",
-   "cost": 35000000,
+   "cost": 55000000,
    "model": "rod.kraken_rib",
    "stats": {
     "castDistance": 50,
@@ -103,7 +103,7 @@
   "lighthouse_spar": {
    "name": "Lighthouse Spar",
    "flavour": "A spare from the lamp room. It still remembers the light.",
-   "cost": 600000000,
+   "cost": 950000000,
    "model": "rod.lighthouse_spar",
    "stats": {
     "castDistance": 58,
@@ -170,7 +170,7 @@
   "tinker_winch": {
    "name": "Tinker's Brass Winch",
    "flavour": "Built from a pocket watch and a grudge.",
-   "cost": 250,
+   "cost": 350,
    "model": "reel.tinker_winch",
    "stats": {
     "reelSpeed": 1.15
@@ -179,7 +179,7 @@
   "marigold_ratchet": {
    "name": "Marigold Ratchet",
    "flavour": "Salvaged from the Marigold. She sank; the ratchet didn't.",
-   "cost": 6000,
+   "cost": 9500,
    "model": "reel.marigold_ratchet",
    "stats": {
     "reelSpeed": 1.35
@@ -188,7 +188,7 @@
   "lantern_drum": {
    "name": "Lantern-Drum Reel",
    "flavour": "A little window in the drum glows brighter the harder a fish runs.",
-   "cost": 120000,
+   "cost": 190000,
    "model": "reel.lantern_drum",
    "stats": {
     "reelSpeed": 1.6
@@ -197,7 +197,7 @@
   "sextant_reel": {
    "name": "Sextant Gear Reel",
    "flavour": "Geared like a navigator's sextant. It counts every inch it wins back.",
-   "cost": 5000000,
+   "cost": 8000000,
    "model": "reel.sextant_reel",
    "stats": {
     "reelSpeed": 1.9
@@ -258,7 +258,7 @@
   "gutstring": {
    "name": "Gutstring Twist",
    "flavour": "Three strands, twisted by someone very patient.",
-   "cost": 2500,
+   "cost": 4000,
    "material": {
     "colour": "#c9a86a",
     "thickness": 1.0,
@@ -274,7 +274,7 @@
   "silkweed_braid": {
    "name": "Silkweed Braid",
    "flavour": "Braided from kelp that grows where the light runs out.",
-   "cost": 40000,
+   "cost": 64000,
    "material": {
     "colour": "#5f8a3a",
     "thickness": 0.9,
@@ -290,7 +290,7 @@
   "kraken_sinew": {
    "name": "Kraken Sinew",
    "flavour": "Stretches like a muscle, snaps back like one too.",
-   "cost": 700000,
+   "cost": 1100000,
    "material": {
     "colour": "#7a3f5a",
     "thickness": 1.0,
@@ -306,7 +306,7 @@
   "keepers_wire": {
    "name": "Lighthouse Keeper's Wire",
    "flavour": "Meant for the lamp. The keeper had other ideas.",
-   "cost": 14000000,
+   "cost": 22000000,
    "material": {
     "colour": "#f3d78f",
     "thickness": 0.8,

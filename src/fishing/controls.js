@@ -9,6 +9,7 @@ export function createControls(ctx, { cast, session }) {
   const gameEl = document.getElementById('game');
   let pointer = null;     // { id, x0, y0, canvas } the pointer that owns the main action
   let swipe = null;
+  let walkOn = null;      // a thumb on the stick while the line comes in: walks as soon as it is in
   let keySteer = 0, thumbSteer = 0, keyReel = false, thumbReel = false;
   let touchId = 0, origin = null, point = null;                      // where this touch began, and where it is now
   const thumb = { x: 0, y: 0, held: false, set: false };              // the ring is drawn here (hudFrame.js)
@@ -68,7 +69,13 @@ export function createControls(ctx, { cast, session }) {
       return;
     }
     if (ctx.mode === 'catch') { ctx.skipShow(); return; }
-    if (ctx.mode === 'wait') { if (!cast.hook(true)) cast.twitch(); return; }
+    if (ctx.mode === 'wait') {
+      // The stick: line in and walk on. Anywhere else: a tap hooks or twitches, holding takes the line back.
+      const s = ctx.howto.grabAt(e.clientX, e.clientY);
+      if (s) { walkOn = { id: e.pointerId, s, x: e.clientX, y: e.clientY }; cast.retrieve(); return; }
+      if (!pointer) { pointer = { id: e.pointerId, x0: e.clientX, y0: e.clientY, canvas: true }; cast.press(); }
+      return;
+    }
     if (ctx.mode !== 'fight') return;
     const p = rel(e);
     swipe = { id: e.pointerId, x: p.x, y: p.y, x0: p.x, y0: p.y };
@@ -77,6 +84,7 @@ export function createControls(ctx, { cast, session }) {
     if (!pointer) { pointer = { id: e.pointerId, x0: e.clientX, y0: e.clientY, canvas: true }; thumbReel = true; press(e.clientX, e.clientY); } else edge();
   });
   window.addEventListener('pointermove', (e) => {
+    if (walkOn?.id === e.pointerId) { walkOn.x = e.clientX; walkOn.y = e.clientY; }
     if (pointer?.canvas && e.pointerId === pointer.id) { input.steal?.(e.pointerId); move(e.clientX, e.clientY); }
     if (!swipe || e.pointerId !== swipe.id || ctx.mode !== 'fight') return;
     const p = rel(e);
@@ -84,6 +92,7 @@ export function createControls(ctx, { cast, session }) {
     if (Math.hypot(p.x - swipe.x, p.y - swipe.y) > 8) { out.swipes.push({ x0: swipe.x, y0: swipe.y, x1: p.x, y1: p.y }); swipe.x = p.x; swipe.y = p.y; }
   });
   const end = (e) => {
+    if (walkOn?.id === e.pointerId) walkOn = null;
     if (swipe && e.pointerId === swipe.id) {
       const p = rel(e), dx = p.x - swipe.x0, dy = p.y - swipe.y0, d = Math.hypot(dx, dy);
       if (ctx.mode === 'fight') { if (d < 14) out.taps.push(p); else if (d >= 40) out.gestures.push({ dx, dy }); }
@@ -120,6 +129,7 @@ export function createControls(ctx, { cast, session }) {
   return {
     /** What the player does this frame (one-shot flags are cleared). */
     read() {
+      if (walkOn && ctx.mode === 'explore') { input.grab(walkOn.id, walkOn.s.x, walkOn.s.y, walkOn.x, walkOn.y); walkOn = null; }
       const now = { ...out, reeling: thumbReel || keyReel || debug.reel, steer: keySteer || thumbSteer || debug.steer, origin, point, downs: out.downs.splice(0), taps: out.taps.splice(0), swipes: out.swipes.splice(0), gestures: out.gestures.splice(0) };
       out.bowTap = out.pressEdge = out.tap = false;
       return now;

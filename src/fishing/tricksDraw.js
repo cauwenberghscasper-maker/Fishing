@@ -125,10 +125,18 @@ export function createTricksDraw(g, font) {
 
   /** What the thumb holds: a ring for the tension, wherever it is. { x, y, held, tension, danger, go } */
   function ring(p) {
-    const R = 58, shake = p.danger > 0.02 ? Math.sin(performance.now() / 14) * 3.5 * p.danger : 0, x = p.x + shake, y = p.y, col = p.tension > 0.86 ? RED : p.tension > 0.62 ? GOLD : MINT;
-    g.save(); g.globalAlpha = p.held ? 1 : 0.72;
-    arc(x, y, R, 0, TAU, 'rgba(15, 36, 41, 0.62)', 19); if (p.tension > 0.015) { arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, p.tension), INK, 17); arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, p.tension), col, 10); }
+    const R = 58, shake = p.danger > 0.02 ? Math.sin(performance.now() / 14) * 3.5 * p.danger : 0, x = p.x + shake, y = p.y, A = (k) => -Math.PI / 2 + TAU * Math.min(1, k);
+    const [lo, hi] = p.zone, col = p.tension > hi ? RED : p.perfect ? MINT : GOLD, beat = p.perfect ? 0.5 + 0.5 * Math.sin(performance.now() / 90) : 0;
+    g.save(); g.globalAlpha = p.held ? 1 : 0.78;
+    arc(x, y, R, 0, TAU, 'rgba(15, 36, 41, 0.62)', 19);
+    // The perfect stretch: keep the ball in it and the money grows.
+    arc(x, y, R, A(lo), A(hi), INK, 31); arc(x, y, R, A(lo), A(hi), CREAM, 25); arc(x, y, R, A(lo), A(hi), p.perfect ? MINT : '#1d8f7c', 18);
+    if (p.tension > 0.015) arc(x, y, R, A(0), A(p.tension), INK, 13), arc(x, y, R, A(0), A(p.tension), p.perfect ? CREAM : col, 7);
+    const a = A(p.tension); disc(x + Math.cos(a) * R, y + Math.sin(a) * R, 11 + beat * 3, p.tension > hi ? RED : CREAM, 4);
     if (!p.held) { const k = (performance.now() % 1100) / 1100; if (!p.go) { g.globalAlpha = 1 - k; arc(x, y, 14 + k * 26, 0, TAU, CREAM, 5); g.globalAlpha = 1; disc(x, y, 14, CREAM, 3); } } else { g.globalAlpha = 0.3; disc(x, y, 30, CREAM, 0); }
+    g.globalAlpha = 1;
+    if (!p.go) text(p.perfect ? `Perfect x${p.mult.toFixed(1)}` : `x${p.mult.toFixed(1)}`, x, y - R - 34, 24 + beat * 2, p.perfect ? MINT : CREAM);
+    if (p.teach && p.held && !p.go) text('Keep it in the green', x, y + R + 36, 20, CREAM);
     g.restore();
   }
   /** The fish's strength, over the fish. */

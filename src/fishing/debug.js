@@ -21,6 +21,7 @@ export function installDebug(api, ctx) {
     debugSurge() { return false; },
     debugTrick(fishId, i) { return session.playTrick(fishId, i); },
     debugSnag(kind) { return session.minigames?.force(kind) ?? false; },
+    get fight() { return session.fight; },
     get minigameView() { return session.minigames?.view ?? null; },
     get surgeView() { return null; },
     get tauntView() { return null; },
@@ -51,10 +52,11 @@ export function installDebug(api, ctx) {
     state: () => ({ mode: ctx.mode, ...(session.chain?.view ?? { phase: session.teasing ? 'tease' : 'idle', count: 0 }), intro: intro.view, tension: session.tension, stamina: session.fight?.state.stamina ?? null, tell: session.fight?.state.tell ?? null, move: session.fight?.state.moveId ?? null, cue: session.cue }),
     skipIntro: () => intro.skip(),
     /** Reel like a careful player: call every frame or so. */
-    autoReel() { const s = session.fight?.state; controls.debug.set(Boolean(s) && session.cue === 'reel' && s.tension < 0.8); return s?.tension ?? null; },
+    autoReel() { const s = session.fight?.state; controls.debug.set(Boolean(s) && session.cue === 'reel' && s.tension < s.zone[1]); return s?.tension ?? null; },
     /** Cast where the game would by itself. */
     cast() { const s = cast.goodSpot(); return s ? cast.castTo(s.x, s.z) : false; },
     fishSystem,
+    get fight() { return session.fight; },
   };
   return api;
 }

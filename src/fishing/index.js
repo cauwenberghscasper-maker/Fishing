@@ -284,7 +284,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     quiet = mode === 'explore' && !modal && !input.joystick.active && !document.querySelector('.hint:not([hidden])') ? quiet + realDt : 0;
     const free = mode === 'explore' && !modal && !passing && state.world.mode === 'explore', caught = state.profile?.stats?.caught ?? 0;
     const spotFor = () => { const s = cast.goodSpot(); return s ? screenOf(new THREE.Vector3(s.x, 0, s.z)) : null; };
-    howto.update(realDt, { free, stickOn: free, busyHint: Boolean(document.querySelector('.hint:not([hidden])')), joystick: input.joystick, moving: free && Math.hypot(input.moveVector().x, input.moveVector().y) > 0.2, caught, water: free && howto.wantsThrow ? spotFor() : null });
+    howto.update(realDt, { free, stickOn: free || (mode === 'wait' && !cast.busy && !modal), waiting: mode === 'wait' && !cast.busy && !modal, holdK: cast.holdK, busyHint: Boolean(document.querySelector('.hint:not([hidden])')), joystick: input.joystick, moving: free && Math.hypot(input.moveVector().x, input.moveVector().y) > 0.2, caught, water: free && howto.wantsThrow ? spotFor() : null });
     if (free && !howto.wantsThrow && quiet > 6 && caught < 15) {
       const s = cast.goodSpot();
       if (s) { const p = screenOf(new THREE.Vector3(s.x, 0, s.z)); hud.fight.setHand({ x: p.x, y: Math.max(hudRoot.clientHeight * 0.2, p.y) }); }

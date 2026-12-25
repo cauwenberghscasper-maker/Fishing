@@ -41,8 +41,8 @@ function createThumb(p) {
     if (key && key !== seen) { if (s.tell) reads = Math.random() < p.reads; seen = key; }
     const danger = (s.tell?.hostile || (s.move && s.move.pull >= 1.2)) && reads;
     if (!change) {
-      if (on && (danger || s.tension > off)) plan(false);
-      else if (!on && !danger && s.tension < back) plan(true);
+      if (on && (danger || s.tension > s.zone[1] + off - 0.85)) plan(false);
+      else if (!on && !danger && s.tension < s.zone[0] + back - 0.47) plan(true);
     }
     return { reeling: on, steer: 0, taps: [], swipes: [] };
   };

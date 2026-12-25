@@ -30,7 +30,7 @@ export function createFight({ fish, tune: firstTune, island, water, splashes, pl
     move: null, moveId: null, moveT: 0, moveDur: 0, nextMove: rand(1.3, 2), queued: null,
     tell: null,                              // { id, t, dur, hostile } the warning before a move
     overload: 0, snapTime: tune.snap, idle: 0, hop: 0, bowed: false, bowWindow: false,
-    t: 0, lastSplash: 0, good: 0, damageMult: 1, safe, count: 1, status: 'fighting',
+    t: 0, lastSplash: 0, good: 0, zone: tune.zone, inZone: false, grace: 1.7, hold: { in: 0, all: 0 }, damageMult: 1, safe, count: 1, status: 'fighting',
   };
   const anchorAngle = castAngle;
 
@@ -130,14 +130,15 @@ export function createFight({ fish, tune: firstTune, island, water, splashes, pl
     const hot = isHostile(m);
     if (reeling && m?.reelGain !== 0) {
       const heat = ((m?.pull ?? 1) * (m?.reelTension ?? 1)) / 1.9;
-      let rise = hot ? Math.max(tune.hot * heat, tune.calm * 1.3) : tune.calm * (m?.reelTension ?? 1);
+      // Quiet water: quickly up to the perfect zone, slowly through it, then on to the red. One long
+      // pull, one short breath at the right moment (Casper, 26 Dec). Only a run asks to let go at once.
+      const [lo, hi] = tune.zone, T = s.tension;
+      let rise = hot ? Math.max(tune.hot * heat, tune.calm * 1.3) : (T < lo ? Math.max(0.42, tune.calm * 1.2) : T < hi ? (hi - lo) / tune.hold : 0.1 + tune.calm * 0.3) * (m?.reelTension ?? 1);
       if (m?.spikeIfReeling) rise = Math.max(rise, tune.hot);
       rise *= (pm?.tensionRise ?? 1) * (1 - good * 0.38 + bad * 0.4);
-      // Quiet water settles near the top of the green: only a run can carry you into the red fast.
-      if (!hot) rise *= 1 - 0.55 * smooth(s.tension, 0.55, 0.85);
       s.tension += rise * dt;
     } else {
-      s.tension -= (hot ? 0.75 : 1.1) * dt;
+      s.tension -= (hot ? 0.6 : 0.7) * dt;
       s.tension = Math.max(s.tension, hot ? 0.24 : 0.1);
     }
     if (m?.oscillate && reeling) s.tension += Math.sin(s.t * 26) * m.oscillate * dt * 5;
@@ -145,6 +146,14 @@ export function createFight({ fish, tune: firstTune, island, water, splashes, pl
     if (reeling && s.tension >= RED) s.overload += dt; else s.overload = Math.max(0, s.overload - dt * 2.5);
     s.snapTime = tune.snap;
     if (s.overload > tune.snap) s.status = 'snap';
+  }
+
+  /** How much of the time the line is held perfect: worth up to double for the whole catch. Runs do not count. */
+  function updateHold(dt) {
+    const [lo, hi] = s.zone = tune.zone;
+    s.inZone = s.tension >= lo && s.tension <= hi;
+    if (s.tell?.hostile || isHostile(s.move)) { s.grace = Math.max(s.grace, 1); return; }
+    if (s.inZone) { s.grace = 0; s.hold.in += dt; s.hold.all += dt; } else if ((s.grace -= dt) <= 0) s.hold.all += dt;
   }
 
   function updatePlace(dt, reeling, good, bad, pm) {
@@ -188,11 +197,12 @@ export function createFight({ fish, tune: firstTune, island, water, splashes, pl
 
     updateTension(dt, reeling, good, bad, pm);
     if (s.status === 'snap') return s.status;
+    updateHold(dt);
 
     const m = s.move;
     if (reeling) {
       const zone = smooth(s.tension, 0.02, 0.22) * (1 - 0.8 * smooth(s.tension, 0.9, 1));
-      const dmg = (1 / tune.secs) * zone * Math.max(0.35, m?.damage ?? 1) * (1 + good * 0.6) * (s.damageMult || 1);
+      const dmg = (1 / tune.secs) * zone * Math.max(0.35, m?.damage ?? 1) * (s.inZone ? 1.1 : 0.8) * (1 + good * 0.6) * (s.damageMult || 1);
       s.stamina -= dmg * dt;
       if (boss) { const r = boss.damage(dmg * dt); if (r.phaseChanged) hooks.phase?.(r); }
     }
@@ -237,13 +247,15 @@ export function createFight({ fish, tune: firstTune, island, water, splashes, pl
     next({ tune: t, behaviour, count, spike = 0.5 }) {
       tune = t; lead = behaviour; boss = createBossController(lead);
       near = 3.4 + count * 0.5;
-      Object.assign(s, { stamina: 1, tension: spike, overload: 0, status: 'fighting', count, move: null, moveId: null, tell: null, queued: null, nextMove: rand(1.1, 1.8), snapTime: t.snap });
+      Object.assign(s, { stamina: 1, grace: 1.7, tension: spike, overload: 0, status: 'fighting', count, move: null, moveId: null, tell: null, queued: null, nextMove: rand(1.1, 1.8), snapTime: t.snap });
       s.distance = Math.max(near, s.distance);
     },
     /** Saved after a snap: same fight, same stamina, half tension. */
-    resume(tension) { Object.assign(s, { tension, overload: 0, status: 'fighting', move: null, moveId: null, tell: null, queued: null, nextMove: rand(1.4, 2) }); fish.airY = 0; },
+    resume(tension) { Object.assign(s, { grace: 1.7, tension, overload: 0, status: 'fighting', move: null, moveId: null, tell: null, queued: null, nextMove: rand(1.4, 2) }); fish.airY = 0; },
     setSafe(on) { s.safe = Boolean(on); safe = s.safe; },
     get tune() { return tune; },
+    /** x1 to x2, in steps of 0.1. Half perfect is worth little: the last bit of care pays most. */
+    get holdMult() { const { in: a, all } = s.hold, k = Math.min(1, (a / Math.max(all, 0.01)) * 1.03); return 1 + Math.floor(Math.pow(k, 1.5) * Math.min(1, a / 2.2) * 10 + 1e-6) / 10; },
     get power() { return power; },
     /** The fish turned elemental mid-fight (surge.js), or the new one brings its own superpower. */
     setPower(p) { power?.stop?.(api); power = p; },

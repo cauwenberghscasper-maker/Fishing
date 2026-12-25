@@ -5,6 +5,7 @@ import { fishInfo } from './fishData.js';
 
 import { MONSTER_SEA, offshore, takesAt } from './offshore.js';
 
+const HOLD = 0.45;   // hold this long while you wait: the line comes back in
 const AIM_TIME_SCALE = 0.25;
 const clamp = THREE.MathUtils.clamp;
 
@@ -225,6 +226,7 @@ export function createCast(ctx) {
   }
 
   function startRetrieve() {
+    events.emit('cast:retrieve', {});
     fishSystem.setLure(null);
     retrieve = { t: 0, from: lure.pos.clone() };
     player.pose('reel');
@@ -267,7 +269,7 @@ export function createCast(ctx) {
     else if (haul) updateHaul(dt);
     else if (retrieve) updateRetrieve(dt);
     else {
-      if (hold) { hold.t += realDt; if (hold.t >= 0.55) { hold = null; startRetrieve(); } }
+      if (hold) { hold.t += realDt; if (hold.t >= HOLD) { hold = null; startRetrieve(); } }
       const bp = fishSystem.biteProgress();
       // The hook sets itself when the window closes: a bite is never a miss.
       if (bp && bp.remaining <= 0.02) { hook(false); return; }
@@ -288,6 +290,9 @@ export function createCast(ctx) {
       if (flight.active || haul || retrieve) return;
       if (fishSystem.biteProgress()) hook(true); else hold = { t: 0 };
     },
+    /** Take the line back in, now. */
+    retrieve() { if (flight.active || haul || retrieve || ctx.mode !== 'wait') return; hold = null; startRetrieve(); },
+    get holdK() { return hold ? Math.min(1, hold.t / HOLD) : 0; },
     release(cancelled) { if (hold) { hold = null; if (!cancelled) twitch(); } },
     get busy() { return Boolean(flight.active || haul || retrieve); },
     get flying() { return flight.active; },

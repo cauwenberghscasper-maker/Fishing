@@ -17,10 +17,10 @@ const NAMES = { 1: 'What a fish!', 2: 'Double!', 3: 'Triple!', 4: 'Four in a lin
 export const chainName = (n, monster = false) => (monster ? 'Monster chain!' : NAMES[n]) ?? `Chain of ${n}!`;
 export const adLabel = (text, coins = null) => [ico('film'), h('span', text), coins ? money(coins) : null];
 
-const KIND_WORD = { skill: 'Skill', chain: 'Chain', monster: 'Monster', power: 'Power' };
+const KIND_WORD = { hold: 'Perfect pull', skill: 'Skill', chain: 'Chain', monster: 'Monster', power: 'Power' };
 const SIZE_WORD = { big: 'Big', giant: 'Giant', colossal: 'Colossal' };
 const wordOf = (state, f) => (f.kind === 'mutation' ? state.data.variants?.[f.id]?.name : f.kind === 'size' ? SIZE_WORD[f.id] : KIND_WORD[f.kind]) ?? f.id;
-const colourOf = (state, f) => ({ skill: '#0fa58a', chain: '#e2452c', monster: '#7d2fc0', size: '#1f8fd6', power: '#12977f' }[f.kind] ?? state.data.variants?.[f.id]?.accent ?? '#c98a12');
+const colourOf = (state, f) => ({ hold: '#0fa58a', skill: '#0fa58a', chain: '#e2452c', monster: '#7d2fc0', size: '#1f8fd6', power: '#12977f' }[f.kind] ?? state.data.variants?.[f.id]?.accent ?? '#c98a12');
 
 /** Does a catch of one deserve the big screen? Only when something multiplied it by 10 or more. */
 export const isSpecial = (haul) => haul.count > 1 || haul.show >= 3 || haul.factors.filter((f) => f.kind !== 'power').reduce((a, f) => a * f.mult, 1) >= 10;

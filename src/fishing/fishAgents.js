@@ -10,6 +10,7 @@ import { rollVariantOdds } from './variants.js';
 import { luckOf, rollSize, sizeScale } from './rarity.js';
 import { createBites } from './bites.js';
 import { DISPLAY_SCALE, sizeLook } from './balance.js';
+import { createObstacles } from './obstacles.js';
 import { BIG_LOOK, livesAt, monsterPoint, offshore } from './offshore.js';
 
 // Which shadow a fish casts when it has no silhouette of its own (silhouettes.js): by species, else by body.
@@ -24,9 +25,10 @@ let uidCounter = 0;
 
 // The shadow pool holds 160 fish. Ordinary fish stop at 110, hot spots at 130, the rest is for the chain: with a full
 // sea there was no hunter, and the choice to leave a fish out silently disappeared (found by QA, 24 Dec).
-const SEA_MAX = 110;
+const SEA_MAX = 64;   // a calm sea: you can follow one fish with your eyes
 
 export function createFishSystem({ state, island, water, splashes, events, under, shadows, lighting, audio }) {
+  const obstacles = createObstacles(island), deep = obstacles.depthAt;
   const fish = [];
   const habitats = island.layout.habitats;
   let lure = null;          // { x, z, perfect, t0 }
@@ -57,11 +59,11 @@ export function createFishSystem({ state, island, water, splashes, events, under
       const a = Math.random() * Math.PI * 2;
       const r = Math.sqrt(Math.random()) * area.r;
       const x = area.x + Math.cos(a) * r, z = area.z + Math.sin(a) * r;
-      if (island.waterDepthAt(x, z) >= Math.max(1.2, minDepth ?? hab.minDepth)) return { x, z, area };
+      if (deep(x, z) >= Math.max(1.2, minDepth ?? hab.minDepth)) return { x, z, area };
     }
     // Every try landed on land (a plot rose over this habitat): any water point in any habitat.
     for (const h of Object.values(habitats)) for (const area of h.areas) {
-      if (island.waterDepthAt(area.x, area.z) >= 1) return { x: area.x, z: area.z, area };
+      if (deep(area.x, area.z) >= 1) return { x: area.x, z: area.z, area };
     }
     const area = hab.areas[0];
     return { x: area.x, z: area.z, area };
@@ -73,14 +75,14 @@ export function createFishSystem({ state, island, water, splashes, events, under
     let best = null;
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      const d = island.waterDepthAt(x + Math.sin(a) * 2.5, z + Math.cos(a) * 2.5);
+      const d = deep(x + Math.sin(a) * 2.5, z + Math.cos(a) * 2.5);
       if (!best || d > best.d) best = { a, d };
     }
     return best.a;
   }
 
   function depthFor(f, x, z) {
-    const water = island.waterDepthAt(x, z);
+    const water = deep(x, z);
     const hab = f.behaviour.habitat;
     // Monsters cruise just under the surface so their huge shadows are seen from the shore.
     if (f.info.tier === 'monster') return Math.min(water - 0.5, 1.1 + Math.random() * 0.5);
@@ -102,7 +104,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
     // Monsters cruise just outside the ring they keep to, so you see them from the beach, far away.
     if (!at && info.tier === 'monster') {
       const a = Math.random() * Math.PI * 2;
-      for (let r = 16; r < 70; r += 3) { const x = viewer.x + Math.sin(a) * r, z = viewer.z + Math.cos(a) * r; if (offshore(island, x, z) >= out && island.waterDepthAt(x, z) >= 4) { p = { x, z, area: { x, z, r: 9 } }; break; } }
+      for (let r = 16; r < 70; r += 3) { const x = viewer.x + Math.sin(a) * r, z = viewer.z + Math.cos(a) * r; if (offshore(island, x, z) >= out && deep(x, z) >= 4) { p = { x, z, area: { x, z, r: 9 } }; break; } }
     }
     if (!at && out && offshore(island, p.x, p.z) < out) { const far = monsterPoint(island, p.x, p.z, false, out); if (!far) return null; p = { x: far.x, z: far.z, area: { x: far.x, z: far.z, r: 6 } }; }
     const swim = createSwimState(behaviour);
@@ -263,45 +265,39 @@ export function createFishSystem({ state, island, water, splashes, events, under
     }
   }
 
-  function steerTo(f, tx, tz, dt, turn) {
-    const desired = Math.atan2(tx - f.pos.x, tz - f.pos.z);
-    const d = wrapAngle(desired - f.heading);
-    const step = THREE.MathUtils.clamp(d, -turn * dt, turn * dt);
-    f.heading = wrapAngle(f.heading + step);
-    f.turnRate = step / Math.max(dt, 1e-4);
+  /** Turn like a body in water: the turn itself speeds up and slows down, so nothing twitches. */
+  function turnTo(f, a, dt, turn) {
+    const want = THREE.MathUtils.clamp(wrapAngle(a - f.heading) * 3, -turn, turn);
+    f.turnRate += (want - f.turnRate) * (1 - Math.exp(-7 * dt));
+    f.heading = wrapAngle(f.heading + f.turnRate * dt);
+  }
+  const steerTo = (f, tx, tz, dt, turn) => turnTo(f, Math.atan2(tx - f.pos.x, tz - f.pos.z), dt, turn);
+
+  /** Open water for this fish in direction a, up to d metres. */
+  function openWay(f, a, d, minD) {
+    for (let r = 0.6; r <= d; r += 0.7) if (deep(f.pos.x + Math.sin(a) * r, f.pos.z + Math.cos(a) * r) < minD) return false;
+    return true;
   }
 
   function advance(f, dt) {
-    const nx = f.pos.x + Math.sin(f.heading) * f.speed * dt;
-    const nz = f.pos.z + Math.cos(f.heading) * f.speed * dt;
-    // Never swim onto the beach or into the sandy shallows (Casper 9 Nov: fish sat inside the island's
-    // shallow edge): at least 0.9 m of water, more for big fish, measured at the nose.
-    // A fish going for the lure may come into shallower water to take it (else bait cast near the
-    // shore is never taken: Casper 9 Nov "fish can't catch the bait").
+    // Never onto the beach, into the sandy shallows or through a building. The bait may lie shallower.
     const minD = f === engaged ? 0.45 : Math.max(0.9 + f.length * 0.35, (habitats[f.behaviour.habitat]?.minDepth ?? 1) * 0.6);
-    const reach = f.length * 0.5;
-    const ahead = island.waterDepthAt(nx + Math.sin(f.heading) * reach, nz + Math.cos(f.heading) * reach);
-    if (!f.controlled && ahead < minD && f.state !== 'bite') {
-      // Casper 9 Nov: fish still got stuck in islands. Steering home could point straight through
-      // the land between (a home on the far side), leaving the fish nosed into the beach forever.
-      // Home only if the way there is open water; otherwise, and whenever it's already in the
-      // shallows, swim out toward the deepest water nearby and make that home.
-      const homeWet = island.waterDepthAt(f.home.x, f.home.z) >= minD && clearPath(f.pos.x, f.pos.z, f.home.x, f.home.z, minD * 0.8);
-      const here = island.waterDepthAt(f.pos.x, f.pos.z);
-      if (homeWet && here >= minD * 0.8) steerTo(f, f.home.x, f.home.z, dt, 6);
-      else {
-        // Its home is land now: find new water and make it home.
-        const a = deeperHeading(f.pos.x, f.pos.z);
-        f.heading = wrapAngle(f.heading + THREE.MathUtils.clamp(wrapAngle(a - f.heading), -6 * dt, 6 * dt));
-        f.pos.x += Math.sin(f.heading) * Math.max(1, f.speed) * dt;
-        f.pos.z += Math.cos(f.heading) * Math.max(1, f.speed) * dt;
-        if (island.waterDepthAt(f.pos.x, f.pos.z) >= minD + 0.5) f.home = { x: f.pos.x, z: f.pos.z, r: 4 };
-      }
+    const look = f.length * 0.5 + 0.5 + f.speed * 0.9;
+    if (f !== engaged && !f.avoid && !openWay(f, f.heading, look, minD)) {
+      // One decision, kept for a moment: the smallest turn with open water, always to the same side first.
+      f.turnSide ||= Math.random() < 0.5 ? -1 : 1;
+      let a = null;
+      for (let k = 1; k <= 9 && a === null; k++) for (const side of [f.turnSide, -f.turnSide]) { const t = f.heading + side * k * 0.35; if (openWay(f, t, look + 1.2, minD)) { a = t; f.turnSide = side; break; } }
+      if (a === null) a = deeperHeading(f.pos.x, f.pos.z);
+      f.avoid = { a, t: 1.1 };
       f.wander = null;
-      return;
+      if (deep(f.home.x, f.home.z) < minD) f.home = { x: f.pos.x + Math.sin(a) * 4, z: f.pos.z + Math.cos(a) * 4, r: 4 };
     }
-    f.pos.x = nx;
-    f.pos.z = nz;
+    // Going slower while the nose still points at the obstacle.
+    const free = f === engaged || openWay(f, f.heading, f.length * 0.5 + 0.7, minD * 0.8) ? 1 : 0.25;
+    f.ease = (f.ease ?? 1) + (free - (f.ease ?? 1)) * (1 - Math.exp(-5 * dt));
+    f.pos.x += Math.sin(f.heading) * f.speed * f.ease * dt;
+    f.pos.z += Math.cos(f.heading) * f.speed * f.ease * dt;
   }
 
   /** A big fish that drifts toward the island turns round and makes its home further out. */
@@ -323,7 +319,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
     const n = Math.min(24, Math.ceil(d / 1.5));
     for (let i = 1; i < n; i++) {
       const k = i / n;
-      if (island.waterDepthAt(ax + (bx - ax) * k, az + (bz - az) * k) < minD) return false;
+      if (deep(ax + (bx - ax) * k, az + (bz - az) * k) < minD) return false;
     }
     return true;
   }
@@ -345,14 +341,23 @@ export function createFishSystem({ state, island, water, splashes, events, under
   // --- behaviour per state -------------------------------------------------------------
   function updateWander(f, dt) {
     const cruise = f.behaviour.cruise || 0.8;
+    if (f.avoid) {
+      turnTo(f, f.avoid.a, dt, 2.6);
+      f.speed += (cruise * 0.8 - f.speed) * (1 - Math.exp(-3 * dt));
+      f.swim.set('idle');
+      if ((f.avoid.t -= dt) <= 0) f.avoid = null;
+      return;
+    }
     if (f.school && f.slot && f.school.leader !== f) {
       const L = f.school.leader;
       const c = Math.cos(L.heading), s = Math.sin(L.heading);
       const tx = L.pos.x + f.slot.x * c + f.slot.z * s;
       const tz = L.pos.z - f.slot.x * s + f.slot.z * c;
-      const dist = Math.hypot(tx - f.pos.x, tz - f.pos.z);
-      steerTo(f, tx, tz, dt, 5);
-      f.speed += ((L.speed + dist * 0.9) - f.speed) * (1 - Math.exp(-4 * dt));
+      // Side by side with the leader: same course, a little to the left or right to find its place.
+      const ex = tx - f.pos.x, ez = tz - f.pos.z, side = ex * c - ez * s, ahead = ex * s + ez * c;
+      if (Math.hypot(ex, ez) > 3) steerTo(f, tx, tz, dt, 3); else turnTo(f, L.heading + THREE.MathUtils.clamp(side * 0.7, -0.6, 0.6), dt, 2.6);
+      const want = THREE.MathUtils.clamp(L.speed * (L.ease ?? 1) + ahead * 0.7, 0.15, L.speed + 1.6);
+      f.speed += (want - f.speed) * (1 - Math.exp(-3 * dt));
       f.swim.set('idle');
       return;
     }
@@ -373,14 +378,14 @@ export function createFishSystem({ state, island, water, splashes, events, under
       f.wander = (f.info.tier === 'monster' || Math.random() < 0.8) && p.area !== f.home
         ? { x: f.home.x + rand(-1, 1) * f.home.r, z: f.home.z + rand(-1, 1) * f.home.r }
         : { x: p.x, z: p.z };
-      if (island.waterDepthAt(f.wander.x, f.wander.z) < 0.6) f.wander = { x: p.x, z: p.z };
+      if (deep(f.wander.x, f.wander.z) < 0.6) f.wander = { x: p.x, z: p.z };
       // Only aim for water it can swim to without crossing land; else a nearby point of open water.
       if (!clearPath(f.pos.x, f.pos.z, f.wander.x, f.wander.z, 0.9)) {
         let ok = null;
         for (let i = 0; i < 8 && !ok; i++) {
           const a = Math.random() * Math.PI * 2, r = rand(2, 6);
           const x = f.pos.x + Math.sin(a) * r, z = f.pos.z + Math.cos(a) * r;
-          if (island.waterDepthAt(x, z) >= 1.2 && clearPath(f.pos.x, f.pos.z, x, z, 0.9)) ok = { x, z };
+          if (deep(x, z) >= 1.2 && clearPath(f.pos.x, f.pos.z, x, z, 0.9)) ok = { x, z };
         }
         if (ok) f.wander = ok;
         else { const a = deeperHeading(f.pos.x, f.pos.z); f.wander = { x: f.pos.x + Math.sin(a) * 5, z: f.pos.z + Math.cos(a) * 5 }; }
@@ -390,19 +395,6 @@ export function createFishSystem({ state, island, water, splashes, events, under
     steerTo(f, f.wander.x, f.wander.z, dt, 1.6);
     f.speed += ((f.cruiseNow || cruise) - f.speed) * (1 - Math.exp(-2 * dt));
     f.swim.set('idle');
-
-    // Schools skip across the surface like thrown pebbles.
-    if (f.school && f.school.leader === f) {
-      f.school.skipTimer -= dt;
-      if (f.school.skipTimer <= 0) {
-        f.school.skipTimer = rand(7, 14);
-        f.school.members.forEach((m, i) => {
-          if (!m.controlled && !m.air && (m.state === 'wander')) {
-            m.air = { t: -i * 0.09, dur: 0.36, height: rand(0.25, 0.4), hops: randInt(2, 4), skip: true };
-          }
-        });
-      }
-    }
   }
 
   function updateAir(f, dt) {
@@ -428,7 +420,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
   }
 
   const bites = createBites({
-    state, events, island, water, splashes, lighting, list: () => fish, makeFish, setState, steerTo, clearPath,
+    state, events, island: obstacles.sea, water, splashes, lighting, list: () => fish, makeFish, setState, steerTo, clearPath,
     onNibble: (f) => { for (const fn of listeners.nibble) fn(f); },
   });
 
@@ -487,6 +479,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
 
   function update(dt, time) {
     worldTime = time;
+    obstacles.update(dt);
     populationTimer -= dt;
     if (authority && populationTimer <= 0) { populationTimer = 0.7; maintainPopulation(); }
 
@@ -506,7 +499,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
       } else if (f.remote) {
         // Fought by another player: their snapshots drive it (host side).
         followSnapshot(f, dt);
-      } else if (!f.controlled && !f.air && f !== engaged && island.waterDepthAt(f.pos.x, f.pos.z) < 0.6) {
+      } else if (!f.controlled && !f.air && f !== engaged && deep(f.pos.x, f.pos.z) < 0.6) {
         // Land rose right on top of it: it's gone, the population brings a new one in open water.
         // In the sandy shallows (or under land that rose): swim straight out; if it can't, it's gone.
         f.stranded = (f.stranded || 0) + dt;
@@ -514,15 +507,17 @@ export function createFishSystem({ state, island, water, splashes, events, under
         f.heading = wrapAngle(f.heading + THREE.MathUtils.clamp(wrapAngle(a - f.heading), -8 * dt, 8 * dt));
         f.pos.x += Math.sin(f.heading) * 2.5 * dt;
         f.pos.z += Math.cos(f.heading) * 2.5 * dt;
-        if (f.stranded > 2.5 || island.waterDepthAt(f.pos.x, f.pos.z) < 0.15) { removeFish(f); continue; }
+        if (f.stranded > 2.5 || deep(f.pos.x, f.pos.z) < 0.15) { removeFish(f); continue; }
       } else if (!f.controlled) {
         f.stranded = 0;
+        if (f === engaged) f.avoid = null;
         if (f.air) updateAir(f, dt);
         else if (f === engaged) { updateEngaged(f, dt); }
         else if (f.state === 'flee' || f.state === 'leave') {
           f.speed += (3.4 - f.speed) * (1 - Math.exp(-5 * dt));
           f.swim.set('run');
           f.depthTarget = Math.min(f.depthTarget + dt * 0.4, 1.6);
+          if (f.avoid) { turnTo(f, f.avoid.a, dt, 3.5); if ((f.avoid.t -= dt) <= 0) f.avoid = null; } else f.turnRate *= Math.exp(-4 * dt);
           if (f.timer <= 0) { setState(f, 'wander', rand(2, 4)); f.wander = null; }
         } else updateWander(f, dt);
         if (!f.air) f.airY = 0;
@@ -590,6 +585,9 @@ export function createFishSystem({ state, island, water, splashes, events, under
     get list() { return fish; },
     get authority() { return authority; },
     get hour() { return lighting.hour; },
+    /** The island as the fish know it (obstacles.js). */
+    get sea() { return obstacles.sea; },
+    obstacles,
     setAuthority(on) {
       authority = Boolean(on);
       if (!authority) { for (const f of [...fish]) if (!f.controlled) removeFish(f); }

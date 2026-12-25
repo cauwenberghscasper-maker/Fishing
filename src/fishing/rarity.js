@@ -71,6 +71,7 @@ export function worth(state, fish, chainMult) {
   if (last && fishInfo(state, last.fishId).tier === 'monster') factors.push({ kind: 'monster', id: last.fishId, mult: cfg.monsterMult });
   for (const f of fish) { const m = variantMult(state, f.variant); if (m > 1) factors.push({ kind: 'mutation', id: f.variant, mult: m }); }
   for (const f of fish) { const m = sizeMult(state, f.size); if (m > 1) factors.push({ kind: 'size', id: f.size, mult: m }); }
+  for (const f of fish) if (f.hold > 1) factors.push({ kind: 'hold', id: 'hold', mult: f.hold });      // the line held in the perfect zone
   for (const f of fish) if (f.skill > 1) factors.push({ kind: 'skill', id: 'skill', mult: f.skill });   // mini-games won with this fish on the line
   const thrill = factors.reduce((p, f) => p * f.mult, 1);
   const power = powerOf(state);

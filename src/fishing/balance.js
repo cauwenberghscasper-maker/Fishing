@@ -75,6 +75,8 @@ export function tuneFight(cfg, { level, info, gear }) {
     secs: row.secs / Math.pow(grip, cfg.gear.secs),
     calm: row.calm / rate,
     hot: row.hot / rate,
+    zone: row.zone || [0.56, 0.81],                               // the perfect stretch of the ring
+    hold: (row.hold || 3.5) * Math.pow(grip, cfg.gear.rate * 0.5),  // seconds from its start to its end while you pull
     snap: row.snap * Math.pow(grip, cfg.gear.snap),
     every: row.every,
     tell: row.tell,
@@ -117,6 +119,12 @@ export function pickHunter(state, { prey, link, used = [], hour = 12, out = 99, 
       fresh: !used.includes(id),
       weight: (food[id].weight ?? 1) * (tiers[info.tier] || 0) / (1 + Math.abs(ratio - ideal)),
     });
+  }
+  // No dead ends: before the last link, never a fish that nothing in this water is big enough to swallow.
+  if (link < cfg.links.length) {
+    const roster = rosterFor(state, state.world.islandId).map((id) => fishInfo(state, id)).filter((i) => i.behaviour && takesAt(i, out));
+    const alive = all.filter((c) => roster.some((i) => eats(food, i.id, c.id) && sizeFor(i.behaviour, c.length * 1.03) !== null));
+    if (alive.length) all.splice(0, all.length, ...alive);
   }
   // Relax one wish at a time: there is always something bigger until the sea runs out.
   const rules = [

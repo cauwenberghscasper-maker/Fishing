@@ -59,7 +59,7 @@ export function createSession(ctx) {
     const tune = tuneFight(cfg, { level: levelFor(cfg, fish.info.tier, 1), info: fish.info, gear: state.gear });
     if (first) tune.secs = Math.min(tune.secs, 2.8);
     fight = createFight({
-      fish, tune, island, water, splashes, playerPos: player.position, gear: state.gear || {}, safe: Boolean(first),
+      fish, tune, island: fishSystem.sea, water, splashes, playerPos: player.position, gear: state.gear || {}, safe: Boolean(first),
       castAngle: Math.atan2(lure.pos.x - player.position.x, lure.pos.z - player.position.z),
       hooks: {
         shake: (a) => feel.shake(a, 0.3),
@@ -71,7 +71,7 @@ export function createSession(ctx) {
     });
     if (first) fight.state.nextMove = 99;
     chain = createChain({
-      state, events, fishSystem, island, playerPos: player.position, fight, hooked: fish, roll, intro: first, seaOut: bait?.out ?? 99,
+      state, events, fishSystem, island: fishSystem.sea, playerPos: player.position, fight, hooked: fish, roll, intro: first, seaOut: bait?.out ?? 99,
       hooks: { canSave: () => debug.canSave ?? canReward('save_chain'), ripple: (x, z, st) => water.addRipple(x, z, st), choice: onChoice, choiceEnd: onChoiceEnd, lunge: onLunge, strike: onStrike, lost: onLost, saved: onSaved },
     });
     newLink(fish);
@@ -246,7 +246,7 @@ export function createSession(ctx) {
       if (!chain || chain.phase !== 'fight') return null;
       if (minigames?.busy) return null;
       const s = fight.state;
-      return s.tell?.hostile || s.tension > 0.86 || (s.move && (s.move.pull ?? 1) >= 1.2) ? 'letgo' : 'reel';
+      return s.tell?.hostile || s.tension > s.zone[1] + 0.05 || (s.move && (s.move.pull ?? 1) >= 1.2) ? 'letgo' : 'reel';
     },
     get yaw() { return tease.active ? Math.atan2(lure.pos.x - player.position.x, lure.pos.z - player.position.z) : fight?.state.angle ?? 0; },
     get tension() { return tease.active ? 1 : fight?.state.tension ?? 0; },

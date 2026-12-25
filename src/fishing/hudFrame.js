@@ -37,7 +37,8 @@ export function frameFor(ctx) {
   if (mv) frame.minigame = mv;
   if (!mv?.trick) {
     const s = fight.state, th = ctx.controls.thumb;
-    frame.ring = { x: th.x, y: th.y, held: th.held, tension: s.tension, danger: Math.min(1, s.overload / s.snapTime), go: session.cue === 'letgo' };
+    frame.ring = { x: th.x, y: th.y, held: th.held, tension: s.tension, danger: Math.min(1, s.overload / s.snapTime), zone: s.zone, perfect: s.inZone, mult: fight.holdMult, teach: !ctx.state.profile.howto?.perfect, go: session.cue === 'letgo' };
+    if (s.hold.in > 4) (ctx.state.profile.howto ||= {}).perfect = true;   // got the hang of it
     if (fish.visible) frame.strength = { x: Math.max(50, Math.min(ctx.hudRoot.clientWidth - 50, fish.x)), y: Math.max(92, fish.y - 52), k: s.stamina };
   }
   const pw = fight.power;

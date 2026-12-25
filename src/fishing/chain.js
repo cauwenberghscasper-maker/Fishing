@@ -41,7 +41,8 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
     e.odds = oddsOf([f.speciesChance, f.chance]);
     return e;
   }
-  const list = () => line.map(entryOf);
+  /** Held perfect the whole time: the haul doubles (fight.js holdMult). */
+  const list = () => line.map((l, i) => { const e = entryOf(l); if (i === 0 && fight.holdMult > 1) e.hold = fight.holdMult; return e; });
   /** A mini-game won with the newest fish on the line: multiplies the whole haul. */
   const addSkill = (m) => { const l = top(); l.skill = (l.skill || 1) * m; };
   const sum = () => worth(state, list(), mult());

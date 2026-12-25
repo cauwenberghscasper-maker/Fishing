@@ -131,3 +131,8 @@
 /* the button that matters is always on the screen */
 .drawer__actions { position: sticky; bottom: calc(-1 * (var(--safe-b) + 18px)); z-index: 2; padding: 8px 0 calc(var(--safe-b) + 12px); margin-bottom: calc(-1 * (var(--safe-b) + 18px)); background: linear-gradient(180deg, transparent, #3a2d22 14px); }
 @media (max-height: 500px) { .drawer__content { gap: 5px; } .drawer__head { grid-template-columns: 70px 1fr; } .drawer__pic { width: 70px; height: 56px; } .drawer__line { display: none; } }
+
+/* QA 25 Dec: smallest phones */
+@media (max-width: 359px) { .ktabs--l2 .ktab svg { display: none; } .ktabs--l2 .ktab__word { font-size: 0.8125rem; letter-spacing: -0.01em; } .tile__name { font-size: 0.75rem; letter-spacing: -0.02em; } }
+.drawer__close { --size: 42px; position: absolute; z-index: 2; right: 10px; top: 10px; }
+.drawer__title { padding-right: 34px; }

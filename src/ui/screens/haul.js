@@ -60,7 +60,8 @@ export function haulReveal(ctx, haul, { onClosed }) {
 
   function aim(i, instant = false) {
     const box = { width: stage.clientWidth, height: stage.clientHeight };
-    const c = line.camera(i, box);
+    const under = across() ? 0 : Math.max(0, title.offsetTop + title.offsetHeight - stage.offsetTop);   // the title's place stays free
+    const c = line.camera(i, { ...box, lead: Math.min(0.4, Math.max(0.16, (under + 12) / box.height)) });
     line.rig.style.transition = instant ? 'none' : '';
     line.rig.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.scale})`;
     line.rig.style.setProperty('--inv', String(1 / c.scale));
@@ -76,9 +77,11 @@ export function haulReveal(ctx, haul, { onClosed }) {
     // from the biggest up: inside the stage and clear of the tag below it on the same side
     for (const side of [1, -1]) {
       let floor = (across() ? box.width : box.height) - (across() ? 60 : 36);
-      for (const t of spots.filter((s) => s.side === side).reverse()) {
-        if (across()) { t.x = Math.max(60, Math.min(floor, t.x)); t.y = Math.max(40, Math.min(box.height - 34, t.y)); } else { t.y = Math.min(floor, t.y); t.x = Math.max(56, Math.min(box.width - 56, t.x)); floor = t.y - 74; }
+      const mine = spots.filter((s) => s.side === side);
+      for (const t of [...mine].reverse()) {
+        if (across()) { t.x = Math.max(60, Math.min(floor, t.x)); t.y = Math.max(58, Math.min(box.height - 34, t.y)); } else { t.y = Math.min(floor, t.y); t.x = Math.max(56, Math.min(box.width - 56, t.x)); floor = t.y - 74; }
       }
+      if (!across()) { let ceil = under + 44; for (const t of mine) { t.y = Math.max(ceil, t.y); ceil = t.y + 62; } }
     }
     for (const t of spots) { t.tag.style.left = `${(t.x - c.x) / c.scale}px`; t.tag.style.top = `${(t.y - c.y) / c.scale}px`; }
   }
@@ -160,6 +163,7 @@ export function haulReveal(ctx, haul, { onClosed }) {
     if (!isCalm()) sfx.rain(0.8 + haul.show * 0.4);
     if (haul.trophies) sfx.pop();
     buttons();
+    if (step >= 0) aim(step);   // the multipliers and buttons took their room: the line moves up into what is left
   }
 
   function buttons() {

@@ -108,7 +108,7 @@ export function Drawer(host) {
   function open(...content) {
     if (el && !el.classList.contains('is-leaving')) { fill(el.querySelector('.drawer__content'), ...content); return el; }
     if (el) el.remove();
-    const tray = h('div.drawer__tray', { role: 'dialog', 'aria-modal': 'false' }, h('span.drawer__handle', { 'aria-hidden': 'true' }), h('div.drawer__content', content));
+    const tray = h('div.drawer__tray', { role: 'dialog', 'aria-modal': 'false' }, h('span.drawer__handle', { 'aria-hidden': 'true' }), h('button.btn.btn--round.drawer__close', { type: 'button', 'aria-label': 'Close', on: { click: () => close() } }, ico('close')), h('div.drawer__content', content));
     el = h('div.drawer', { on: { click: (e) => { if (e.target === el) close(); } } }, tray);
     let y0 = null;
     tray.addEventListener('pointerdown', (e) => { if (e.target.closest('button, canvas, input')) return; y0 = e.clientY; tray.setPointerCapture(e.pointerId); });

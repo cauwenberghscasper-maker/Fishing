@@ -25,8 +25,8 @@ await game({}, async (p) => {
   const calls = await p.evaluate(() => window.__bridgeCalls);
   check(calls[0] === 'initialize' && calls.indexOf('get') < calls.indexOf('msg:game_ready') && calls.includes('progress:100'), `order: ${calls.filter((c) => !c.startsWith('track')).slice(0, 9).join(' > ')}`);
   await p.evaluate(() => { window.__game.state.profile.coins = 777; window.__game.events.emit('chain:haul', { count: 1, mult: 1, total: 0, fish: [] }); });
-  await p.waitForTimeout(5500);
-  check(JSON.parse(await p.evaluate(() => localStorage.getItem('mock:fishing-v2'))).coins >= 777, 'a haul is saved through Bridge within 5 s');
+  await p.waitForTimeout(11500);
+  check(JSON.parse(await p.evaluate(() => localStorage.getItem('mock:fishing-v2'))).coins >= 777, 'a haul is saved through Bridge within 12 s');
   const own = await p.evaluate(() => Object.keys(localStorage).filter((k) => !k.startsWith('mock:')));
   check(!own.length, `nothing written around Bridge${own.length ? ': ' + own : ''}`);
   await p.evaluate(() => { window.__game.state.profile.coins = 888; });

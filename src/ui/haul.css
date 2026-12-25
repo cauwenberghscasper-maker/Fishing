@@ -116,3 +116,9 @@
 .has-many .chip { padding: 3px 9px 5px; border-width: 2.5px; } .has-many .chip b { font-size: 1.3rem; } .has-many .chip span { font-size: 0.9375rem; } .has-many .haul__chips { gap: 7px 5px; }
 .is-calm .haul__stage, .is-calm .lost__title, .is-calm .haul__rays { animation: none !important; }
 .is-calm .chip.is-in { animation: fade-in 200ms; }
+
+/* QA 25 Dec: the ad button says so in words and still leaves room for "Fish on!" */
+.haul__actions .plate { min-width: 0; }
+.haul__actions .haul__double { flex: 0 0 44%; }
+.haul__actions .haul__double .plate__face { font-size: 1.25rem; padding-inline: 8px; gap: 6px; white-space: nowrap; }
+@media (max-width: 359px), (max-height: 500px) { .haul__actions .haul__double .plate__face { font-size: 1.05rem; gap: 4px; } }

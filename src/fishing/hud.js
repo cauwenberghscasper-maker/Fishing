@@ -55,7 +55,7 @@ export function createHud({ root, onChoose = () => {} }) {
   probe.onload = () => { artOk = true; labelEl.textContent = main.textContent.trim(); for (const src of Object.values(ART)) { const i = new Image(); i.src = src; } paintMain(); };
   probe.src = ART.cast;
   const labelEl = document.createElement('span');
-  labelEl.style.cssText = `position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);min-width:64px;padding:3px 12px 4px 18px;
+  labelEl.style.cssText = `position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);min-width:84px;text-align:center;box-sizing:border-box;padding:3px 14px 4px 18px;
     background:url(${ART.tag}) center/100% 100% no-repeat;color:#13262a;font:600 13px/1 var(--font-display, serif);
     letter-spacing:0.02em;white-space:nowrap;pointer-events:none;`;
   function paintMain() {

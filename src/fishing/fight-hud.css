@@ -14,12 +14,12 @@
 .fh__side .meter { width: 100%; min-width: 0; }
 
 /* the one word that matters, right above the thumb */
-.fh__cue { position: absolute; right: calc(12px + var(--safe-r, 0px)); bottom: calc(134px + var(--safe-b, 0px)); width: 128px; text-align: center; font: 400 27px/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 var(--c-sea-deep), 0 0 12px rgba(0, 0, 0, .7); white-space: nowrap; }
+.fh__cue { position: absolute; width: 128px; margin-left: -64px; text-align: center; font: 400 27px/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 var(--c-sea-deep), 0 0 12px rgba(0, 0, 0, .7); white-space: nowrap; }
 .fh__cue.is-go { padding: 7px 0 8px; border-radius: 10px; background: var(--c-danger); text-shadow: none; box-shadow: 0 0 0 2px var(--c-paper), 0 6px 14px rgba(0, 0, 0, .5); animation: fh-go 260ms ease-in-out infinite alternate; }
 @keyframes fh-go { to { transform: scale(1.09); } }
 
 /* the chain counter: every fish so far, each biting the next, and what it is all worth */
-.fh__chain { position: absolute; left: calc(12px + var(--safe-l, 0px)); bottom: calc(188px + var(--safe-b, 0px)); display: flex; align-items: center; gap: 8px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+.fh__chain { position: absolute; left: calc(12px + var(--safe-l, 0px)); bottom: calc(16px + var(--safe-b, 0px)); display: flex; align-items: center; gap: 8px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
 .fh__row { display: flex; flex-direction: row-reverse; align-items: center; }
 .fh__fish { position: relative; height: calc(20px + var(--i) * 5px); width: calc(34px + var(--i) * 9px); margin-left: calc(-5px - var(--i) * 1px); background: center / contain no-repeat; filter: brightness(1.12); }
 .fh__fish.is-new { animation: fh-bite 420ms cubic-bezier(.2, 1.6, .4, 1); }
@@ -86,8 +86,6 @@
 @media (max-height: 480px) {
   .fh__dial { width: 96px; height: 96px; }
   .fh__needle { width: 70px; height: 70px; margin: -35px 0 0 -35px; }
-  .fh__chain { bottom: calc(122px + var(--safe-b, 0px)); }
-  .fh__cue { bottom: calc(132px + var(--safe-b, 0px)); }
   .fh__slam { top: 12%; }
   .fh__opt { height: 96px; }
   .fh__big { font-size: 30px; }
@@ -95,3 +93,6 @@
 }
 .is-calm .fh__lurker, .is-calm .fh__dial.is-red, .is-calm .fh__cue.is-go, .is-calm .fh__choice.is-nudge .fh__opt--leave { animation: none; }
 @media (prefers-reduced-motion: reduce) { .fh__lurker, .fh__dial.is-red, .fh__cue.is-go { animation: none; } }
+
+/* Casper 25 Dec: no dial, no bar. The ring round the thumb and the bar over the fish say it (tricksDraw.js); this stays for screen readers and tests */
+.fh__gauges { opacity: 0; width: 1px; height: 1px; overflow: hidden; }

@@ -23,6 +23,7 @@ if (!step('build', 'npx', ['vite', 'build', '--logLevel', 'warn'])) process.exit
 node('rules', 'known-mistakes.mjs');
 node('size', 'check-budget.mjs');
 node('portal', 'portal-unit.mjs');
+node('tricks', 'tricks-unit.mjs');
 page('start', 'smoke.mjs');
 if (ship) {
   step('test-build', 'npx', ['vite', 'build', '--mode', 'test', '--logLevel', 'warn']);

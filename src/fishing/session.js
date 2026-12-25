@@ -97,21 +97,14 @@ export function createSession(ctx) {
   /** The first fish are only for learning to reel: hardly any special moves, no mini-games but a monster's. */
   const isNew = () => (state.profile?.stats?.caught || 0) < 7;
 
-  /** Everything that starts fresh with each fish that joins the line. */
-  function newLink(fish) {
-    const tune = fight.tune;
-    if (isNew()) tune.special *= 0.35;
-    view.lineup.add(fish.info.model || fish.id, state.data?.variantsLook?.[fish.variant]);
-    mastery = createMastery({ state, fight, hooks: { grade: (g) => { if (g.id === 'perfect') { sfx('perfect'); feel.buzz('good'); } } } });
-    // Special fish always bring a mini-game (two when they are really special), plain ones now and then.
-    const rank = TIER_RANK[fish.info.tier] ?? 0, odd = (fish.variant && fish.variant !== 'basic') || (fish.size && fish.size !== 'normal');
-    const games = first || (isNew() && fish.info.tier !== 'monster' && rank < 3) ? 0 : fish.info.tier === 'monster' || rank >= 3 || (odd && rank >= 2) ? 2 : odd || rank >= 2 || (!isNew() && Math.random() < tune.extras) ? 1 : 0;
-    minigames = games ? createMinigames({
-      state, fight, behaviour: fish.behaviour, count: games, soon: [1.4, 2],
+  /** The tricks of this kind of fish (minigames.js), and what winning one does to the haul. */
+  function makeTricks(fishId, more = {}) {
+    return createMinigames({
+      state, fight, fishId, ease: isNew() ? 1.35 : 1, count: isNew() ? 1 : 9, ...more, size: () => ({ W: ctx.hudRoot.clientWidth, H: ctx.hudRoot.clientHeight }),
       hooks: {
-        snag: () => feel.buzz('warn'), pump: () => feel.buzz('warn'), hold: () => feel.buzz('warn'),
-        arrow: (ok) => { if (ok) sfx('tick'); feel.buzz(ok ? 'tick' : 'warn'); },
-        snagEnd: (ok, perfect) => {
+        start: () => { feel.buzz('warn'); sfx('tick'); ctx.controls.fresh(); },
+        hit: (ok) => { if (ok) sfx('tick'); feel.buzz(ok ? 'tick' : 'warn'); },
+        end: (ok, perfect) => {
           feel.shake(ok ? 0.12 : 0.3, 0.3);
           if (!ok) return;
           mastery?.countered();
@@ -122,7 +115,20 @@ export function createSession(ctx) {
           events.emit('fight:skill', { mult, perfect: Boolean(perfect) });
         },
       },
-    }) : null;
+    });
+  }
+
+  /** Everything that starts fresh with each fish that joins the line. */
+  function newLink(fish) {
+    const tune = fight.tune;
+    if (isNew()) tune.special *= 0.35;
+    view.lineup.add(fish.info.model || fish.id, state.data?.variantsLook?.[fish.variant]);
+    mastery = createMastery({ state, fight, hooks: { grade: (g) => { if (g.id === 'perfect') { sfx('perfect'); feel.buzz('good'); } } } });
+    // Every kind of fish has its own trick (data/tricks.json). A new kind always shows it, a common one you
+    // know not every time. The first chain is only for learning to reel, the next ones are more forgiving.
+    const known = (state.profile?.fishdex?.[fish.id]?.count ?? state.profile?.fishdex?.[fish.id]?.caught ?? 0) > 1;
+    const plays = !first && (!known || fish.info.tier !== 'common' || Math.random() < (state.data?.tricks?.commonChance ?? 0.65));
+    minigames = plays ? makeTricks(fish.id) : null;
     // An elemental fish only uses its power once the chain is under way, or if it is a big one.
     fight.setPower(tune.level >= 2 || fish.info.tier !== 'common' ? makePower(fish) : null);
   }
@@ -197,9 +203,9 @@ export function createSession(ctx) {
     const phase = chain.phase;
     if (phase === 'fight' && !held) {
       mastery.update(dt, inp);
-      minigames?.update(dt, { gestures: inp.gestures, tap: inp.tap, steer: inp.steer });
+      minigames?.update(dt, { downs: inp.downs, swipes: inp.swipes, origin: inp.origin, point: inp.point, held: inp.reeling, steer: inp.steer });
       if (minigames?.pending) fight.state.stamina = Math.max(0.08, fight.state.stamina);
-      const status = fight.update(dt, { ...inp, busy: Boolean(minigames?.busy) });
+      const status = fight.update(dt, { ...inp, reeling: inp.reeling && !minigames?.busy, busy: Boolean(minigames?.busy) });
       if (status === 'beaten') chain.beaten(); else if (status === 'snap') chain.snapped();
     } else if (phase !== 'lost' && !held) fight.rest(dt);
     const done = chain.update(held ? 0 : dt, realDt, held);
@@ -226,11 +232,14 @@ export function createSession(ctx) {
     get chain() { return chain; },
     get minigames() { return minigames; },
     get mastery() { return mastery; },
+    /** Tests: play trick number i of this fish now. */
+    playTrick(fishId, i = 0) { if (!fight) return false; minigames = makeTricks(fishId, { count: 9 }); const p = state.data.tricks.fish[fishId].play[i]; return minigames.force(p[0], p[1]); },
     get bowWindow() { return Boolean(fight?.state.bowWindow); },
     get hookedFish() { return chain?.line[0].fish ?? tease.fish; },
     /** What the reel button should say: null while there is nothing to reel. */
     get cue() {
       if (!chain || chain.phase !== 'fight') return null;
+      if (minigames?.busy) return null;
       const s = fight.state;
       return s.tell?.hostile || s.tension > 0.86 || (s.move && (s.move.pull ?? 1) >= 1.2) ? 'letgo' : 'reel';
     },

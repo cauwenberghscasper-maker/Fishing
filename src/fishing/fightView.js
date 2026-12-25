@@ -39,10 +39,10 @@ export function createFightView(ctx) {
 
   function hints(chain, fight, inp, firstTime, cue) {
     const s = fight.state, H = hud.fight, c = chain.choice;
-    H.setCue(cue === 'letgo' ? 'letgo' : cue === 'reel' && !inp.reeling && (firstTime || s.idle > 1.2) ? 'reel' : null);
+    H.setCue(cue === 'letgo' ? 'letgo' : cue === 'reel' && !inp.reeling && (firstTime || s.idle > 1.2) ? 'reel' : null, ctx.controls.thumb);
     // One moving hand at a time: hold to reel, then leave it out.
     if (c?.nudge) H.setHand(H.leaveCentre());
-    else if (firstTime && chain.phase === 'fight' && chain.count === 1 && !inp.reeling && !ctx.modal) { const b = hud.buttonCentre(); H.setHand({ x: b.x, y: b.y, hold: true }); } else H.setHand(null);
+    else if (firstTime && chain.phase === 'fight' && chain.count === 1 && !inp.reeling && !ctx.modal) { const b = ctx.controls.thumb; H.setHand({ x: b.x, y: b.y, hold: true }); } else H.setHand(null);
   }
 
   return {

@@ -29,7 +29,7 @@ const look = () => page.evaluate(() => {
   const hint = document.querySelector('.hint:not([hidden])'), go = [...document.querySelectorAll('.haul__go, .lost__leave, .haul__leave')].filter(vis)[0];
   return {
     mode: world.mode, t: window.__rec.t, log: window.__rec.log.length,
-    main: vis(main) ? { at: spot(main), label: main.getAttribute('aria-label') || main.innerText.trim(), ...free(main) } : null,
+    main: (() => { const x = innerWidth * 0.5, y = innerHeight * 0.76, t = document.elementFromPoint(x, y); return { at: [x, y], label: 'the water', ok: t?.id === 'game', by: t ? `${t.tagName}.${t.className}`.slice(0, 70) : 'nothing' }; })(),   // no button: tap the water, hold anywhere
     choice: vis(leave) ? { leave: spot(leave), haul: spot(haul) } : null,
     tension: dial ? Number(dial.getAttribute('aria-valuenow')) / 100 : world.self?.tension ?? null,
     letGo: /let go/i.test(document.querySelector('.fh__cue:not([hidden])')?.textContent || ''),
@@ -103,7 +103,7 @@ const rows = [
   row('first haul', first(['chain:haul']), 45),
   row('first upgrade bought', buyAt, 60),
   row('monster seen', first(['monster:tease'], ['monster:seen'], ['chain:strike', (d) => d.monster]), 90),
-  [!seen.castCovered.size, 'nothing covers the cast button', [...seen.castCovered].join(' | ')],
+  [!seen.castCovered.size, 'nothing covers the water', [...seen.castCovered].join(' | ')],
   [!seen.walls.size, 'no wall of text (over 14 words)', [...seen.walls].slice(0, 3).join(' | ')],
   [!seen.modalsBeforeCast.size, 'no menu before the first cast', [...seen.modalsBeforeCast].join(' | ')],
 ];

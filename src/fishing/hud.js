@@ -1,7 +1,6 @@
 // #hud-fishing: the main button, the toast, the overlay canvas (hudDraw.js) and the fight HUD
 // (fightHud.js). Only the theme's names are used for styling (.btn, .toast, --font-*, --c-*).
 import { createOverlay } from './hudDraw.js';
-import { deviceType } from '../portal/index.js';
 import { createFightHud } from './fightHud.js';
 
 function cssVar(name, fallback) {
@@ -20,7 +19,7 @@ export function createHud({ root, onChoose = () => {} }) {
   `;
   const main = root.querySelector('[data-role="main"]');
   const toastEl = root.querySelector('[data-role="toast"]');
-  if (deviceType() === 'desktop') main.style.visibility = 'hidden';   // Playgama 1.5.4: a PC clicks the water, no touch button; it keeps its place for the hints
+  main.style.visibility = 'hidden';   // Casper 25 Dec: no button, tap the water and hold anywhere. It stays for the screen reader's name and its place
   let toastTimer = 0;
   let theme = {};
 

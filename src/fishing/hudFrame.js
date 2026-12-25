@@ -34,7 +34,12 @@ export function frameFor(ctx) {
   const fish = screenOf(V.set(fp.x, 0, fp.z));
   frame.fight = { fish, lateral: fight.lateral, bowWindow: fight.state.bowWindow, good: fight.state.good, arrow: fight.state.count > 1 };
   const mv = session.minigames?.view;
-  if (mv) frame.minigame = { ...mv, fish };
+  if (mv) frame.minigame = mv;
+  if (!mv?.trick) {
+    const s = fight.state, th = ctx.controls.thumb;
+    frame.ring = { x: th.x, y: th.y, held: th.held, tension: s.tension, danger: Math.min(1, s.overload / s.snapTime), go: session.cue === 'letgo' };
+    if (fish.visible) frame.strength = { x: Math.max(50, Math.min(ctx.hudRoot.clientWidth - 50, fish.x)), y: Math.max(92, fish.y - 52), k: s.stamina };
+  }
   const pw = fight.power;
   if (pw && pw.phase !== 'cooldown') {
     const d = pw.detail || {};

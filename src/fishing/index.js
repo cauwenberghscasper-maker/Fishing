@@ -40,7 +40,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
   const treasure = createTreasure({ under, surface, island, water, splashes, events, audio });
   events.on('treasure:closed', () => treasure.close());
 
-  let mode = 'explore';
+  let mode = 'explore', quiet = 0;
   let modal = false;
   let paused = false;
   let after = null;        // the haul is out: { t, opened, closed } waiting for the UI's reveal
@@ -270,7 +270,9 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
       lure.model.position.copy(lure.pos);
     }
     // The very first hint: a hand taps the water, up the screen from the fisher.
-    if (mode === 'explore' && intro.wantsCast && !modal) {
+    // Later too, when somebody who has not caught much yet stands still: there is no cast button to point at.
+    quiet = mode === 'explore' && !modal && !input.joystick.active && !document.querySelector('.hint:not([hidden])') ? quiet + realDt : 0;
+    if (mode === 'explore' && !modal && (intro.wantsCast || (quiet > 6 && (state.profile?.stats?.caught ?? 0) < 15))) {
       const s = cast.goodSpot();
       if (s) { const p = screenOf(new THREE.Vector3(s.x, 0, s.z)); hud.fight.setHand({ x: p.x, y: Math.max(hudRoot.clientHeight * 0.2, p.y) }); }
     } else if (mode !== 'fight') hud.fight.setHand(null);

@@ -11,7 +11,7 @@
     ],
     "_links": "mult = what the whole catch is multiplied by. secs = seconds of good reeling to beat it. calm / hot = tension per second while you reel through quiet water / through a run. snap = seconds of reeling in the red before the line goes (letting go always saves it). every = seconds between runs. tell = warning before a run. special = share of runs that are the species' own move. extras = chance of a pump/hold/snag minigame or a surge.",
     "monsterMult": 10,
-    "skill": {"good": 1.5, "perfect": 2},
+    "skill": {"good": 1.25, "perfect": 1.5},
     "_skill": "Winning a mini-game with a fish on the line multiplies the whole haul: once per mini-game, clean or perfect.",
     "sizes": {
       "normal": {"scale": 1, "mult": 1},

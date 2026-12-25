@@ -7,6 +7,7 @@ const FILES = {
   items: 'data/items.json',
   economy: 'data/economy.json',
   fishBehaviour: 'data/fish-behaviour.json',
+  tricks: 'data/tricks.json',                // what every fish does on the line (src/fishing/minigames.js)
   variants: 'data/variants.json',            // Agent B
   art: 'data/art.json',                      // Agent F's 2D art registry (B wires it into the UI)
   fishAssets: 'assets/fish/manifest.json',   // Agent C

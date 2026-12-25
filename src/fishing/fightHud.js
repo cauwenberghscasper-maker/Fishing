@@ -63,7 +63,8 @@ export function createFightHud({ root, onChoose }) {
       setWidth(stamina, st);
     },
     /** 'letgo' | 'reel' (only until the player has the hang of it) | null */
-    setCue(c) {
+    setCue(c, at) {
+      if (at) { cueEl.style.left = `${Math.round(at.x)}px`; cueEl.style.top = `${Math.round(at.y - 112)}px`; }
       if (cueEl.dataset.cue === String(c)) return;
       cueEl.dataset.cue = String(c);
       cueEl.hidden = !c;

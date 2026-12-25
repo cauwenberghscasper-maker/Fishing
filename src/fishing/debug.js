@@ -19,6 +19,7 @@ export function installDebug(api, ctx) {
     /** The old "send a hunter": beats the fish and leaves it out. */
     debugPredator() { session.beat(); return session.choose(true); },
     debugSurge() { return false; },
+    debugTrick(fishId, i) { return session.playTrick(fishId, i); },
     debugSnag(kind) { return session.minigames?.force(kind) ?? false; },
     get minigameView() { return session.minigames?.view ?? null; },
     get surgeView() { return null; },
@@ -42,6 +43,7 @@ export function installDebug(api, ctx) {
     choose: (leave) => session.choose(Boolean(leave)),
     /** The fish on the line is beaten now: opens the choice. */
     beat: () => session.beat(),
+    finishTrick: (r) => session.minigames?.finish(r) ?? false,
     /** The line snaps now. canSave: true/false overrides whether an ad is on offer. */
     snap: (canSave) => { if (canSave !== undefined) session.debug.canSave = canSave; return session.snap(); },
     /** Pretend a rewarded ad is (not) available: true, false, or null for the real answer. */

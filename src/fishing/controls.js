@@ -1,4 +1,4 @@
-// One thumb. Tap the water: cast there. Drag from the fisher or the cast button: aim. Hold anywhere in a
+// One thumb. Tap the water: cast there. Drag from the fisher: aim. Hold anywhere in a
 // fight: reel, lean sideways to steer. The choice has its own two buttons (fightHud.js).
 // PC: the mouse does the same. Space casts and reels, A/D or the arrows steer, E leaves it out,
 // Space or Enter hauls in.
@@ -9,7 +9,9 @@ export function createControls(ctx, { cast, session }) {
   let pointer = null;     // { id, x0, y0, canvas } the pointer that owns the main action
   let swipe = null;
   let keySteer = 0, thumbSteer = 0, keyReel = false, thumbReel = false;
-  const out = { reeling: false, steer: 0, bowTap: false, pressEdge: false, tap: false, taps: [], swipes: [], gestures: [] };
+  let touchId = 0, origin = null, point = null;                      // where this touch began, and where it is now
+  const thumb = { x: 0, y: 0, held: false, set: false };              // the ring is drawn here (hudFrame.js)
+  const out = { downs: [], reeling: false, steer: 0, bowTap: false, pressEdge: false, tap: false, taps: [], swipes: [], gestures: [] };
 
   const placing = () => state.world.mode === 'build';
   function press(x, y) {
@@ -52,9 +54,9 @@ export function createControls(ctx, { cast, session }) {
   gameEl?.addEventListener('pointerdown', (e) => {
     if (ctx.modal || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (ctx.mode === 'explore' && !pointer && !placing()) {
-      // Casting comes before walking: a press on the fisher, or near the cast button, starts a cast.
-      const p = rel(e), c = hud.buttonCentre(), f = ctx.fisherOnScreen();
-      if (Math.hypot(p.x - f.x, p.y - f.y) < 60 || Math.hypot(p.x - c.x, p.y - c.y) < c.r * 1.7) {
+      // Casting comes before walking: a press on the fisher starts a cast.
+      const p = rel(e), f = ctx.fisherOnScreen();
+      if (Math.hypot(p.x - f.x, p.y - f.y) < 60) {
         input.steal?.(e.pointerId);
         pointer = { id: e.pointerId, x0: e.clientX, y0: e.clientY, canvas: true };
         press(e.clientX, e.clientY);
@@ -66,19 +68,22 @@ export function createControls(ctx, { cast, session }) {
     if (ctx.mode !== 'fight') return;
     const p = rel(e);
     swipe = { id: e.pointerId, x: p.x, y: p.y, x0: p.x, y0: p.y };
+    origin = { ...p, id: ++touchId }; point = p; out.downs.push(p);
+    Object.assign(thumb, p, { set: true });
     if (!pointer) { pointer = { id: e.pointerId, x0: e.clientX, y0: e.clientY, canvas: true }; thumbReel = true; press(e.clientX, e.clientY); } else edge();
   });
   window.addEventListener('pointermove', (e) => {
     if (pointer?.canvas && e.pointerId === pointer.id) { input.steal?.(e.pointerId); move(e.clientX, e.clientY); }
     if (!swipe || e.pointerId !== swipe.id || ctx.mode !== 'fight') return;
     const p = rel(e);
+    point = p;
     if (Math.hypot(p.x - swipe.x, p.y - swipe.y) > 8) { out.swipes.push({ x0: swipe.x, y0: swipe.y, x1: p.x, y1: p.y }); swipe.x = p.x; swipe.y = p.y; }
   });
   const end = (e) => {
     if (swipe && e.pointerId === swipe.id) {
       const p = rel(e), dx = p.x - swipe.x0, dy = p.y - swipe.y0, d = Math.hypot(dx, dy);
       if (ctx.mode === 'fight') { if (d < 14) out.taps.push(p); else if (d >= 40) out.gestures.push({ dx, dy }); }
-      swipe = null;
+      swipe = origin = point = null;
     }
     if (pointer?.canvas && e.pointerId === pointer.id) { input.steal?.(e.pointerId); up(e); }
   };
@@ -111,14 +116,23 @@ export function createControls(ctx, { cast, session }) {
   return {
     /** What the player does this frame (one-shot flags are cleared). */
     read() {
-      const now = { ...out, reeling: thumbReel || keyReel || debug.reel, steer: keySteer || thumbSteer || debug.steer, taps: out.taps.splice(0), swipes: out.swipes.splice(0), gestures: out.gestures.splice(0) };
+      const now = { ...out, reeling: thumbReel || keyReel || debug.reel, steer: keySteer || thumbSteer || debug.steer, origin, point, downs: out.downs.splice(0), taps: out.taps.splice(0), swipes: out.swipes.splice(0), gestures: out.gestures.splice(0) };
       out.bowTap = out.pressEdge = out.tap = false;
       return now;
     },
     /** A menu opened: let go of everything. */
-    drop() { pointer = null; swipe = null; thumbReel = keyReel = false; thumbSteer = keySteer = 0; hud.setMainPressed(false); },
+    drop() { pointer = null; swipe = origin = point = null; thumbReel = keyReel = false; thumbSteer = keySteer = 0; hud.setMainPressed(false); },
     /** A new fight starts with the thumb where it is: a held press keeps reeling. */
     adopt() { if (pointer) { thumbReel = true; } },
+    /** A mini-game begins: what the finger did before does not count. */
+    fresh() { out.downs.length = out.swipes.length = 0; if (point) { origin = { ...point, id: ++touchId }; if (pointer) pointer.x0 = point.x; } },
+    /** Where the thumb is, or was: the middle of the lower half before the first touch. */
+    get thumb() {
+      thumb.held = thumbReel || keyReel || debug.reel;
+      const W = hudRoot.clientWidth, H = hudRoot.clientHeight, m = 74;
+      if (!thumb.set) return { x: W / 2, y: H * 0.72, held: thumb.held };
+      return { x: Math.max(m, Math.min(W - m, thumb.x)), y: Math.max(130, Math.min(H - m, thumb.y)), held: thumb.held };
+    },
     get steer() { return keySteer || thumbSteer || debug.steer; },
     debug: { set(on, steer = 0) { debug.reel = Boolean(on); debug.steer = steer; } },
   };

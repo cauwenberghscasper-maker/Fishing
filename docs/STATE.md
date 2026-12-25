@@ -1,5 +1,15 @@
 # State, 25 Dec 2026, evening
 
+**0.4.1** uploaded, not public. Playgama archive cmy393wif1j85id0hhwvn33hi (build check passed), Wavedash private build mn76jkba8mchs0zj3kbrj72t7h8mskdn. All after Casper played 0.4.0:
+- Throwing: press the water, slide, let go (`cast.beginAim(x, y, g)`). A tap throws there too.
+- Tricks sit in a small panel (`minigames.js` panelOf) and come less often: `chance` per tier in `tricks.json`.
+- Money: chain x2/4/10/30, monster x5, trophy +0.25, higher prices. Simulation: rods at 0.5/2.6/7.2/12.3/18.3 min, first New Tide 22 min.
+- "Too strong! You need a better rod": `economy.rodNeeded` (5 hauls with rod 2 or later), `ui/screens/rod-card.js`.
+- Picture: 1.75x on phones (was 1.3) with FXAA. No MSAA: it does not fit the two-pass water. Real phone speed not measured.
+- Fish pictures load early and are tried again. The missing fifth fish was never reproduced; this is the likely cause, not a proven one.
+
+## Before: 0.4.0
+
 **0.4.0** uploaded, not public. Playgama archive cmy35eqvb0lz7hh0hq1ogysko, Wavedash private build mn7a7tev05pmdgkr4r2sk0dw3s8mr11p.
 - No reel button: hold anywhere, a ring round the thumb shows the tension (`controls.js` thumb, `tricksDraw.js` ring). Strength bar over the fish.
 - Every kind of fish has its own trick: `public/data/tricks.json` (which), `tricks.js` (13 games), `minigames.js` (when, win, lose), `tricksDraw.js` (looks). Test: `tools/tricks-unit.mjs`, pictures: `tools/tricks-look.mjs`. Winning pays x1.25 / x1.5 (was 1.5 / 2, but they come more often now).
@@ -13,7 +23,6 @@ Five testers (first play, screens, money, site rules, speed) on 25 Dec; their ma
 
 ## Open, found by the testers
 - A fully built island: 479 draw calls (budget 150). `src/world/batcher.js`: one `anim_` node keeps a whole building unmerged.
-- Coins explode on haul 2 (about 200K after 100 s); four rods at once. First New Tide still comes at about 14 min in the simulation.
 - 2 MB of audio starts at the first tap; `fight-high` could wait. Ready in 16 s on slow 4G.
 - WebGL context loss: empty sea until it comes back. A failed save is silent. Turning the clock repeats daily rewards.
 - Leak test was only 11 hauls long: repeat with 30.

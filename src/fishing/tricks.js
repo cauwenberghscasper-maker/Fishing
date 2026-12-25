@@ -152,13 +152,13 @@ const KINDS = {
   /** Keep the marker in the middle by leaning the thumb. */
   steer(p, S, ease) {
     const v = { verb: 'Steer!', m: 0, zone: 0.32 * ease, k: 0, x: S.x, y: S.y, w: S.w };
-    let d = (Math.random() < 0.5 ? -1 : 1) * 1.05, t = 0, out = false;
+    let d = (Math.random() < 0.5 ? -1 : 1) * 1.05, t = 0, out = false, steered = false;
     return { v, update(dt, inp, hit) {
-      t += dt;
+      t += dt; steered ||= Math.abs(inp.steer) > 0.05; // luck alone does not land it
       if (Math.random() < dt * 0.8) d = -d * rand(0.85, 1.2);
       d = clamp(d, -1.4, 1.4);
       v.m = clamp(v.m + (d / ease + inp.steer * 2.6) * dt, -1.05, 1.05);
-      if (Math.abs(v.m) <= v.zone) v.k = Math.min(1, v.k + dt / p.time); else if (v.k > 0.08) out = true;
+      if (steered && Math.abs(v.m) <= v.zone) v.k = Math.min(1, v.k + dt / p.time); else if (v.k > 0.08) out = true;
       if (v.k >= 1) return out ? 'ok' : 'perfect';
       if (t > p.time * 3.2) { hit(false); return 'fail'; }
       return null;

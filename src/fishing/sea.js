@@ -6,6 +6,7 @@
 //   giant   — one big rare fish cruising with a heavy wake
 // Every hot spot is real fish in real water (fishAgents spawnAt); the HUD points to it from the
 // screen edge. Tuning in public/data/sea.json. Host/solo only (fish authority).
+import { MONSTER_SEA, offshore } from './offshore.js';
 import { fishInfo, rosterFor, TIER_RANK, timeAllows } from './fishData.js';
 import { islandElement, variantTable } from './variants.js';
 
@@ -41,7 +42,7 @@ export function createSea({ state, events, fishSystem, island, water, splashes, 
 
   // A point within reach: walk out from the island centre along a bearing to the last shore, then
   // out past it by up to ~85% of the rod's cast distance.
-  function placeSpot(minDepth) {
+  function placeSpot(minDepth, minOut = 0) {
     const reach = Math.max(12, state.gear?.castDistance || 14);
     for (let tries = 0; tries < 24; tries++) {
       const a = Math.random() * Math.PI * 2;
@@ -50,7 +51,7 @@ export function createSea({ state, events, fishSystem, island, water, splashes, 
       for (let r = 0; r < 80; r += 1) if (island.waterDepthAt(sx * r, sz * r) < 0.5) shore = r;
       const r = shore + rand(cfg.reach.beyondShore[0], Math.max(cfg.reach.beyondShore[0] + 2, reach * cfg.reach.beyondShore[1]));
       const x = sx * r, z = sz * r;
-      if (island.waterDepthAt(x, z) < minDepth) continue;
+      if (island.waterDepthAt(x, z) < minDepth || (minOut && offshore(island, x, z) < minOut)) continue;
       if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 14)) continue;
       return { x, z };
     }
@@ -73,8 +74,8 @@ export function createSea({ state, events, fishSystem, island, water, splashes, 
 
   function open(kindId) {
     const k = cfg.kinds[kindId];
-    const at = placeSpot(k.minDepth || 3);
-    if (!at) return null;
+    const at = placeSpot(k.minDepth || 3, kindId === 'giant' ? MONSTER_SEA : 0);
+    if (!at) return kindId === 'giant' ? open('frenzy') : null;   // no water that far within this rod's reach yet
     const s = { id: ++uid, kind: kindId, label: k.label, color: k.color, x: at.x, z: at.z, t: 0, dur: rand(k.dur[0], k.dur[1]), fish: [], fx: 0 };
     const tag = (f) => { if (f) { f.hotspot = s.id; s.fish.push(f); } return f; };
     if (kindId === 'frenzy') {

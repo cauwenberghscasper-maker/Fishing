@@ -71,7 +71,7 @@ export function createSession(ctx) {
     });
     if (first) fight.state.nextMove = 99;
     chain = createChain({
-      state, events, fishSystem, island, playerPos: player.position, fight, hooked: fish, roll, intro: first,
+      state, events, fishSystem, island, playerPos: player.position, fight, hooked: fish, roll, intro: first, seaOut: bait?.out ?? 99,
       hooks: { canSave: () => debug.canSave ?? canReward('save_chain'), ripple: (x, z, st) => water.addRipple(x, z, st), choice: onChoice, choiceEnd: onChoiceEnd, lunge: onLunge, strike: onStrike, lost: onLost, saved: onSaved },
     });
     newLink(fish);

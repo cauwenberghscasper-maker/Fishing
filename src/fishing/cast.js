@@ -1,6 +1,9 @@
 // From the shore to the bite: aiming (drag from the fisher or the cast button), tap-on-water casts, the
 // lure's flight, the short wait, the hook, reeling in an empty line, and sunken chests.
 import * as THREE from 'three';
+import { fishInfo } from './fishData.js';
+
+import { MONSTER_SEA, offshore, takesAt } from './offshore.js';
 
 const AIM_TIME_SCALE = 0.25;
 const clamp = THREE.MathUtils.clamp;
@@ -12,6 +15,7 @@ export function createCast(ctx) {
   let haul = null;        // a sunken chest coming up on the line
   let hold = null;        // press-and-hold while waiting reels the line in; a tap twitches the lure
   let last = null;        // the last cast
+  let toldDeep = false;
   let bait = null;        // the lure object the fish system reads
   const V = new THREE.Vector3();
 
@@ -153,7 +157,10 @@ export function createCast(ctx) {
     const chest = ctx.sea?.claimChest?.(c.x, c.z);
     if (chest) { startHaul(chest); return; }
     intro.cast();
-    bait = { x: c.x, z: c.z, perfect: c.perfect, attraction: state.gear?.baitAttraction || 1, ...rodTest(), ...intro.lure() };
+    const out = offshore(island, c.x, c.z), deep = out >= MONSTER_SEA;
+    bait = { x: c.x, z: c.z, perfect: c.perfect, attraction: state.gear?.baitAttraction || 1, ...rodTest(), ...intro.lure(deep) };
+    if (bait.tease && !takesAt(fishInfo(state, bait.fishId), out)) bait.fishId = out >= 12 ? 'rigging_shark' : 'hullback_sunfish';   // the big ones stay far out
+    if (deep && !toldDeep) { toldDeep = true; hud.toast('Monster water!', 1.6); }
     fishSystem.setLure(bait);
     events.emit('cast:land', { x: c.x, z: c.z, depth: Math.round(c.depth * 100) / 100, perfect: Boolean(c.perfect) });
     if (c.perfect) { hud.toast('Perfect cast', 1.1); sfx('perfect'); }

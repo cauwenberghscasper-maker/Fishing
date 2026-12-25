@@ -1,5 +1,6 @@
 // Pure rules of the chain: no three.js, no DOM, so the simulator (sim/chain-sim.mjs) runs the same
 // code as the game. Every number lives in public/data/predation.json "chain".
+import { takesAt } from './offshore.js';
 import { fishInfo, rosterFor, timeAllows } from './fishData.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -91,7 +92,7 @@ function eats(food, hunter, preyId) {
  * The next, bigger fish. prey: { id, length } (natural length, without its size class). Returns
  * { id, sizeU, length, tier, chance } or null when the prey is the biggest thing in this sea. Species already on the line are avoided when possible.
  */
-export function pickHunter(state, { prey, link, used = [], hour = 12, rng = Math.random }) {
+export function pickHunter(state, { prey, link, used = [], hour = 12, out = 99, rng = Math.random }) {
   const cfg = chainConfig(state);
   const food = state.data?.predation?.food || {};
   const [min, ideal, max] = cfg.next.grow;
@@ -100,7 +101,7 @@ export function pickHunter(state, { prey, link, used = [], hour = 12, rng = Math
   for (const id of rosterFor(state, state.world.islandId)) {
     if (!eats(food, id, prey.id)) continue;
     const info = fishInfo(state, id);
-    if (!info.behaviour) continue;
+    if (!info.behaviour || !takesAt(info, out)) continue;
     const grown = sizeFor(info.behaviour, prey.length * min);
     const least = grown ?? sizeFor(info.behaviour, prey.length * 1.03);
     if (least === null) continue;

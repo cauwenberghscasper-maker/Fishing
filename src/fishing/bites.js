@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { TIER_RANK, fishInfo, rosterFor, timeAllows } from './fishData.js';
 import { chainConfig } from './balance.js';
+import { offshore, takesAt } from './offshore.js';
 import { masteryConfig } from './mastery.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -58,7 +59,7 @@ export function createBites({ state, events, island, water, splashes, lighting, 
     const byTier = {};
     for (const id of rosterFor(state, state.world.islandId)) {
       const info = fishInfo(state, id);
-      if (!info.behaviour || info.tier === 'boss' || !allowed(info) || !timeAllows(info.time, hour)) continue;
+      if (!info.behaviour || info.tier === 'boss' || !takesAt(info, lure.out) || !allowed(info) || !timeAllows(info.time, hour)) continue;
       (byTier[info.tier] ||= []).push({ id, w: weightOf(id, info) });
     }
     const weights = tierWeights(lure);
@@ -91,6 +92,7 @@ export function createBites({ state, events, island, water, splashes, lighting, 
   function begin(lure) {
     const c = cfg();
     lure.t = 0;
+    lure.out = offshore(island, lure.x, lure.z);   // the big ones only come where they live
     lure.strikeAt = lure.first ? c.first : rand(c.seconds[0], c.seconds[1]) * (lure.perfect ? 0.8 : 1);
     if (lure.fishId) return summon(lure, lure.fishId);
     // Aimed at a fish? It takes the lure (hot spots work the same way).

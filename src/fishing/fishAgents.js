@@ -10,6 +10,7 @@ import { rollVariantOdds } from './variants.js';
 import { luckOf, rollSize, sizeScale } from './rarity.js';
 import { createBites } from './bites.js';
 import { DISPLAY_SCALE, sizeLook } from './balance.js';
+import { BIG_LOOK, livesAt, monsterPoint, offshore } from './offshore.js';
 
 // Which shadow a fish casts when it has no silhouette of its own (silhouettes.js): by species, else by body.
 const SHADOW_BY_BODY = { ray: 'ray', eel: 'eel', jelly: 'jelly', bulky: 'bulky', flat: 'compass', shelled: 'shellback' };
@@ -96,7 +97,14 @@ export function createFishSystem({ state, island, water, splashes, events, under
     const behaviour = info.behaviour;
     if (!behaviour) return null;
     const habitat = behaviour.habitat || 'mid';
-    const p = at || areaPoint(habitat);
+    let p = at || areaPoint(habitat);
+    const out = livesAt({ info, length: 0 });
+    // Monsters cruise just outside the ring they keep to, so you see them from the beach, far away.
+    if (!at && info.tier === 'monster') {
+      const a = Math.random() * Math.PI * 2;
+      for (let r = 16; r < 70; r += 3) { const x = viewer.x + Math.sin(a) * r, z = viewer.z + Math.cos(a) * r; if (offshore(island, x, z) >= out && island.waterDepthAt(x, z) >= 4) { p = { x, z, area: { x, z, r: 9 } }; break; } }
+    }
+    if (!at && out && offshore(island, p.x, p.z) < out) { const far = monsterPoint(island, p.x, p.z, false, out); if (!far) return null; p = { x: far.x, z: far.z, area: { x: far.x, z: far.z, r: 6 } }; }
     const swim = createSwimState(behaviour);
     const glow = behaviour.glow ? new THREE.Color(behaviour.glow.color) : null;
     if (forcedUid && forcedUid > uidCounter) uidCounter = forcedUid;
@@ -107,10 +115,12 @@ export function createFishSystem({ state, island, water, splashes, events, under
     if (opts.sizeU !== undefined) sizeU = opts.sizeU;
     // BIG, GIANT, COLOSSAL and the mutations are rolled here, so a rare one can be seen and chased. The
     // chance it was rolled with travels along: the "1 in N" the player reads is never invented.
-    const sized = opts.size ? { size: opts.size, chance: 1 } : rollSize(state, (state.world.season?.effects?.giant ?? 1) * (1 + farOut));
+    let sized = opts.size ? { size: opts.size, chance: 1 } : rollSize(state, (state.world.season?.effects?.giant ?? 1) * (1 + farOut));
     const charm = state.profile?.charm?.kind === 'element' && state.profile.charm.casts > 0 ? 4 : 1;
     const mutated = variant ? { id: variant, chance: 1 } : rollVariantOdds(state, state.world.islandId, state.world.weather, (1 + 2 * farOut) * charm * (state.world.season?.effects?.elemental ?? 1), luckOf(state));
     const natural = (behaviour.length || 0.8) * DISPLAY_SCALE * sizeLook(sizeU);
+    // Giants keep to deep water too: near the island a fish is never that long.
+    if (!opts.size && sized.size !== 'normal' && natural * sizeScale(state, sized.size) >= BIG_LOOK && offshore(island, p.x, p.z) < 12) sized = { size: 'normal', chance: 1 };
     const f = {
       uid: forcedUid || ++uidCounter,
       id,
@@ -232,6 +242,8 @@ export function createFishSystem({ state, island, water, splashes, events, under
     }
     const roster = rosterFor(state, state.world.islandId);
     const hour = lighting.hour;
+    // The far-out monsters have their own places: a full sea never pushes them out.
+    for (const id of roster) if (state.data?.fish?.[id]?.tier === 'monster' && timeAllows(state.data.fish[id].time, hour) && !fish.some((f) => f.id === id)) { makeFish(id); break; }
     if (fish.length >= SEA_MAX) return;
     let budget = fish.length < 40 ? 4 : 1;
     for (const id of roster) {
@@ -292,6 +304,19 @@ export function createFishSystem({ state, island, water, splashes, events, under
     f.pos.z = nz;
   }
 
+  /** A big fish that drifts toward the island turns round and makes its home further out. */
+  function keepOut(f, dt) {
+    f.outCheck = (f.outCheck ?? 0) - dt;
+    if (f.outCheck > 0) return;
+    f.outCheck = 0.6;
+    const out = livesAt(f);
+    if (!out) { f.outCheck = 99; return; }
+    const ahead = offshore(island, f.pos.x + Math.sin(f.heading) * 3, f.pos.z + Math.cos(f.heading) * 3);
+    if (ahead >= out && (!f.wander || offshore(island, f.wander.x, f.wander.z) >= out)) return;
+    const far = monsterPoint(island, f.pos.x, f.pos.z, false, out);
+    if (far) { f.home = { x: far.x, z: far.z, r: 4 }; f.wander = { x: far.x, z: far.z }; }
+  }
+
   // Open water all the way between two points (samples every ~1.5 m).
   function clearPath(ax, az, bx, bz, minD) {
     const d = Math.hypot(bx - ax, bz - az);
@@ -345,7 +370,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
     if (!f.wander || Math.hypot(f.wander.x - f.pos.x, f.wander.z - f.pos.z) < 0.6) {
       const p = areaPoint(f.behaviour.habitat || 'mid');
       // Stay near home most of the time.
-      f.wander = Math.random() < 0.8 && p.area !== f.home
+      f.wander = (f.info.tier === 'monster' || Math.random() < 0.8) && p.area !== f.home
         ? { x: f.home.x + rand(-1, 1) * f.home.r, z: f.home.z + rand(-1, 1) * f.home.r }
         : { x: p.x, z: p.z };
       if (island.waterDepthAt(f.wander.x, f.wander.z) < 0.6) f.wander = { x: p.x, z: p.z };
@@ -501,6 +526,7 @@ export function createFishSystem({ state, island, water, splashes, events, under
           if (f.timer <= 0) { setState(f, 'wander', rand(2, 4)); f.wander = null; }
         } else updateWander(f, dt);
         if (!f.air) f.airY = 0;
+        if (f !== engaged && (!f.school || f.school.leader === f)) keepOut(f, dt);
         if (f !== engaged || f.state !== 'bite') advance(f, dt);
         if (!f.air && f.state === 'wander' && Math.random() < dt * 0.02) f.depthTarget = depthFor(f, f.pos.x, f.pos.z);
       }

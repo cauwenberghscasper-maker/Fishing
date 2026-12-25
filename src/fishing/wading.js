@@ -30,7 +30,7 @@ export function createWadingDanger({ state, events, island, player, fishSystem, 
 
   function pickHunter() {
     const ids = new Set(fishSystem.list.map((f) => f.id));
-    const roster = cfg.hunters.filter((id) => state.data?.fish?.[id]?.island === state.world.islandId);
+    const roster = cfg.hunters.filter((id) => state.data?.fish?.[id]?.island === state.world.islandId && state.data.fish[id].tier !== 'monster');
     if (!roster.length) return null;
     // Prefer a species that's already swimming nearby, so it feels like *that* fish noticed you.
     const near = roster.filter((id) => ids.has(id));

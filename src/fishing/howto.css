@@ -1,0 +1,16 @@
+/* the walking stick, bottom right (howto.js; the touch itself is taken in controls.js) */
+.walk { position: absolute; right: calc(var(--safe-r, 0px) + 18px); bottom: calc(var(--safe-b, 0px) + 22px); width: 112px; height: 112px; border-radius: 50%; pointer-events: none; background: rgba(5, 34, 42, .34); box-shadow: inset 0 0 0 3px rgba(255, 244, 214, .55), inset 0 0 0 7px rgba(5, 34, 42, .3); transition: opacity 180ms; }
+.walk::before { content: ''; position: absolute; inset: 15px; background: rgba(255, 244, 214, .75); clip-path: polygon(50% 0, 57% 9%, 43% 9%, 50% 0, 50% 0, 100% 50%, 91% 57%, 91% 43%, 100% 50%, 50% 100%, 43% 91%, 57% 91%, 50% 100%, 0 50%, 9% 43%, 9% 57%, 0 50%, 50% 0); }
+.walk.is-off { opacity: 0; } .walk.is-held { background: rgba(5, 34, 42, .5); }
+.walk__knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: var(--c-paper-hi, #fff4d6); box-shadow: 0 0 0 3px var(--c-ink, #14262a), 0 5px 0 rgba(4, 26, 32, .4); }
+/* the hand that shows how */
+.howto { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; }
+.howto__hand { position: absolute; left: -20px; top: -6px; width: 60px; height: 60px; animation: howto-slide 2.2s ease-in-out infinite; filter: drop-shadow(0 4px 3px rgba(4, 20, 26, .5)); }
+.howto__hand svg { display: block; width: 100%; height: 100%; }
+.howto__path { position: absolute; left: 0; top: 0; width: 96px; height: 0; border-top: 5px dotted #fff4d6; transform: rotate(-30deg); transform-origin: 0 0; animation: howto-path 2.2s ease-in-out infinite; }
+.howto__word { position: absolute; left: 30px; top: -122px; transform: translateX(-50%); padding: 8px 16px 10px; white-space: nowrap; color: var(--c-ink); font: 400 1.35rem/1 var(--font-display); background: var(--tex-paper) 0 0 / 200px, var(--c-paper-hi); clip-path: polygon(0 8%, 3% 0, 98% 3%, 100% 90%, 97% 100%, 2% 96%); }
+.howto.is-walk .howto__path { display: none; } .howto.is-walk .howto__hand { animation-name: howto-walk; }
+.howto.is-walk .howto__word { left: 50px; top: -112px; transform: translateX(-100%); }
+@keyframes howto-slide { 0%, 12% { transform: none; opacity: 0; } 20% { transform: scale(.88); opacity: 1; } 68% { transform: translate(83px, -48px) scale(.88); opacity: 1; } 78% { transform: translate(83px, -60px) scale(1.08); opacity: 1; } 95%, 100% { transform: translate(83px, -60px); opacity: 0; } }
+@keyframes howto-path { 0%, 18% { opacity: 0; } 35%, 70% { opacity: .9; } 90%, 100% { opacity: 0; } }
+@keyframes howto-walk { 0%, 100% { transform: translate(-26px, 6px); } 50% { transform: translate(26px, -6px); } }

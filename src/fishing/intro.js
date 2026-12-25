@@ -19,10 +19,10 @@ export function createIntro({ state }) {
     update(realDt) { if (started) t += realDt; },
     cast() { casts += 1; started = true; },
     /** What this cast is: { first } the certain bite, { tease } the monster, or nothing special. */
-    lure() {
+    lure(deep) {
       if (!active) return {};
       if (casts === 1) return { first: true };
-      if (!teased && t >= cfg.tease.after) { teased = true; return { tease: true, fishId: cfg.tease.fish }; }
+      if (!teased && deep && t >= cfg.tease.after) { teased = true; return { tease: true, fishId: cfg.tease.fish }; }
       return {};
     },
     /** The chain this fight belongs to. */
@@ -32,6 +32,8 @@ export function createIntro({ state }) {
       if (teased) active = false;
       return first ? { nudge: true, second: true, safeSecond: true, safeFirst: true } : null;
     },
+    /** The monster showed itself far out: that is the promise too. */
+    passed() { teased = true; active = active && chains === 0; },
     tease: cfg.tease,
     skip() { active = false; },
     get view() { return { active, casts, chains, teased, t: Math.round(t) }; },

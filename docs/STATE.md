@@ -1,5 +1,14 @@
 # State, 25 Dec 2026, evening
 
+**0.4.2** (Casper, 25 Dec 22:34: big monsters far away, walking back, keep the swipe throw, explain at first load):
+- `src/fishing/offshore.js`: monsters swim 20 m or more from land and take a bait from 16 m out; sharks and other big ones 16 and 12. Near the island no hunter, tease or giant is that big.
+- Three monsters always cruise far out (own places in `fishAgents.js` maintainPopulation). A new player sees one once: "Monsters live far out".
+- Walking stick bottom right (`howto.js`, `input.grab`), dragging on land walks too, a press on water throws.
+- First load: a hand shows "Slide, let go to throw", after the first catch "Drag to walk". Saved in `profile.howto`.
+- Simulation: money pace unchanged. Not tested on a real phone.
+
+## Before: 0.4.1
+
 **0.4.1** uploaded, not public. Playgama archive cmy393wif1j85id0hhwvn33hi (build check passed), Wavedash private build mn76jkba8mchs0zj3kbrj72t7h8mskdn. All after Casper played 0.4.0:
 - Throwing: press the water, slide, let go (`cast.beginAim(x, y, g)`). A tap throws there too.
 - Tricks sit in a small panel (`minigames.js` panelOf) and come less often: `chance` per tier in `tricks.json`.

@@ -1,5 +1,5 @@
-// One thumb. Press on the water: the ring is there, slide it, let go to throw. On land the player walks.
-// Dragging from the fisher aims too. Hold anywhere in a
+// One thumb. Press on the water: the ring is there, slide it, let go to throw. The stick at the
+// bottom right walks (howto.js), so does dragging on land. Hold anywhere in a
 // fight: reel, lean sideways to steer. The choice has its own two buttons (fightHud.js).
 // PC: the mouse does the same. Space casts and reels, A/D or the arrows steer, E leaves it out,
 // Space or Enter hauls in.
@@ -55,10 +55,12 @@ export function createControls(ctx, { cast, session }) {
   gameEl?.addEventListener('pointerdown', (e) => {
     if (ctx.modal || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (ctx.mode === 'explore' && !pointer && !placing()) {
-      // Casting comes before walking: a press on the fisher starts a cast.
-      const p = rel(e), f = ctx.fisherOnScreen();
+      // The stick walks, the water throws, and dragging on land walks too.
+      const s = ctx.howto.grabAt(e.clientX, e.clientY);
+      if (s) { input.grab(e.pointerId, s.x, s.y, e.clientX, e.clientY); return; }
+      if (input.joystick.active) return;   // walking with the other thumb: a stray touch does not throw
       const g = player.groundPointFromScreen?.(e.clientX, e.clientY), wet = !g || (island.waterDepthAt(g.x, g.z) >= 0.12 && !island.deckAt(g.x, g.z));
-      if (wet || Math.hypot(p.x - f.x, p.y - f.y) < 60) {
+      if (wet) {
         input.steal?.(e.pointerId);
         pointer = { id: e.pointerId, x0: e.clientX, y0: e.clientY, canvas: true };
         if (wet && g) cast.beginAim(e.clientX, e.clientY, g); else press(e.clientX, e.clientY);

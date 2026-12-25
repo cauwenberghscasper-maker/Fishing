@@ -15,7 +15,7 @@ export function frameFor(ctx) {
     });
   }
   const j = input.joystick;
-  if (j.active) frame.joystick = { active: true, ox: j.ox, oy: j.oy, vx: j.vx, vy: j.vy, radius: input.JOY_RADIUS };
+  if (j.active && !j.fixed) frame.joystick = { active: true, ox: j.ox, oy: j.oy, vx: j.vx, vy: j.vy, radius: input.JOY_RADIUS };
   if (mode === 'aim' && !aim.direct) {
     const info = aim.info;
     frame.aim = {

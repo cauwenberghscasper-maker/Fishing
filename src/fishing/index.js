@@ -22,6 +22,8 @@ import { glowLevel, sizeScale } from './rarity.js';
 import { chainConfig } from './balance.js';
 import { frameFor } from './hudFrame.js';
 import { installDebug } from './debug.js';
+import { monsterPoint } from './offshore.js';
+import { createHowto } from './howto.js';
 import { audio } from '../core/audio.js';
 import { loadModel, pickAsset } from '../core/assets.js';
 import { onPlatformState } from '../portal/index.js';
@@ -62,6 +64,8 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     showCatch, skipShow,
   };
   const { feel, intro, sfx } = ctx;
+  const howto = createHowto({ state, events, root: hudRoot });
+  ctx.howto = howto;
   const cast = createCast(ctx);
   ctx.cast = cast;
   const session = createSession(ctx);
@@ -200,15 +204,21 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     refresh();
   });
 
-  // New player who has not cast for a while: something huge swims past the shore anyway.
-  function monsterPasses() {
-    if (ambient || !intro.active || intro.teased || intro.view.t < intro.tease.latest || mode !== 'explore' || modal) return;
+  // New player who has not cast for a while: something huge shows itself, far out: a longer throw will reach it.
+  let passing = null;
+  function monsterPasses(realDt) {
+    if (passing) { passing.t -= realDt; const f = passing.fish; if (passing.t <= 0 || f.gone || input.joystick.active) passing = null; else cameraRig.frame(player.position.x, player.position.z, f.pos.x, f.pos.z, { bias: 0.6, margin: 5 }); return; }
+    if (ambient || !intro.active || intro.teased || intro.view.t < intro.tease.after || mode !== 'explore' || modal) return;
     ambient = true;
-    const spot = cast.goodSpot();
+    const spot = monsterPoint(island, player.position.x, player.position.z, true);
+    intro.passed();
     if (!spot) return;
     const f = fishSystem.spawn(intro.tease.fish, spot.x, spot.z);
     if (!f) return;
     f.heading = Math.PI / 2;
+    f.fade = 0.5;
+    passing = { fish: f, t: 3 };
+    hud.toast('Monsters live far out', 2.6);
     feel.shake(0.3, 1.2);
     feel.buzz('monster');
     events.emit('monster:seen', { uid: f.uid, fishId: f.id });
@@ -259,7 +269,7 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     const inp = controls.read();
     if (mode === 'aim' || mode === 'wait') { if (!modal || mode === 'aim') cast.update(dt, realDt); } else if (mode === 'fight') session.update(dt, realDt, inp);
     else if (mode === 'catch') updateCatch(dt, realDt);
-    else { cameraRig.setFocus(player.position.x, 0, player.position.z); monsterPasses(); }
+    else { cameraRig.setFocus(player.position.x, 0, player.position.z); monsterPasses(realDt); }
 
     if (line.active) {
       if (mode === 'wait') line.setTension(cast.hauling ? 0.75 : fishSystem.biteProgress() ? 0.6 : 0);
@@ -272,7 +282,10 @@ export function createFishing({ state, events, loop, input, cameraRig, player, i
     // The very first hint: a hand taps the water, up the screen from the fisher.
     // Later too, when somebody who has not caught much yet stands still: there is no cast button to point at.
     quiet = mode === 'explore' && !modal && !input.joystick.active && !document.querySelector('.hint:not([hidden])') ? quiet + realDt : 0;
-    if (mode === 'explore' && !modal && (intro.wantsCast || (quiet > 6 && (state.profile?.stats?.caught ?? 0) < 15))) {
+    const free = mode === 'explore' && !modal && !passing && state.world.mode === 'explore', caught = state.profile?.stats?.caught ?? 0;
+    const spotFor = () => { const s = cast.goodSpot(); return s ? screenOf(new THREE.Vector3(s.x, 0, s.z)) : null; };
+    howto.update(realDt, { free, stickOn: free, busyHint: Boolean(document.querySelector('.hint:not([hidden])')), joystick: input.joystick, moving: free && Math.hypot(input.moveVector().x, input.moveVector().y) > 0.2, caught, water: free && howto.wantsThrow ? spotFor() : null });
+    if (free && !howto.wantsThrow && quiet > 6 && caught < 15) {
       const s = cast.goodSpot();
       if (s) { const p = screenOf(new THREE.Vector3(s.x, 0, s.z)); hud.fight.setHand({ x: p.x, y: Math.max(hudRoot.clientHeight * 0.2, p.y) }); }
     } else if (mode !== 'fight') hud.fight.setHand(null);

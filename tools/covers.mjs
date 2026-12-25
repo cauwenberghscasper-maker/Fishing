@@ -6,7 +6,7 @@ import { serve } from './serve.mjs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const only = process.argv[2]?.startsWith('--') ? null : process.argv[2], title = process.argv.find((a) => a.startsWith('--title='))?.slice(8) ?? '';
-const FISH = (process.argv.find((a) => a.startsWith('--fish='))?.slice(7) ?? 'chartline_mackerel,reefbeak_parrotfish,signalflag_tuna,rigging_shark,mossneck').split(',');
+const FISH = (process.argv.find((a) => a.startsWith('--fish='))?.slice(7) ?? 'chartline_mackerel,reefbeak_parrotfish,signalflag_tuna,rigging_shark,anchorjaw_leviathan').split(',');
 const LEVEL = Number(process.argv.find((a) => a.startsWith('--level='))?.slice(8) ?? 0);
 mkdirSync('artifacts/covers', { recursive: true });
 const s = await serve('dist-test'), b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

@@ -59,9 +59,9 @@ export function tideBoard(ctx) {
     const open = () => { const r = economy.openChest(); if (r) ui.open(treasureChest(ctx, { tier: r.tier })); };
     let action;
     if (c.free) action = Plate([ico('hand'), h('span', 'Open')], open);
-    else if (!canReward('tide_chest')) action = h('span.board__wait', 'Next one tomorrow');
     else if (!c.ready) action = h('span.board__wait.t-num', mmss(c.wait));
-    else action = Plate(adLabel('Open'), async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; if (await rewarded('tide_chest')) { open(); } else render(); }, { kind: 'glow', label: 'Watch an ad to open the chest' });
+    else if (!canReward('tide_chest')) action = h('span.board__wait', 'Next one tomorrow');
+    else action = Plate(adLabel('Watch ad: open'), async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; if (await rewarded('tide_chest')) { open(); } else render(); }, { kind: 'glow', label: 'Watch an ad to open the chest' });
     return h(`section.board.board--chest${c.free ? '.is-ready' : c.ready && canReward('tide_chest') ? '' : '.is-later'}`, h('h3', 'Tide chest'), h('div.board__chest', chestImg(c.tier)), action);
   }
   function crateRow() {
@@ -98,7 +98,7 @@ export function welcomeCard(ctx) {
     ui.flyCoins(rect, r.ok ? r.total : 0);
   }
   const plain = Plate(h('span', 'Take it'), () => collect(false));
-  const double = canReward('idle_double') ? Plate([ico('film'), h('b.t-num', '×2')], async () => {
+  const double = canReward('idle_double') ? Plate([ico('film'), h('span', 'Watch ad'), h('b.t-num', '×2')], async () => {
     if (done || root.classList.contains('is-busy')) return;
     root.classList.add('is-busy');
     const ok = await rewarded('idle_double');

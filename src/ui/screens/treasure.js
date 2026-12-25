@@ -22,7 +22,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const pickKey = (weights) => { let r = Math.random() * Object.values(weights).reduce((a, b) => a + b, 0); for (const [k, w] of Object.entries(weights)) if ((r -= w) <= 0) return k; return 'coin'; };
 const slot = (k) => h('img', { src: `art/ui/slot_${k}.webp`, alt: '', draggable: 'false' });
 
-const ODDS_ROW = { small: ['coin', '35% back'], good: ['coin', 'Win ×1.5'], charm: ['charm', 'Lucky charm'], gem: ['gem', 'Mutant + coins back'], big: ['coin', 'Win ×5'], jackpot: ['coin', 'Jackpot ×25'] };
+const ODDS_ROW = { small: ['coin', '35% back'], good: ['coin', 'Coins ×1.5'], charm: ['charm', 'Lucky charm'], gem: ['gem', 'Mutant + coins back'], big: ['coin', 'Coins ×5'], jackpot: ['coin', 'Treasure ×25'] };
 
 export function treasureChest(ctx, { tier = 'wood', onDone, cost = 0 } = {}) {
   const { state, economy, ui, events } = ctx;
@@ -43,7 +43,7 @@ export function treasureChest(ctx, { tier = 'wood', onDone, cost = 0 } = {}) {
     coins += n; jackpot = c.key === 'jackpot';
     economy.grantTreasure({ coins: n });
     if (won) return { art: won.art, text: `${won.text} +${fmt(n)}` };
-    return { art: slot('coin'), text: `${jackpot ? 'Jackpot! ' : ''}+${fmt(n)}` };
+    return { art: slot('coin'), text: `${jackpot ? 'Treasure! ' : ''}+${fmt(n)}` };
   }
   function draw(kind) {
     if (kind === 'fish' || kind === 'gem') {
@@ -86,8 +86,8 @@ export function treasureChest(ctx, { tier = 'wood', onDone, cost = 0 } = {}) {
 
   function openIt() {
     if (opened || finished) return;
-    ui.holdCoins();
     if (price) { const r = economy.buyCrate(); if (!r) return; cost = r.cost; }
+    ui.holdCoins();   // after paying: a purse held for a crate that was not bought stays frozen
     opened = true;
     const drawn = price ? drawMystery() : null;
     root.classList.add('is-shaking');

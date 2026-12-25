@@ -2,7 +2,7 @@
 import { gameplayStart, gameplayStop, track } from './bridge.js';
 import { breakAd, chainLost } from './ads.js';
 
-export function wirePortal(events) {
+export function wirePortal(events, state) {
   const t0 = performance.now(), done = new Set();
   const once = (name, data) => { if (done.has(name)) return; done.add(name); track(name, { seconds: Math.round((performance.now() - t0) / 1000), ...data }); };
 
@@ -26,5 +26,5 @@ export function wirePortal(events) {
   events.on('chain:haul', ({ count, mult, total } = {}) => track('chain_haul', { count, mult, total }));
   events.on('chain:lost', ({ count, value, canSave } = {}) => { chainLost(canSave); track('chain_lost', { count, value, can_save: !!canSave }); });
   events.on('chain:save', () => track('chain_saved'));
-  events.on('reveal:closed', () => { breakAd('after_haul'); });   // the one natural pause: fish on deck, nothing on the line
+  events.on('reveal:closed', () => { const m = state?.world?.mode ?? 'explore'; if (m === 'explore' || m === 'menu' || m === 'catch') breakAd('after_haul'); });   // the one natural pause: fish on deck, nothing on the line
 }

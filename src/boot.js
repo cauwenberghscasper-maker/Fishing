@@ -25,7 +25,7 @@ export async function boot() {
   await loadProfile(state, events);
   loadProgress(30);
   startEconomy({ state, events });
-  wirePortal(events);
+  wirePortal(events, state);
   await startUI({ root: document.getElementById('ui'), state, events });
   loadProgress(45);
   await startWorld({ canvas: document.getElementById('game'), state, events });
@@ -36,6 +36,7 @@ export async function boot() {
   if (__TEST_BUILD__) window.__portalAds = { breakAd, canReward, rewarded }; // tools/portal-test.mjs
   events.emit('game:ready', {});
   await drawn();
+  for (let i = 0; i < 30 && document.getElementById('loader'); i++) await new Promise((r) => setTimeout(r, 50));   // step 6: never while our own loading screen is up
   gameReady();
   window.__gameReady = true;
 }

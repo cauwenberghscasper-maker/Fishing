@@ -20,7 +20,7 @@ const FALLBACK = {
   underRated: { power: 0.3, max: 2 },
   choice: { seconds: 3.2, introSeconds: 6 },
   save: { minCount: 2, timeout: 12, heldTimeout: 120, tension: 0.5 },
-  consolation: { share: 0.1, min: 2 },
+  consolation: { share: 0.25, min: 2 },
   next: { grow: [1.22, 1.7, 3.2], tiers: [] },
   bite: { seconds: [2, 3.4], first: 1.2, summon: [3.5, 5.5], hookWindow: 0.9, tiers: { common: 100, uncommon: 42, rare: 14, epic: 5, big: 3, legendary: 1, monster: 0 }, monsterAtRating: 4 },
   intro: { firstFish: 'glasswing_sardine', second: ['signalflag_tuna'], tease: { after: 30, latest: 70, fish: 'mossneck', seconds: 3.4 } },
@@ -137,7 +137,7 @@ export function pickHunter(state, { prey, link, used = [], hour = 12, rng = Math
   return null;
 }
 
-/** What the player gets when a chain is lost: a little of the first fish. */
-export function consolationFor(cfg, firstValue) {
-  return Math.max(cfg.consolation.min, Math.round((firstValue || 0) * cfg.consolation.share));
+/** What the player gets when a chain is lost: a part of the plain value of its fish, no multipliers. */
+export function consolationFor(cfg, plainValue) {
+  return Math.max(cfg.consolation.min, Math.round((plainValue || 0) * cfg.consolation.share));
 }

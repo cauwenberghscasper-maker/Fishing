@@ -5,6 +5,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function start() {
   await initPortal();
+  // the pictures and letters of the loading screen: only now
+  for (const i of document.querySelectorAll('#loader [data-src]')) i.src = i.dataset.src;
+  const fonts = document.getElementById('fonts');
+  if (fonts) { fonts.rel = 'stylesheet'; fonts.href = fonts.dataset.href; }
   document.documentElement.classList.add('portal-ready'); // the page was hidden until now (style from vite.config.js)
   let game;
   for (let i = 0; !game; i++) {

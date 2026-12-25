@@ -1904,7 +1904,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.rod.kraken_rib": {
   "path": "art/gear/rod_kraken_rib.webp",
@@ -1916,7 +1916,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.rod.stormglass": {
   "path": "art/gear/rod_stormglass.webp",
@@ -1928,7 +1928,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.rod.leviathan_harpoon": {
   "path": "art/gear/rod_leviathan_harpoon.webp",
@@ -1940,7 +1940,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.rod.abyssal_spire": {
   "path": "art/gear/rod_abyssal_spire.webp",
@@ -1952,7 +1952,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.reel.storm_capstan": {
   "path": "art/gear/reel_storm_capstan.webp",
@@ -1964,7 +1964,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.reel.leviathan_winch": {
   "path": "art/gear/reel_leviathan_winch.webp",
@@ -1976,7 +1976,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.line.kraken_sinew": {
   "path": "art/gear/line_kraken_sinew.webp",
@@ -1988,7 +1988,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.line.leviathan_silk": {
   "path": "art/gear/line_leviathan_silk.webp",
@@ -2000,7 +2000,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.line.abyss_thread": {
   "path": "art/gear/line_abyss_thread.webp",
@@ -2012,7 +2012,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.hook.anchor_fluke": {
   "path": "art/gear/hook_anchor_fluke.webp",
@@ -2024,7 +2024,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "gear.leader.chain_leader": {
   "path": "art/gear/leader_chain_leader.webp",
@@ -2036,7 +2036,7 @@
   "alpha": true,
   "usedBy": "ui/shop gear tile + detail drawer (B)",
   "concept": null,
-  "licence": null
+  "licence": "generated: Qwen-Image / Qwen-Image-Lightning (Apache-2.0), cut out with rembg (MIT), as listed for public/art in CREDITS.md; same batch as gear.rod_broken (commit 4e2478f), seed not recorded"
  },
  "building.workers_hut.l4": {
   "path": "art/buildings/workers_hut_l4.webp",

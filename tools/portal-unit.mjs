@@ -74,7 +74,7 @@ const S = {
   'saves: many changes become few writes, the last one wins': async (is) => {
     const g = page({}), p = await load(); await p.initPortal(); await p.loadSave(); const t = Date.now(); let i = 0;
     while (Date.now() - t < 6000) { p.writeSave(save(++i)); await sleep(300); if (g.writes.length === 0 && i === 3) await sleep(1200); }
-    await sleep(4500); is(g.writes.length <= 3, true, `writes: ${g.writes.length}`); is(g.store.get('fishing-v2'), save(i)); p.writeSave(save(i)); await sleep(1100); is(g.writes.length <= 3, true, 'same text again: no write');
+    await sleep(10500); is(g.writes.length <= 3, true, `writes: ${g.writes.length}`); is(g.store.get('fishing-v2'), save(i)); p.writeSave(save(i)); await sleep(1100); is(g.writes.length <= 3, true, 'same text again: no write');
   },
   'rewarded: only for a watched ad': async (is) => {
     const g = page({}), p = await load(); await p.initPortal(); const seen = []; p.onPlatformState((s) => seen.push(`${s.paused}${s.audio}`)); p.gameplayStart();
@@ -82,7 +82,12 @@ const S = {
     g.o.ads = ['loading', 'opened', 'closed']; is(await p.rewarded('double_haul'), false, 'closed early'); g.o.ads = ['failed']; is(await p.rewarded('double_haul'), false, 'failed');
     is(await p.rewarded('tide_chest'), false); g.o.ads = undefined; is(await p.rewarded('tide_chest'), true); is(p.canReward('tide_chest'), false, 'five minutes'); is(p.canReward('nonsense'), false);
   },
-  'rewarded: a site that never answers gives up': async (is) => { page({ ads: [] }); const p = await load(); await p.initPortal(); const t = Date.now(); is(await p.rewarded('double_haul'), false); is(Date.now() - t < 5000, true); },
+  'rewarded: a site that never answers gives up': async (is) => { page({ ads: [] }); const p = await load(); await p.initPortal(); const t = Date.now(); is(await p.rewarded('double_haul'), false); is(Date.now() - t < 9000, true); },
+  'rewarded: an ad that comes after we gave up pays its own button once, nothing else': async (is) => {
+    const g = page({ ads: [] }), p = await load(); await p.initPortal(); is(await p.rewarded('double_haul'), false); is(p.canReward('idle_double'), false, 'no second ad while the first may still come');
+    for (const s of ['opened', 'rewarded', 'closed']) g.fire('r', s);
+    g.o.ads = ['failed']; is(await p.rewarded('idle_double'), false, 'not for another button'); is(await p.rewarded('double_haul'), true, 'the reward it earned'); is(await p.rewarded('double_haul'), false, 'once');
+  },
   'rescue: not after every failure': async (is) => {
     page({}); const p = await load(); await p.initPortal(); const { chainLost } = await import('../src/portal/ads.js');
     is(p.canReward('save_chain'), true); chainLost(true); is(p.canReward('save_chain'), false, 'the next failure'); is(await p.rewarded('save_chain'), true, 'the offer just made still works'); chainLost(false); is(p.canReward('save_chain'), true);

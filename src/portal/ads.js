@@ -7,6 +7,7 @@ const CHEST_EVERY = 5 * 60 * 1000;    // the free chest is a treat, not a tap
 const LOAD_LIMIT = 12000, SHOW_LIMIT = 180000;
 const REWARDED = ['save_chain', 'double_haul', 'idle_double', 'tide_chest'];
 
+const late = {}, owed = {};           // an ad that went silent and may still come: { kind: stop() }; a reward it paid after we gave up
 let busy = false, hauls = 0, chestAt = -Infinity, watched = false, savedLast = false;
 
 // Test ads exist in dev and test builds only: __TEST_BUILD__ is false in a site build, so the code is not even in it.
@@ -16,7 +17,7 @@ const fake = __TEST_BUILD__ && ['localhost', '127.0.0.1'].includes(location.host
 export function chainLost(offered) { savedLast = !!offered; }
 
 function available(placement) {
-  if (busy || !REWARDED.includes(placement)) return false;
+  if (busy || late.rewarded || !REWARDED.includes(placement)) return false;
   if (!fake && !api()?.advertisement?.isRewardedSupported) return false;
   return placement !== 'tide_chest' || Date.now() - chestAt >= CHEST_EVERY;
 }
@@ -26,7 +27,8 @@ export const canReward = (placement) => available(placement) && (placement !== '
 /** true only when the ad was watched to the end. */
 export async function rewarded(placement) {
   if (!available(placement)) return false;
-  const ok = (await show('rewarded', placement)) === 'rewarded';
+  const ok = owed[placement] || (await show('rewarded', placement)) === 'rewarded';
+  owed[placement] = false;
   if (ok) { watched = true; if (placement === 'tide_chest') chestAt = Date.now(); }
   log(`rewarded:${placement}:${ok}`);
   return ok;
@@ -69,16 +71,29 @@ function bridgeAd(kind, placement) {
   const b = api(), ads = b.advertisement, reward = kind === 'rewarded';
   const event = b.EVENT_NAME[reward ? 'REWARDED_STATE_CHANGED' : 'INTERSTITIAL_STATE_CHANGED'];
   return new Promise((resolve) => {
-    let earned = false, timer = 0;
-    const done = (r) => { clearTimeout(timer); ads.off?.(event, on); resolve(earned ? 'rewarded' : r); };
+    let earned = false, timer = 0, gone = false;
+    const stop = () => { clearTimeout(timer); ads.off?.(event, on); if (late[kind] === stop) delete late[kind]; };
+    const done = (r) => {
+      if (gone) { stop(); setAd(false); gameplayStart(); return; }   // the late ad has ended: play on
+      clearTimeout(timer);
+      if (r === 'timeout' && !earned) { gone = true; late[kind] = stop; timer = setTimeout(stop, SHOW_LIMIT); } else stop();
+      resolve(earned ? 'rewarded' : r);
+    };
     const limit = (ms) => { clearTimeout(timer); timer = setTimeout(() => done('timeout'), ms); };
     const on = (s) => {
+      if (gone) {
+        if (s === 'opened') { setAd(true); gameplayStop(); }
+        if (s === 'rewarded') owed[placement] = true;
+        if (s === 'closed' || s === 'failed') done(s);
+        return;
+      }
       if (s === 'loading') { setAd(true); limit(LOAD_LIMIT); }
       if (s === 'opened') { setAd(true); limit(SHOW_LIMIT); }
       if (s === 'rewarded') { earned = true; limit(10000); }
       if (s === 'closed' || s === 'failed') done(s);
     };
-    limit(reward ? 4000 : 1500);      // Bridge may skip an early break without a word
+    late[kind]?.();
+    limit(reward ? 8000 : 1500);      // Bridge may skip an early break without a word
     ads.on(event, on);
     if (reward) ads.showRewarded(placement); else ads.showInterstitial(placement);
   });

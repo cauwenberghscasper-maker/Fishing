@@ -167,7 +167,7 @@ export function haulReveal(ctx, haul, { onClosed }) {
     go.classList.add('haul__go');
     let double = null;
     if (canReward('double_haul')) {
-      double = Plate([ico('film'), h('b.t-num', '×2')], async () => {
+      double = Plate([ico('film'), h('span', 'Watch ad'), h('b.t-num', '×2')], async () => {
         if (closing) return;
         closing = true;
         root.classList.add('is-busy');

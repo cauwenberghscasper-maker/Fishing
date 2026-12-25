@@ -167,7 +167,9 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
     level = levelFor(cfg, monster ? 'monster' : 'common', n, level);
     phase = 'fight';
     fight.setSafe(Boolean(intro?.safeSecond && n === 2));
-    fight.next({ tune: tuneFight(cfg, { level, info: f.info, gear: state.gear }), behaviour: f.behaviour, count: n });
+    const tune = tuneFight(cfg, { level, info: f.info, gear: state.gear });
+    if (intro && n === 3) tune.snap *= 2.5;   // the first time "Let go!" really matters: time to learn it
+    fight.next({ tune, behaviour: f.behaviour, count: n });
     const p = line[n - 2].fish.pos;
     hooks.strike({ x: p.x, z: p.z, count: n, mult: mult(), monster, fish: f, size: f.length });
     events.emit('chain:strike', { count: n, fishId: f.id, variant: f.variant || 'basic', size: f.size || 'normal', mult: mult(), monster });
@@ -205,7 +207,7 @@ export function createChain({ state, events, fishSystem, island, playerPos, figh
     hooks.lost(canSave);
     events.emit('chain:lost', { count: count(), value: total(), fish: list(), canSave, consolation: consolation(), seconds: canSave ? cfg.save.timeout : 0 });
   }
-  const consolation = () => consolationFor(cfg, entryOf(line[0]).value);
+  const consolation = () => consolationFor(cfg, line.reduce((sum, l) => sum + (entryOf(l).value || 0), 0));
 
   const offs = [
     events.on('chain:save', () => {

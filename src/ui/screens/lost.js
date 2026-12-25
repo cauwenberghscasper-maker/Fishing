@@ -14,9 +14,10 @@ export function lostScreen(ctx, lost) {
   const fish = listOf(lost);
   const stage = h('div.lost__stage');
   let busy = false, answered = false;
-  const save = Plate(adLabel('Save the chain'), async () => {
+  const save = Plate(adLabel('Watch ad: save it'), async () => {
     if (busy || answered) return;
     busy = true;
+    events.emit('chain:saving', {});
     root.classList.add('is-busy');
     const ok = await rewarded('save_chain');
     busy = false;
@@ -28,6 +29,11 @@ export function lostScreen(ctx, lost) {
   const root = h('section.lost', { role: 'dialog', 'aria-modal': 'true', 'aria-label': `The line snapped. ${fmt(lost.value ?? 0)} coins on it` },
     h('h2.lost__title', 'Snap!'), stage,
     h('footer.lost__panel', lost.value ? h('div.lost__value', money(lost.value)) : null, note, h('div.lost__choice', save, leave)));
+
+  // The thumb was still reeling when the line snapped: lifting it must not press "Let it go". Only a press that starts here counts.
+  let armed = false;
+  root.addEventListener('pointerdown', () => { armed = true; }, true);
+  root.addEventListener('click', (e) => { if (!armed && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
   function answer(name) {
     if (answered) return;
@@ -45,10 +51,11 @@ export function lostScreen(ctx, lost) {
     const c = line.camera(fish.length - 1, { width: stage.clientWidth, height: stage.clientHeight, max: 1.9, lead: 0.2 });
     line.rig.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.scale})`;
   }
+  const offOver = events.on('chain:over', () => { if (!answered && !busy) { answered = true; ui.close(view); } });   // waited too long: nothing left to save
   const view = {
     id: 'lost', el: root, layerClass: 'is-lost',
     onOpen() { layout(); window.addEventListener('resize', layout); sfx.thud(); navigator.vibrate?.([60, 40, 90]); },
-    onClose() { window.removeEventListener('resize', layout); if (!answered) { answered = true; events.emit('chain:giveup', {}); } },
+    onClose() { offOver?.(); window.removeEventListener('resize', layout); if (!answered) { answered = true; events.emit('chain:giveup', {}); } },
     dismiss: () => { if (!busy) answer('chain:giveup'); },
   };
   return view;

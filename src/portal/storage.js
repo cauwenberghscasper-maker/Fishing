@@ -3,7 +3,7 @@
 import { api, isMissing, whenLate, platformId, log } from './bridge.js';
 
 const KEY = 'fishing-v2', TEST_KEY = 'fishing-test-v2'; // the names of the game before it was on sites: old saves still load
-const DEBOUNCE = 1000, MIN_GAP = 4000;                  // ms: sites send a game back when it writes too often
+const DEBOUNCE = 1000, MIN_GAP = 10000;                  // ms: sites send a game back when it writes too often
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let key = KEY;

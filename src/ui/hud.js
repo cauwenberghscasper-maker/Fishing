@@ -39,6 +39,7 @@ export function createHud({ state, events, economy, ui }) {
   const rail = h('nav.rail', { 'aria-label': 'More' }, mute, buttons.settings, buttons.logbook, buttons.tide, buttons.wave);
   const cards = h('div.hud-cards');
   const el = h('div.hud', purse, rail, dock, cards);
+  el.addEventListener('click', (e) => { if (e.detail) document.activeElement?.blur?.(); });   // or Space (cast, reel) presses the last button again
 
   // ---------------------------------------------------------------- coins: the number waits for the show
   let shown = state.profile.coins, target = shown, held = 0, raf = 0;
@@ -83,7 +84,7 @@ export function createHud({ state, events, economy, ui }) {
   // ---------------------------------------------------------------- one new thing at a time
   const seen = {};
   let settled = false, showing = false;
-  const order = ['settings', 'shop', 'build', 'logbook', 'tide', 'wave'];
+  const order = ['shop', 'settings', 'build', 'logbook', 'tide', 'wave'];
   function reveal() {
     const open = { ...unlocks(state.profile), wave: economy.tide().level > 0 || economy.tide().share >= 0.05 };
     if (!settled) {   // first look at this save: what was there stays there, no fuss

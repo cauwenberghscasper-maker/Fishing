@@ -151,7 +151,7 @@ export async function startWorld({ canvas, state, events }) {
   events.on('build:start', (job) => {
     // Only from explore: never yank the player out of a cast or a fight.
     if (state.world.mode === 'explore' || state.world.mode === 'menu') placement.start(job);
-    else events.emit('build:placing', { id: job?.id });
+    else events.emit('build:cancel', { id: job?.id });   // the line is already out: nothing is paid, the buttons come back
   });
 
   // Time of day: golden afternoon by default; ?hour=21 to start elsewhere.

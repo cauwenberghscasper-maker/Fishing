@@ -30,7 +30,7 @@
     "_underRated": "A sea monster on a rod below its minRating: grip is divided by (minRating/rating)^power, at most max.",
     "choice": {"seconds": 3.2, "introSeconds": 6},
     "save": {"minCount": 2, "timeout": 12, "heldTimeout": 120, "tension": 0.5},
-    "consolation": {"share": 0.1, "min": 2},
+    "consolation": {"share": 0.25, "min": 2},
     "next": {
       "grow": [1.22, 1.7, 3.2],
       "tiers": [null, {"common": 2, "uncommon": 6, "rare": 1}, {"uncommon": 2, "rare": 6, "epic": 1}, {"rare": 2, "epic": 5, "big": 5, "legendary": 0.4}, {"epic": 1, "big": 2, "legendary": 1, "monster": 6}]

@@ -110,7 +110,7 @@ export function createLevelShow(ctx, S) {
     rays.userData.u.uTime.value = time;
     rays.userData.u.uAlpha.value = shine * cfg.rays;
     // The light changes with the level; at the bang of a secret it snaps from dark to colour.
-    const want = S.leaving ? 0 : cfg.drama * (quiet ? 0.5 : 1);
+    const want = S.leaving ? 0 : cfg.drama * (quiet ? 0.15 : 1);
     drama += (want - drama) * (1 - Math.exp(-(S.leaving ? 5 : 3.2) * dt));
     lighting.setDrama(drama * S.fade, mood, level >= 4 && !quiet ? 1 : 0);
     if (sea) {

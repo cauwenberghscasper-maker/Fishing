@@ -151,7 +151,7 @@ export function createStrike(ctx) {
     }
     if (darkHold > 0) { darkHold -= realDt; if (darkHold <= 0) darkGoal = 0; }
     dark += (darkGoal - dark) * (1 - Math.exp(-(darkGoal ? 9 : 2) * realDt));
-    ctx.darkness(dark * (calm() ? 0.35 : 0.62), dark > 0.02 ? R.lure : null);
+    ctx.darkness(dark * (calm() ? 0.08 : 0.62), dark > 0.02 ? R.lure : null);
   }
 
   events.on('chain:hunter', ({ fishId, length = 2, object } = {}) => { hunter = { fishId, length: Math.max(2, length), object, x: object?.position.x ?? R.lure.x + 3, z: object?.position.z ?? R.lure.z + 3 }; });

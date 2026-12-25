@@ -78,7 +78,7 @@ export function createChainShow(ctx) {
   }
 
   function fan(size, x, front = 1) {
-    impactFx.emit({ x: show.base.x + x, y: show.clip + size * 0.36, z: show.base.z + 0.25 * front, vx: x * 0.5, vy: rnd(0.2, 0.9), life: rnd(0.7, 1.1), frame: frameIndex(Math.random() < 0.5 ? 'spray_fan' : 'splash_seq_3', 'impacts'), size, grow: 0.45, add: 0, color: WHITE, alpha: calm() ? 0.45 : 1.1, rot: -x * 0.22 + rnd(-0.12, 0.12), fadeIn: 0.05 });
+    impactFx.emit({ x: show.base.x + x, y: show.clip + size * 0.36, z: show.base.z + 0.25 * front, vx: x * 0.5, vy: rnd(0.2, 0.9), life: rnd(0.7, 1.1), frame: frameIndex(Math.random() < 0.5 ? 'spray_fan' : 'splash_seq_3', 'impacts'), size, grow: 0.45, add: 0, color: WHITE, alpha: calm() ? 0.2 : 1.1, rot: -x * 0.22 + rnd(-0.12, 0.12), fadeIn: 0.05 });
   }
 
   function burst() {
@@ -87,9 +87,9 @@ export function createChainShow(ctx) {
     R.shake?.(0.3 + 0.07 * S.fish.length + 0.12 * S.level, 0.5);
     R.splash(S.base.x, S.base.z, quiet ? 0.8 : 1.6 + big * 0.5);
     for (const [s, d] of [[2, 0], [1.4, 0.2], [1, 0.45]]) R.addRipple(S.base.x, S.base.z, s, d);
-    impactFx.emit({ x: S.base.x, y: S.clip + big * 0.7, z: S.base.z + 0.3, life: 0.9, frame: frameIndex('splash_crown', 'impacts'), size: big * (quiet ? 1.2 : 1.9), grow: 0.35, add: 0, color: WHITE, alpha: quiet ? 0.5 : 1.1, rot: 0, fadeIn: 0.03 });
+    impactFx.emit({ x: S.base.x, y: S.clip + big * 0.7, z: S.base.z + 0.3, life: 0.9, frame: frameIndex('splash_crown', 'impacts'), size: big * (quiet ? 1.2 : 1.9), grow: 0.35, add: 0, color: WHITE, alpha: quiet ? 0.22 : 1.1, rot: 0, fadeIn: 0.03 });
     for (let i = 0; i < (quiet ? 3 : 6); i++) fan(big * rnd(0.9, 1.6), rnd(-1, 1) * big * 0.8, i % 2 ? 1 : -1);
-    for (let i = 0; i < surfaceFx.n(quiet ? 25 : 70); i++) {
+    for (let i = 0; i < surfaceFx.n(quiet ? 14 : 70); i++) {
       const a = rnd(0.2, 2.9), w = rnd(2, 6.5) * Math.sqrt(big);
       surfaceFx.emit({ x: S.base.x, y: 0.2, z: S.base.z + rnd(-0.3, 0.5), vx: Math.cos(a) * w * 0.45, vy: Math.sin(a) * w, vz: rnd(-0.6, 1.4), gravity: 8, life: rnd(0.8, 1.6), frame: 16, size: rnd(0.05, 0.17), stretch: 0.045, add: 0.15, color: WHITE, alpha: 1.2 });
     }

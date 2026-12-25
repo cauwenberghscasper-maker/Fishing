@@ -1,12 +1,13 @@
 // Adaptive quality. Steps down bloom → shadows → resolution when frames are slow,
 // and climbs back carefully when there is headroom. Phones start on medium, PCs on high.
 // `?quality=high|medium|low|lowest` pins a level (screenshots, testing).
-// pixelRatio caps the pixels drawn: the water shader is the cost, and a phone screen hides the difference.
+// pixelRatio caps the pixels drawn: the water shader is the cost. smooth takes the stairs off the edges.
+// (Until 25 Dec phones got 1.3 and no smoothing: it looked cheap. A phone that cannot follow steps down in a few seconds.)
 export const QUALITY_LEVELS = [
-  { name: 'lowest', bloom: false, shadows: false, shadowMap: 1024, pixelRatio: 0.7 },
-  { name: 'low', bloom: false, shadows: false, shadowMap: 1024, pixelRatio: 1 },
-  { name: 'medium', bloom: false, shadows: true, shadowMap: 1024, pixelRatio: 1.3 },
-  { name: 'high', bloom: true, shadows: true, shadowMap: 2048, pixelRatio: 1.6 },
+  { name: 'lowest', bloom: false, shadows: false, shadowMap: 1024, pixelRatio: 0.7, smooth: false },
+  { name: 'low', bloom: false, shadows: false, shadowMap: 1024, pixelRatio: 1.15, smooth: true },
+  { name: 'medium', bloom: false, shadows: true, shadowMap: 1024, pixelRatio: 1.75, smooth: true },
+  { name: 'high', bloom: true, shadows: true, shadowMap: 2048, pixelRatio: 2.2, smooth: true },
 ];
 
 const MAX_FRAME_MS = 27;  // slower than ~37 fps on average: step down (the goal is a steady 30)
@@ -30,6 +31,7 @@ export function createQuality({ pipeline, onChange }) {
     const q = QUALITY_LEVELS[level];
     pipeline.setBloom(q.bloom);
     pipeline.setShadows(q.shadows, q.shadowMap);
+    pipeline.setSmooth(q.smooth);
     pipeline.setMaxPixelRatio(q.pixelRatio);
     onChange?.(q);
   }

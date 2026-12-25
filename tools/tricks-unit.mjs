@@ -1,5 +1,6 @@
 // Every fish's tricks, played by a good thumb and by nobody at all. No browser: node tools/tricks-unit.mjs
 import { readFileSync } from 'node:fs';
+import { panelOf } from '../src/fishing/minigames.js';
 import { createTrick, TRICK_KINDS } from '../src/fishing/tricks.js';
 const T = JSON.parse(readFileSync('public/data/tricks.json', 'utf8')), fish = JSON.parse(readFileSync('public/data/fish.json', 'utf8'));
 let failed = 0; const check = (ok, t) => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'} ${t}`); };
@@ -30,10 +31,10 @@ const ids = Object.keys(fish).filter((k) => fish[k]?.tier), missing = ids.filter
 check(!missing.length, `every fish of the game has its own trick (${ids.length})${missing.length ? ': missing ' + missing : ''}`);
 const sig = Object.entries(T.fish).map(([, f]) => JSON.stringify(f.play)); check(new Set(sig).size === sig.length && new Set(Object.values(T.fish).map((f) => f.name)).size === sig.length, 'no two fish play the same');
 check(Object.values(T.fish).every((f) => f.play.every(([k]) => TRICK_KINDS.includes(k))) && TRICK_KINDS.every((k) => Object.values(T.fish).some((f) => f.play.some(([q]) => q === k))), `all ${TRICK_KINDS.length} kinds exist and are used`);
-const SIZES = [{ W: 390, H: 844 }, { W: 320, H: 568 }, { W: 844, H: 390 }, { W: 1366, H: 768 }];
+const SIZES = [[390, 844], [320, 568], [844, 390], [1366, 768]].map(([W, H]) => { const p = panelOf({ W, H }); if (p.x < 0 || p.y < 40 || p.x + p.w > W || p.y + p.h > H) check(false, `the panel fits on ${W}x${H}`); return { W: p.w / p.k, H: p.h / p.k }; });
 for (const [id, f] of Object.entries(T.fish)) for (const [kind, p] of f.play) {
   let won = 0, longest = 0, out = false; const N = 40;
-  for (let i = 0; i < N; i++) { const size = SIZES[i % 4], { r, t, g } = play(kind, p, size, thumb); if (r === 'ok' || r === 'perfect') won++; longest = Math.max(longest, t); const v = g.view; for (const q of [...(v.items ?? []), ...(v.dots ?? []), ...(v.lamps ?? []), ...(v.spots ?? [])]) if (q.x < 20 || q.y < 60 || q.x > size.W - 20 || q.y > size.H - 20) out = true; }
+  for (let i = 0; i < N; i++) { const size = SIZES[i % 4], { r, t, g } = play(kind, p, size, thumb); if (r === 'ok' || r === 'perfect') won++; longest = Math.max(longest, t); const v = g.view; for (const q of [...(v.items ?? []), ...(v.dots ?? []), ...(v.lamps ?? []), ...(v.spots ?? [])]) if (q.x < 16 || q.y < 84 || q.x > size.W - 20 || q.y > size.H - 20) out = true; }
   const idle = play(kind, p, SIZES[0]), idleOk = kind === 'freeze' ? idle.r !== 'stuck' : idle.r === 'fail';
   const ok = won >= N * 0.9 && idleOk && longest < 12 && !out; if (!ok) check(false, `${id} ${kind}: won ${won}/${N}, longest ${longest.toFixed(1)} s, nobody plays: ${idle.r} after ${idle.t.toFixed(1)} s${out ? ', something off the screen' : ''}`);
 }

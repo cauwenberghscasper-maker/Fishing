@@ -8,9 +8,10 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
-const MAX_PIXEL_RATIO = 1.6; // the quality level lowers this (core/quality.js)
+const MAX_PIXEL_RATIO = 2.2; // the quality level lowers this (core/quality.js)
 
 class SplitScenePass extends Pass {
   constructor({ scene, camera, under, surface, sceneTarget }) {
@@ -173,6 +174,8 @@ export function createRenderPipeline({ canvas, scene, camera, under, surface }) 
   composer.addPass(splitPass);
   composer.addPass(bloomPass);
   composer.addPass(gradePass);
+  const smoothPass = new FXAAPass(); // after the grade: it needs the colours as the eye sees them
+  composer.addPass(smoothPass);
 
   let width = 1;
   let height = 1;
@@ -227,6 +230,8 @@ export function createRenderPipeline({ canvas, scene, camera, under, surface }) 
         }
       });
     },
+    /** Smooth edges on the finished picture. Not MSAA: its resolved depth speckles whatever lies flat on the ground in pass 2. */
+    setSmooth(on) { smoothPass.enabled = on; },
     setMaxPixelRatio(r) {
       if (r === maxPixelRatio) return;
       maxPixelRatio = r;

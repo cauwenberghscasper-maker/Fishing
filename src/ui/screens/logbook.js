@@ -40,9 +40,9 @@ export function logbookSheet(ctx) {
       rec ? h('ul.vmarks', marks) : null);
   }
 
-  /** Every trophy adds one to the power, for good. */
+  /** Every trophy adds a quarter to the power, for good. */
   const trophies = () => h('ul.trophies', economy.trophies().map((t) => h(`li.trophy${t.done ? '.is-done' : ''}`, ico(t.icon), h('b', t.name),
-    t.done ? h('span.trophy__plus', '+1') : h('span.bar', { style: { '--v': Math.min(1, t.have / t.goal) } }, h('span.t-num', `${fmt(t.have)}/${fmt(t.goal)}`)))));
+    t.done ? h('span.trophy__plus', '+0.25') : h('span.bar', { style: { '--v': Math.min(1, t.have / t.goal) } }, h('span.t-num', `${fmt(t.have)}/${fmt(t.goal)}`)))));
 
   function render() {
     const dex = state.profile.fishdex;

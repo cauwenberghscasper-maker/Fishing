@@ -134,22 +134,28 @@ export function createTricksDraw(g, font) {
   /** The fish's strength, over the fish. */
   function strength(x, y, k) { const w = 70; g.lineCap = 'round'; for (const [c, l, t] of [[INK, w, 15], ['#2f5f62', w, 7], [CREAM, w * k, 7]]) { if (l < 1) continue; g.strokeStyle = c; g.lineWidth = t; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x - w / 2 + l, y); g.stroke(); } }
 
-  function trick(m, W, H) {
-    const v = m.trick, S = v?.stage ?? m.flash.stage, top = H < 480 ? 26 : Math.max(74, S.y - S.h - 118);
+  function trick(m) {
+    const v = m.trick, P = m.panel, W = P.w / P.k, H = P.h / P.k, S = v?.stage ?? m.flash.stage;
+    g.save(); g.translate(P.x, P.y); g.scale(P.k, P.k);
     if (v) {
-      g.save(); g.globalAlpha = 0.34 * m.ready; g.fillStyle = '#06262b'; g.fillRect(0, 0, W, H); g.restore();
-      const s = pop(m.ready); g.save(); g.globalAlpha = Math.min(1, m.ready * 2);
-      at(S.x, S.y, s, 0, () => { g.translate(-S.x, -S.y); DRAW[v.kind](v, m.c1, m.c2); }); g.restore();
-      const small = H < 480; text(m.name, W / 2, top, small ? 22 : Math.min(38, W * 0.092), CREAM); text(v.verb, W / 2, top + (small ? 24 : 40), small ? 19 : 27, v.verb.startsWith("Don't") || v.verb === 'Let go!' ? '#ff9c86' : GOLD);
-      if (['cut', 'scrub', 'trace'].includes(v.kind) || (v.kind === 'memory' && v.turn)) timeBar(S, v.k, top + (small ? 42 : 68)); else if (v.kind === 'follow' || v.kind === 'circle') timeBar(S, v.left, top + (small ? 42 : 68));
+      const s = 0.9 + 0.1 * pop(m.ready);
+      g.save(); g.globalAlpha = Math.min(1, m.ready * 2); g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-W / 2, -H / 2);
+      g.save(); g.globalAlpha *= 0.8; g.beginPath(); g.roundRect(0, 0, W, H, 34); g.fillStyle = '#0a3338'; g.fill(); g.restore();
+      g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 34); g.clip(); DRAW[v.kind](v, m.c1, m.c2); g.restore();
+      g.beginPath(); g.roundRect(0, 0, W, H, 34); g.lineWidth = 9; g.strokeStyle = INK; g.stroke(); g.lineWidth = 4; g.strokeStyle = m.c1; g.stroke();
+      const line = (str, y, max, fill) => { g.font = `${max}px ${font()}`; const wide = g.measureText(str).width; text(str, W / 2, y, Math.min(max, (max * (W - 44)) / wide), fill); };
+      line(m.name, 27, 33, CREAM); line(v.verb, 57, 27, v.verb.startsWith("Don't") || v.verb === 'Let go!' ? '#ff9c86' : GOLD);
+      if (['cut', 'scrub', 'trace'].includes(v.kind) || (v.kind === 'memory' && v.turn)) timeBar(S, v.k, 80); else if (v.kind === 'follow' || v.kind === 'circle') timeBar(S, v.left, 80);
+      g.restore();
     }
     const f = m.flash;
     if (f && !v) {
       const k = f.t / 0.75, s = pop(f.t / 0.2), col = f.ok ? (f.perfect ? GOLD : MINT) : '#ff9c86';
       g.save(); g.globalAlpha = 1 - clamp((k - 0.6) / 0.4, 0, 1);
-      if (f.ok) for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + 0.2, r = 50 + k * 120; at(S.x + Math.cos(a) * r, S.y + Math.sin(a) * r, 1 - k * 0.6, a, () => { g.beginPath(); g.roundRect(-13, -5, 26, 10, 5); shape(i % 2 ? f.c1 : col, 6); }); }
-      at(S.x, S.y, s, f.ok ? -0.05 : Math.sin(f.t * 40) * 0.05 * (1 - k), () => text(f.ok ? (f.perfect ? 'Perfect!' : 'Got it!') : 'Missed!', 0, 0, Math.min(62, W * 0.15), col)); g.restore();
+      if (f.ok) for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + 0.2, r = 50 + k * 100; at(S.x + Math.cos(a) * r, S.y + Math.sin(a) * r, 1 - k * 0.6, a, () => { g.beginPath(); g.roundRect(-13, -5, 26, 10, 5); shape(i % 2 ? f.c1 : col, 6); }); }
+      at(S.x, S.y, s, f.ok ? -0.05 : Math.sin(f.t * 40) * 0.05 * (1 - k), () => text(f.ok ? (f.perfect ? 'Perfect!' : 'Got it!') : 'Missed!', 0, 0, 62, col)); g.restore();
     }
+    g.restore();
   }
   return { ring, strength, trick };
 }

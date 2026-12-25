@@ -269,10 +269,10 @@ const KINDS = {
 };
 export const TRICK_KINDS = Object.keys(KINDS);
 
-/** size: { W, H } of the screen. ease > 1 makes it more forgiving (new players). */
+/** size: { W, H } of the panel, in the game's own units. ease > 1 makes it more forgiving (new players). */
 export function createTrick(kind, params, { W, H }, ease = 1) {
-  const top = H < 480 ? 74 : 150, low = H < 480 ? 34 : 90;    // the words above, the chain below
-  const S = { W, H, x: W / 2, y: (top + H - low) / 2, w: Math.min(W * 0.36, 230), h: Math.min((H - top - low) * 0.38, 210) };
+  const top = 92, low = 26;    // the words above
+  const S = { W, H, x: W / 2, y: (top + H - low) / 2, w: W * 0.37, h: (H - top - low) * 0.38 };
   const game = KINDS[kind](params, S, ease);
   return { kind, view: Object.assign(game.v, { kind, stage: S }), update: game.update };
 }

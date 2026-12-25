@@ -7,11 +7,11 @@ import {
   offlineCapHours, islandRequirements, dayKey, testMult, variantOf, slotInfo, variantSets, nextPlot, nextPier, nextBoat, boatOf, pierDepth,
 } from './rules.js';
 import { createHauls } from './haul.js';
-import { getCount, addCount } from './counters.js';
+import { getCount, setCount, addCount } from './counters.js';
 import { cratePrice } from './crate.js';
 import { goalState, goalHaul, claimGoal, streakState, claimStreak, chestState, openChest, purseScale } from './goals.js';
 import { nextUpgrade, nextBuild } from './advice.js';
-import { powerOf, tideState, tideLevel, riseTide, luckOf, luckLadder, variantMult, sizeMult, trophyState, trophyCount, markHaul } from './power.js';
+import { powerOf, tideState, tideLevel, riseTide, luckOf, luckLadder, variantMult, sizeMult, trophyState, trophyCount, trophyMult, markHaul } from './power.js';
 import { format } from './format.js';
 
 let S = null;   // state
@@ -366,6 +366,7 @@ export const economy = {
   odds: (id) => 1 / (variantOdds(data(), S.world?.islandId ?? 'driftwood_cove', luckOf(data(), P()))[id] || 1),
   trophies: () => trophyState(P()),
   trophyCount: () => trophyCount(P()),
+  trophyMult: () => trophyMult(P()),
   luckLadder: () => ({ ...luckLadder(data(), P()), now: luckOf(data(), P()), next: luckOf(data(), P(), luckLadder(data(), P()).tier + 1) }),
   buyLuck() {
     const l = luckLadder(data(), P());
@@ -438,7 +439,7 @@ export const economy = {
     if (stack) p.stacks[id] = (p.stacks[id] ?? 0) + (item.stack ?? 1) * n;
     else if (slot === 'bait') p.stacks[id] = 1;   // the save clean-up drops a bait with no stack
     if (slot !== 'tool') p.gear[slot] = id;
-    if (slot === 'rod') delete p.condition.rodBroken[id];
+    if (slot === 'rod') { delete p.condition.rodBroken[id]; setCount(p, 'rodhauls', 0); }
     if (slot === 'line') p.condition.lineWear = 0;
     refreshGear();
     changed('owned', 'gear', 'coins', 'stacks');
@@ -449,6 +450,7 @@ export const economy = {
     if (id === null && slotInfo(slot)?.optional) { p.gear[slot] = null; refreshGear(); changed('gear'); return { ok: true }; }
     if (!economy.owns(slot, id)) return fail('not-owned');
     p.gear[slot] = id;
+    if (slot === 'rod') setCount(p, 'rodhauls', 0);
     refreshGear();
     changed('gear');
     return { ok: true };
@@ -679,6 +681,14 @@ export const economy = {
 
   // --- what to buy next (hints, the glow on the Shop and Build buttons)
   nextUpgrade: () => nextUpgrade(data(), P()),
+  /** Casper 25 Dec: after five hauls with the same rod (from the second rod on) a fish comes that it cannot hold.
+   *  { id, name, cost, model, fishId } or null. Asks again five hauls later. */
+  rodNeeded() {
+    const rods = Object.entries(data().items.rods).filter(([, r]) => r?.stats), at = rods.findIndex(([id]) => id === P().gear.rod), next = rods[at + 1];
+    if (at < 1 || !next || getCount(P(), 'rodhauls') < 5) return null;
+    setCount(P(), 'rodhauls', 0);
+    return { id: next[0], name: next[1].name, cost: next[1].cost, fishId: ['old_mooring', 'rigging_shark', 'mossneck'][Math.min(2, at - 1)] };
+  },
   nextBuild: () => nextBuild(data(), P(), { hire: crewSlots(data(), P()) > P().workers.length ? hireCost(data(), P()) : null }),
 
   // --- reasons to come back (goals.js)
@@ -745,6 +755,7 @@ export function startEconomy({ state, events }) {
   events.on('chain:over', ({ consolation } = {}) => { if (consolation > 0) economy.grantTreasure({ coins: consolation }); });
   events.on('haul:landed', (haul) => {
     const had = powerOf(state.data, P()), trophies = trophyCount(P());
+    if (!haul.chest) addCount(P(), 'rodhauls');
     markHaul(state.data, P(), haul);
     haul.trophies = trophyCount(P()) - trophies;
     haul.powerBefore = had;

@@ -4,12 +4,12 @@ export function createTease(ctx) {
   const { events, cameraRig, player, water, splashes, fishSystem, hud, line, lure, tip, feel, intro } = ctx;
   let T = null;
 
-  function start(fish) {
+  function start(fish, rod = null) {
     fishSystem.take(fish);
     fishSystem.setLure(null);
     fish.fade = 1;
     const p = player.position, dx = lure.pos.x - p.x, dz = lure.pos.z - p.z;
-    T = { fish, t: 0, dur: intro.tease.seconds, a: Math.atan2(dx, dz), d: Math.hypot(dx, dz) };
+    T = { fish, rod, t: 0, dur: intro.tease.seconds, a: Math.atan2(dx, dz), d: Math.hypot(dx, dz) };
     ctx.setMode('fight');
     ctx.controls.drop();
     feel.hit(0.12, 0.3, 0.7);
@@ -40,10 +40,11 @@ export function createTease(ctx) {
     if (Math.random() < dt * 5) { splashes.splash(lure.pos.x, lure.pos.z, 1 + k); water.addRipple(lure.pos.x, lure.pos.z, 1.2); feel.shake(0.25 + k * 0.4, 0.3); }
     cameraRig.frame(p.x, p.z, lure.pos.x, lure.pos.z, { bias: 0.65, margin: 6 });
     if (k < 1) return;
+    const rod = T.rod;
     T = null;
     fishSystem.finish(f, 'escaped');
     events.emit('monster:tease-end', { fishId: f.id });
-    hud.toast('Too big. For now.', 2);
+    if (rod) events.emit('rod:needed', rod); else hud.toast('Too big. For now.', 2);
     feel.buzz('hook');
     ctx.home();
   }

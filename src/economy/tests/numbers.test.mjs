@@ -7,7 +7,7 @@ import { variantOdds, fishValue } from '../rules.js';
 import { setCount, getCount } from '../counters.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../../../public/data/${f}.json`, import.meta.url)));
-const data = { fish: load('fish'), items: load('items'), economy: load('economy'), variants: load('variants') };
+const data = { fish: load('fish'), items: load('items'), economy: load('economy'), variants: load('variants'), predation: load('predation') };
 const player = () => ({ coins: 0, stacks: {}, fishdex: {}, gear: { rod: 'splitcane', hook: 'bent_pin' }, owned: { rods: ['splitcane', 'greenheart'], hooks: ['bent_pin'], tools: ['gaff'], baits: ['breadcrust', 'sandworms'] }, island: { plots: ['sandbar', 'palm_spit'], buildings: { shop: { level: 2 } } } });
 
 test('numbers read K, M, B, T, Qa and are never rounded up', () => {
@@ -24,11 +24,11 @@ test('the example of the brief: x100 chain, x100 storm, x25 colossal, x40 tide =
 
 test('every mutation on the line multiplies, and sizes, monster and power too', () => {
   const p = player();
-  setCount(p, 'tide', 1); setCount(p, 'best', 3);           // tide 1 = x5, one trophy = x2
+  setCount(p, 'tide', 1); setCount(p, 'best', 3);           // tide 1 = x5, one trophy = x1.25
   const fish = [{ fishId: 'glasswing_sardine', variant: 'gilded', size: 'normal' }, { fishId: 'driftback', variant: 'storm', size: 'giant' }, { fishId: 'mossneck', variant: 'basic', size: 'big' }];
   const f = factorsOf(data, p, fish, 5);
-  assert.deepEqual(f.map((x) => [x.kind, x.mult]), [['chain', 5], ['monster', 10], ['mutation', 10], ['mutation', 100], ['size', 5], ['size', 2], ['power', data.economy.tides.mults[1] * 2]]);
-  assert.equal(productOf(f), 5 * 10 * 10 * 100 * 5 * 2 * 10);
+  assert.deepEqual(f.map((x) => [x.kind, x.mult]), [['chain', 5], ['monster', 5], ['mutation', 10], ['mutation', 100], ['size', 5], ['size', 2], ['power', data.economy.tides.mults[1] * 1.25]]);
+  assert.equal(productOf(f), 5 * 5 * 10 * 100 * 5 * 2 * 6.25);
 });
 
 test('odds sum to one, about 1 in 4 is something, luck helps the rare ones most', () => {

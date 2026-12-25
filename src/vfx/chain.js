@@ -24,6 +24,10 @@ export function createChainShow(ctx) {
   const seen = new Set(); // levels already shown in full: shorter from then on
   const p = {}, v = new THREE.Vector3(), head = new THREE.Vector3(), tip = new THREE.Vector3(), tmp = new THREE.Color();
 
+  // The hunter's painting is fetched while its shadow still circles, so the biggest fish is never late.
+  events.on('chain:hunter', ({ fishId } = {}) => { if (fishId) fishArt(fishId); });
+  events.on('hook:result', ({ fishId } = {}) => { if (fishId) fishArt(fishId); });
+
   async function start(fish, { hold = Infinity, staged = false, level = null } = {}) {
     stop(true);
     const S0 = nextLevel;

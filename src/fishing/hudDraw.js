@@ -63,7 +63,7 @@ export function createOverlay({ canvas, root, theme: readTheme, img, buttonCentr
     // The fight: the fish's strength over the fish, the ring round the thumb, or the trick it plays now.
     if (frame.strength) tricks.strength(frame.strength.x, frame.strength.y, frame.strength.k);
     if (frame.ring) tricks.ring(frame.ring);
-    if (frame.minigame) tricks.trick(frame.minigame, root.clientWidth, root.clientHeight);
+    if (frame.minigame) tricks.trick(frame.minigame);
 
     // Hot spots (sea.js): on screen a pulsing ring and its name; off screen a brass arrow at the
     // edge pointing the way, so you can go and find the fish.

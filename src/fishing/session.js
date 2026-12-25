@@ -21,6 +21,7 @@ export function createSession(ctx) {
   const view = createFightView(ctx), tease = createTease(ctx);
   let fight = null, chain = null, mastery = null, minigames = null;
   let perfect = false;
+  let played = false;    // the fish before this one had its mini-game
   let first = null;      // the first session's script for this chain (intro.js)
   const debug = { canSave: null };
 
@@ -46,7 +47,8 @@ export function createSession(ctx) {
 
   // --- start -----------------------------------------------------------------------------------
   function start(fish, { quick = false, bait = null } = {}) {
-    if (bait?.tease || (fish.info.minRating || 0) > (state.gear?.rating ?? 0)) { tease.start(fish); return; }
+    if (bait?.tease || (fish.info.minRating || 0) > (state.gear?.rating ?? 0)) { tease.start(fish, bait?.rod); return; }
+    played = false;
     fishSystem.take(fish);
     fishSystem.setLure(null);
     perfect = Boolean(ctx.cast.last?.perfect);
@@ -100,7 +102,7 @@ export function createSession(ctx) {
   /** The tricks of this kind of fish (minigames.js), and what winning one does to the haul. */
   function makeTricks(fishId, more = {}) {
     return createMinigames({
-      state, fight, fishId, ease: isNew() ? 1.35 : 1, count: isNew() ? 1 : 9, ...more, size: () => ({ W: ctx.hudRoot.clientWidth, H: ctx.hudRoot.clientHeight }),
+      state, fight, fishId, ease: isNew() ? 1.35 : 1, count: state.data?.fish?.[fishId]?.tier === 'monster' ? 9 : 1, ...more, size: () => ({ W: ctx.hudRoot.clientWidth, H: ctx.hudRoot.clientHeight }),
       hooks: {
         start: () => { feel.buzz('warn'); sfx('tick'); ctx.controls.fresh(); },
         hit: (ok) => { if (ok) sfx('tick'); feel.buzz(ok ? 'tick' : 'warn'); },
@@ -127,7 +129,10 @@ export function createSession(ctx) {
     // Every kind of fish has its own trick (data/tricks.json). A new kind always shows it, a common one you
     // know not every time. The first chain is only for learning to reel, the next ones are more forgiving.
     const known = (state.profile?.fishdex?.[fish.id]?.count ?? state.profile?.fishdex?.[fish.id]?.caught ?? 0) > 1;
-    const plays = !first && (!known || fish.info.tier !== 'common' || Math.random() < (state.data?.tricks?.commonChance ?? 0.65));
+    // Never two fish in a row, only the monsters play all of theirs.
+    const chance = state.data?.tricks?.chance?.[fish.info.tier] ?? 1;
+    const plays = !first && !played && (!known || Math.random() < chance);
+    played = plays;
     minigames = plays ? makeTricks(fish.id) : null;
     // An elemental fish only uses its power once the chain is under way, or if it is a big one.
     fight.setPower(tune.level >= 2 || fish.info.tier !== 'common' ? makePower(fish) : null);

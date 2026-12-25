@@ -1,7 +1,8 @@
 {
   "_about": "What every fish does on the line and how you beat it. name = the words on the screen. play = the mini-games in order: [kind, settings]. Kinds: src/fishing/tricks.js. Colours: c1 main, c2 light. Casper 25 Dec: every kind of fish its own pattern.",
   "win": {"stamina": 0.2, "failTension": 0.22, "failStamina": 0.1},
-  "commonChance": 0.65,
+  "chance": {"common": 0.25, "uncommon": 0.45, "rare": 0.8},
+  "_chance": "How often a kind you have caught before still plays its trick (the rest always). A new kind always does. Never two fish in a row.",
   "fish": {
     "glasswing_sardine": {"name": "They scatter!", "c1": "#5fd9e0", "c2": "#e6ffff", "play": [["pop", {"n": 4, "look": "fish"}]]},
     "tallow_candlefish": {"name": "Tiny flames!", "c1": "#ff9a3c", "c2": "#fff0b8", "play": [["pop", {"n": 6, "life": 1.15, "look": "flame"}]]},

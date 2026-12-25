@@ -3,7 +3,7 @@
 import { getCount, setCount } from './counters.js';
 import { itemOf, variantOf } from './rules.js';
 
-// ---------------------------------------------------------------- trophies: each one adds +1 to the power
+// ---------------------------------------------------------------- trophies: each one adds ×0.25 to the power
 const species = (p) => Object.keys(p.fishdex ?? {}).length;
 export const TROPHIES = [
   { id: 'chain3', name: 'Triple', icon: 'chain', goal: 3, now: (p) => getCount(p, 'best') },
@@ -24,6 +24,8 @@ export const TROPHIES = [
 ];
 export const trophyState = (profile) => TROPHIES.map((t) => ({ ...t, have: Math.min(t.goal, t.now(profile)), done: t.now(profile) >= t.goal }));
 export const trophyCount = (profile) => TROPHIES.filter((t) => t.now(profile) >= t.goal).length;
+/** Each trophy adds a quarter (it was a whole ×1 until 25 Dec: gold came in far too fast). */
+export const trophyMult = (profile) => 1 + trophyCount(profile) * 0.25;
 
 // ---------------------------------------------------------------- New Tide
 export const tideLevel = (profile) => getCount(profile, 'tide');
@@ -37,7 +39,7 @@ export function tidePrice(data, level) {
   return level <= last ? t.prices[level] : t.prices[last] * Math.pow(t.growPrice, level - last);
 }
 /** Whole number: the tide's multiplier x (1 + trophies). */
-export const powerOf = (data, profile) => tideMult(data, tideLevel(profile)) * (1 + trophyCount(profile));
+export const powerOf = (data, profile) => tideMult(data, tideLevel(profile)) * trophyMult(profile);
 
 export function tideState(data, profile) {
   const level = tideLevel(profile), price = tidePrice(data, level);

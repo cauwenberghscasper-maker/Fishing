@@ -115,3 +115,12 @@
 .is-calm .dockbtn.is-calling .dockbtn__pic, .is-calm .hudbtn--wave.is-calling, .is-calm .hudbtn__dot, .is-calm .dockbtn__dot, .is-calm .flying-coin { animation-duration: 3s; }
 
 .hint__word:empty { display: none; }
+
+/* too strong for this rod (screens/rod-card.js) */
+.rodcard { pointer-events: auto; display: flex; flex-direction: column; gap: 6px; width: min(250px, calc(100vw - 100px)); padding: 12px 14px 14px; text-align: center; color: var(--c-ink); background: var(--tex-paper) 0 0 / 220px, var(--c-paper-hi); box-shadow: inset 0 0 0 2px var(--c-ink), 0 7px 0 rgba(4, 26, 32, 0.45); animation: card-in 300ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.rodcard.is-leaving { animation: card-out 230ms ease-in forwards; }
+.rodcard h3 { margin: 0; font: 400 1.7rem/1 var(--font-display); color: #b3341f; } .rodcard p { margin: 0; font-size: 1.05rem; }
+.rodcard__rod { display: flex; align-items: center; gap: 10px; text-align: left; } .rodcard__pic { width: 64px; height: 64px; object-fit: contain; }
+.rodcard__rod b { display: block; font: 400 1.1rem/1.05 var(--font-display); } .rodcard__cost { display: inline-flex; align-items: center; gap: 4px; font-size: 1.15rem; font-weight: 800; } .rodcard__cost svg { width: 20px; height: 20px; }
+.rodcard__bar { height: 12px; border-radius: 6px; background: var(--c-ink); padding: 3px; } .rodcard__bar i { display: block; height: 100%; border-radius: 4px; background: var(--c-gold); }
+.rodcard .plate__face { min-height: 44px; font-size: 1.2rem; }

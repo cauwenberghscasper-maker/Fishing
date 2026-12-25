@@ -30,7 +30,7 @@ export function newTideScreen(ctx) {
   }
   function render() {
     if (rising) return;
-    const t = economy.tide(), trophies = 1 + economy.trophyCount();
+    const t = economy.tide(), trophies = economy.trophyMult();
     fill(place.body, h('div.newtide',
       h('div.newtide__power', { style: { '--n': Math.max(4, formatMult(t.next * trophies).length) } }, h('span.newtide__now', formatMult(t.mult * trophies)), h('span.newtide__arrow', ico('wave')), h('span.newtide__next', formatMult(t.next * trophies))),
       h('p.newtide__word', 'Power on every haul'),

@@ -115,7 +115,8 @@ function dedupeMaterial(mat) {
   const net = mat.name.startsWith('cove_net');
   mat.map = sharedTexture(net ? 'cove_net.webp' : 'cove_atlas.webp');
   if (mat.name.startsWith('cove_glow')) mat.emissiveMap = mat.map;
-  if (net) { mat.transparent = false; mat.alphaTest = 0.4; mat.depthWrite = true; }
+  // Blended, not cut out: from the camera a mesh is thinner than a pixel, and a cut-out turned it into black noise.
+  if (net) { mat.transparent = true; mat.alphaTest = 0.02; mat.depthWrite = false; mat.map.anisotropy = 4; }
   sharedMaterials.set(key, mat);
   return mat;
 }

@@ -20,6 +20,8 @@ import { haulReveal, catchCard, isSpecial } from './screens/haul.js';
 import { lostScreen, lostCard } from './screens/lost.js';
 import { treasureChest } from './screens/treasure.js';
 import { shopSheet } from './screens/shop.js';
+import { rodCard } from './screens/rod-card.js';
+import { fishPose } from '../economy/data.js';
 import { travelSheet } from './screens/travel.js';
 import { logbookSheet } from './screens/logbook.js';
 import { settingsSheet } from './screens/settings.js';
@@ -122,6 +124,15 @@ export async function startUI({ root, state, events }) {
     if (isSpecial(haul)) open(haulReveal(ctx, haul, closed), { queued: true });
     else catchCard(ctx, haul, hud.cards, closed);
   });
+
+  // The pictures for the haul screen come in during the fight, not when they are needed.
+  const early = new Map();
+  for (const name of ['chain:hunter', 'hook:result']) events.on(name, ({ fishId } = {}) => { if (!fishId || early.has(fishId)) return; const i = new Image(); i.src = fishPose(state, fishId, 'rest'); early.set(fishId, i); });
+
+  // ------------------------------------------------------------ too strong for this rod
+  let rodGone = null;
+  events.on('rod:needed', (rod) => { rodGone?.(); rodGone = rodCard(ctx, rod, hud.cards); });
+  events.on('aim:start', () => { rodGone?.(); rodGone = null; });
 
   // ------------------------------------------------------------ the chain is lost
   events.on('chain:lost', (lost = {}) => {

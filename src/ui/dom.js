@@ -75,6 +75,8 @@ export function artImg(path, cls = '', { alt = '', slot = null, eager = true, on
   const target = slot ?? img;
   if (!img.complete || !img.naturalWidth) target.hidden = true;
   img.addEventListener('load', () => { target.hidden = false; onShow?.(); });
-  img.addEventListener('error', () => { target.remove(); });
+  // A dropped connection must not cost a fish its picture (Casper 25 Dec: the last of five was missing): try again, three times.
+  let tries = 0;
+  img.addEventListener('error', () => { if (++tries > 3 || path.startsWith('data:')) { target.remove(); return; } setTimeout(() => { img.src = `${path}${path.includes('?') ? '&' : '?'}again=${tries}`; }, 350 * tries); });
   return img;
 }

@@ -55,9 +55,10 @@ export function createCast(ctx) {
   }
 
   // --- aim -----------------------------------------------------------------------------------
-  function beginAim(x, y) {
+  /** at: the water under the finger. The ring is there at once, and letting go throws. */
+  function beginAim(x, y, at = null) {
     if (ctx.mode !== 'explore' || ctx.modal) return false;
-    aim.begin(x, y);
+    aim.begin(x, y, at);
     loop.setTimeScale(AIM_TIME_SCALE, 6);
     ctx.setMode('aim');
     player.pose('castWind', { once: true, then: 'aimLoop', timeScale: 1.6 });
@@ -66,11 +67,13 @@ export function createCast(ctx) {
   }
 
   function endAim() {
-    const quick = !aim.info.hasAim && aim.moved < 14;
-    const r = aim.release();
+    const direct = aim.direct, quick = !direct && !aim.info.hasAim && aim.moved < 14;
+    const to = { x: aim.target.x, z: aim.target.z }, seen = aim.info.hasAim, r = aim.release();
     loop.setTimeScale(1, 10);
     // A plain tap on the button (or the fisher) casts to a good spot by itself.
-    const spot = quick ? goodSpot() : r.cancelled ? null : r;
+    // Pointing at the water always throws: too shallow or a deck there means the nearest good water.
+    const near = direct && r.cancelled ? (seen && waterNear(to.x, to.z)) || goodSpot() : null;
+    const spot = quick ? goodSpot() : near ?? (r.cancelled ? null : r);
     events.emit('aim:end', { cancelled: !spot });
     if (!spot) {
       if (r.reason === 'land') hud.toast('No water there');
@@ -78,7 +81,7 @@ export function createCast(ctx) {
       ctx.setMode('explore');
       return;
     }
-    startFlight(quick ? asCast(spot.x, spot.z, false) : r);
+    startFlight(quick || near ? asCast(spot.x, spot.z, false) : r);
   }
 
   function cancelAim() {
@@ -104,6 +107,12 @@ export function createCast(ctx) {
     events.emit('aim:end', { cancelled: false });
     startFlight(asCast(spot.x, spot.z, perfect));
     return true;
+  }
+
+  /** Five hauls with the same rod (not the very first one): now something bites that it cannot hold. */
+  function rodTest() {
+    const need = intro.active ? null : state.economy?.rodNeeded?.();
+    return need ? { tease: true, fishId: need.fishId, rod: need } : {};
   }
 
   // --- flight --------------------------------------------------------------------------------
@@ -144,7 +153,7 @@ export function createCast(ctx) {
     const chest = ctx.sea?.claimChest?.(c.x, c.z);
     if (chest) { startHaul(chest); return; }
     intro.cast();
-    bait = { x: c.x, z: c.z, perfect: c.perfect, attraction: state.gear?.baitAttraction || 1, ...intro.lure() };
+    bait = { x: c.x, z: c.z, perfect: c.perfect, attraction: state.gear?.baitAttraction || 1, ...rodTest(), ...intro.lure() };
     fishSystem.setLure(bait);
     events.emit('cast:land', { x: c.x, z: c.z, depth: Math.round(c.depth * 100) / 100, perfect: Boolean(c.perfect) });
     if (c.perfect) { hud.toast('Perfect cast', 1.1); sfx('perfect'); }
@@ -242,6 +251,7 @@ export function createCast(ctx) {
       if (fx.perfectEdge) { feel.buzz('tick'); sfx('tick'); }
       if (fx.fishEdge) feel.buzz('tick');
       if (fx.powerStep) { sfx('creak', fx.powerStep); feel.buzz('tick'); }
+      if (aim.direct) return;   // the picture stands still under the finger
       if (aim.info.hasAim) cameraRig.frame(p.x, p.z, aim.target.x, aim.target.z, { bias: 0.5, margin: 4 });
       else cameraRig.setFocus(p.x, 0, p.z + 1.5);
       return;

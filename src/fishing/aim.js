@@ -144,6 +144,7 @@ export function createAim({ island, fishSystem, water, state }) {
   let finger = null;              // thumb position (hud px)
   let centre = null;              // the fisher on screen: the slingshot pulls from them, 360° all round
   let moved = 0;
+  let direct = null;              // { x, z } on the sea: the finger points at the water itself (controls.js)
   let lastPointer = null;
   let holdStill = 0;
   let realTime = 0;
@@ -212,8 +213,10 @@ export function createAim({ island, fishSystem, water, state }) {
     get info() {
       return { valid, hasAim, depth, band, fishInside, distance: hasAim ? Math.hypot(aimPoint.x - start.x, aimPoint.z - start.z) : 0 };
     },
-    begin(anchorX, anchorY) {
+    /** at: a point on the sea = point straight at the water; without it = drag away from the fisher. */
+    begin(anchorX, anchorY, at = null) {
       active = true;
+      direct = at;
       anchor = { x: anchorX, y: anchorY };
       drag = { x: 0, y: 0 };
       finger = { x: anchorX, y: anchorY };
@@ -242,6 +245,9 @@ export function createAim({ island, fishSystem, water, state }) {
       }
       lastPointer = { x, y };
     },
+    /** Pointing straight at the water: where the finger is now. */
+    point(p) { if (direct && p) direct = { x: p.x, z: p.z }; },
+    get direct() { return Boolean(direct); },
     get dragVector() { return drag; },
     get power() { return hasAim ? power : 0; },
     // Read-and-clear the feel edges for this frame.
@@ -262,7 +268,7 @@ export function createAim({ island, fishSystem, water, state }) {
       holdStill += realDt;
       if (centre && finger) drag = { x: finger.x - centre.x, y: finger.y - centre.y };
       const len = Math.hypot(drag.x, drag.y);
-      hasAim = len > DEAD_ZONE;
+      hasAim = Boolean(direct) || len > DEAD_ZONE;
       const g = gear();
       start.copy(rodTip);
       if (!hasAim) {
@@ -276,8 +282,9 @@ export function createAim({ island, fishSystem, water, state }) {
       // Pull back to throw: the cast goes opposite to the drag (camera looks north, no yaw).
       // Power always starts small (Casper 9 Nov: "max power when you touch it") and builds up as
       // the thumb pulls, up to the room it has in that direction.
-      const room = pullRoom(drag.x / len, drag.y / len);
-      power = Math.pow(THREE.MathUtils.clamp((len - DEAD_ZONE) / (room - DEAD_ZONE), 0.02, 1), 1.1);
+      const ox = direct ? direct.x - playerPos.x : 0, oz = direct ? direct.z - playerPos.z : 0, far = Math.hypot(ox, oz) || 1;
+      if (direct) power = THREE.MathUtils.clamp((far - 2.5) / (g.maxCast - 2.5), 0, 1);
+      else power = Math.pow(THREE.MathUtils.clamp((len - DEAD_ZONE) / (pullRoom(drag.x / len, drag.y / len) - DEAD_ZONE), 0.02, 1), 1.1);
       const step = Math.min(4, Math.floor(power * 4 + 0.001));
       if (step > lastPowerStep) feel.powerStep = step;
       lastPowerStep = step;
@@ -285,12 +292,12 @@ export function createAim({ island, fishSystem, water, state }) {
       // Casper 15 Nov: "casting to the left is impossible". No more slingshot: you POINT. The cast
       // flies from your fisher toward your thumb, so dragging left casts left, up casts up, and the
       // further from the fisher the thumb is, the further the cast.
-      const dx = drag.x / len, dz = drag.y / len;
+      const dx = direct ? ox / far : drag.x / len, dz = direct ? oz / far : drag.y / len;
       rawAim.set(playerPos.x + dx * dist, 0, playerPos.z + dz * dist);
       // Glide after the thumb instead of jumping between touch samples (~60 ms lag, frame-rate independent).
       if (!aimed) { aimPoint.copy(rawAim); aimed = true; }
       else aimPoint.lerp(rawAim, 1 - Math.exp(-realDt / 0.06));
-      const wTarget = wobbleAmount(dist);
+      const wTarget = direct ? 0 : wobbleAmount(dist);   // where you point is where it lands
       wobbleNow += (wTarget - wobbleNow) * (1 - Math.exp(-realDt / 0.35));
       const w = wobbleNow;
       const t = realTime;

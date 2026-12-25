@@ -52,12 +52,13 @@ export function fishArt(id) {
   const pick = PICTURE[id];
   const url = pick?.includes('/') ? pick : e?.[pick] || e?.preview || e?.rest || e?.hero;
   const job = url ? new Promise((resolve) => {
-    loader.load(url, (tex) => {
+    const load = (tries) => loader.load(tries ? `${url}?again=${tries}` : url, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       const [hx, hy, tx, ty, open] = ART[id] || [0.84, 0.48, 0.12, 0.5, 1];
       resolve({ id, tex, aspect: tex.image.height / tex.image.width, hx, hy, tx, ty, open });
-    }, undefined, () => resolve(null));
+    }, undefined, () => { if (tries < 3) setTimeout(() => load(tries + 1), 350 * (tries + 1)); else { cache.delete(id); resolve(null); } });
+    load(0);
   }) : Promise.resolve(null);
   cache.set(id, job);
   return job;

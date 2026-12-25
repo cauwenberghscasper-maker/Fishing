@@ -1,4 +1,5 @@
-// One thumb. Tap the water: cast there. Drag from the fisher: aim. Hold anywhere in a
+// One thumb. Press on the water: the ring is there, slide it, let go to throw. On land the player walks.
+// Dragging from the fisher aims too. Hold anywhere in a
 // fight: reel, lean sideways to steer. The choice has its own two buttons (fightHud.js).
 // PC: the mouse does the same. Space casts and reels, A/D or the arrows steer, E leaves it out,
 // Space or Enter hauls in.
@@ -21,7 +22,7 @@ export function createControls(ctx, { cast, session }) {
   }
   function edge() { out.pressEdge = true; out.tap = true; if (session.bowWindow) out.bowTap = true; }
   function move(x, y) {
-    if (ctx.mode === 'aim') aim.pointer(x, y);
+    if (ctx.mode === 'aim') { aim.pointer(x, y); if (aim.direct) aim.point(player.groundPointFromScreen?.(x, y - Math.min(44, aim.moved * 0.8))); }   // the ring comes out from under the finger
     else if (ctx.mode === 'fight' && pointer) thumbSteer = Math.max(-1, Math.min(1, (x - pointer.x0) / 70));
   }
   function release(cancelled) {
@@ -56,10 +57,11 @@ export function createControls(ctx, { cast, session }) {
     if (ctx.mode === 'explore' && !pointer && !placing()) {
       // Casting comes before walking: a press on the fisher starts a cast.
       const p = rel(e), f = ctx.fisherOnScreen();
-      if (Math.hypot(p.x - f.x, p.y - f.y) < 60) {
+      const g = player.groundPointFromScreen?.(e.clientX, e.clientY), wet = !g || (island.waterDepthAt(g.x, g.z) >= 0.12 && !island.deckAt(g.x, g.z));
+      if (wet || Math.hypot(p.x - f.x, p.y - f.y) < 60) {
         input.steal?.(e.pointerId);
         pointer = { id: e.pointerId, x0: e.clientX, y0: e.clientY, canvas: true };
-        press(e.clientX, e.clientY);
+        if (wet && g) cast.beginAim(e.clientX, e.clientY, g); else press(e.clientX, e.clientY);
       }
       return;
     }
